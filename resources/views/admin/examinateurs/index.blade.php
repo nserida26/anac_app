@@ -59,8 +59,8 @@
                                             <td>{{ ++$i }}</td>
 
                                             <td>{{ $examinateur->np }}</td>
-                                            <td>{{ $examinateur->user->email }}</td>
-                                            <td>{{ $examinateur->centreMedical->libelle }}</td>
+                                            <td>{{ $examinateur->user->email ?? '-' }}</td>
+                                            <td>{{ $examinateur->centreMedical->libelle ?? '-' }}</td>
 
                                             <td>
                                                 <form action="{{ route('examinateurs.destroy', $examinateur->id) }}"

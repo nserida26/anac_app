@@ -9,8 +9,9 @@ use App\Models\User;
 use Illuminate\Http\Request;
 
 /**
- * Class ExaminateurController
- * @package App\Http\Controllers
+ * Examinateurs médicaux individuels (avec leur propre compte), gérés par l'ANAC.
+ * Ceux déclarés par un centre d'expertise médicale, sans compte, se gèrent dans
+ * Gestion des examinateurs → Examinateurs des centres médicaux (validation ANAC).
  */
 class ExaminateurController extends Controller
 {
@@ -21,7 +22,7 @@ class ExaminateurController extends Controller
      */
     public function index()
     {
-        $examinateurs = Examinateur::paginate();
+        $examinateurs = Examinateur::individuels()->with(['user', 'centreMedical'])->paginate();
         return view('admin.examinateurs.index', compact('examinateurs'))
             ->with('i', (request()->input('page', 1) - 1) * $examinateurs->perPage());
     }
@@ -63,7 +64,7 @@ class ExaminateurController extends Controller
      */
     public function show($id)
     {
-        $examinateur = Examinateur::find($id);
+        $examinateur = Examinateur::individuels()->findOrFail($id);
 
         return view('admin.examinateurs.show', compact('examinateur'));
     }
@@ -76,7 +77,7 @@ class ExaminateurController extends Controller
      */
     public function edit($id)
     {
-        $examinateur = Examinateur::find($id);
+        $examinateur = Examinateur::individuels()->findOrFail($id);
         $users = User::role('examinateur')->pluck('email', 'id');
         $centres =  CentreMedical::pluck('libelle', 'id');
         return view('admin.examinateurs.edit', compact('examinateur', 'users', 'centres'));
@@ -91,6 +92,8 @@ class ExaminateurController extends Controller
      */
     public function update(Request $request, Examinateur $examinateur)
     {
+        // Un examinateur déclaré par un centre ne se modifie pas ici (on lui attribuerait un compte).
+        abort_unless($examinateur->user_id, 404);
         request()->validate(Examinateur::$rules);
 
         $examinateur->update($request->all());
@@ -106,7 +109,7 @@ class ExaminateurController extends Controller
      */
     public function destroy($id)
     {
-        $examinateur = Examinateur::find($id)->delete();
+        Examinateur::individuels()->findOrFail($id)->delete();
 
         return redirect()->route('examinateurs.index')
             ->with('success', 'Examinateur deleted successfully');

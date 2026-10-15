@@ -39,11 +39,11 @@
                         </div>
                         <div class="form-group">
                             <strong>User Id:</strong>
-                            {{ $examinateur->user->email }}
+                            {{ $examinateur->user->email ?? '-' }}
                         </div>
                         <div class="form-group">
                             <strong>Centre Medical :</strong>
-                            {{ $examinateur->centreMedical->libelle }}
+                            {{ $examinateur->centreMedical->libelle ?? '-' }}
                         </div>
 
                     </div>

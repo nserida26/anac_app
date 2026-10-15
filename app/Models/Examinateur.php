@@ -66,6 +66,12 @@ class Examinateur extends Model
         return $query->whereNull('user_id')->whereNotNull('centre_medical_id');
     }
 
+    /** Examinateurs individuels : ils ont leur propre compte et sont créés par l'ANAC. */
+    public function scopeIndividuels($query)
+    {
+        return $query->whereNotNull('user_id');
+    }
+
     public function getNomCompletAttribute()
     {
         return $this->nom || $this->prenom ? trim($this->nom . ' ' . $this->prenom) : $this->np;
