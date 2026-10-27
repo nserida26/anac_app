@@ -30,9 +30,24 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
     'ultramsg' => [
-        'instance_id' => env('ULTRAMSG_INSTANCE_ID'),
-        'token' => env('ULTRAMSG_TOKEN'),
-        'base_url' => env('ULTRAMSG_BASE_URL', 'https://api.ultramsg.com')
+        'base_url' => env('ULTRAMSG_BASE_URL', 'https://api.ultramsg.com'),
+
+        // Canal utilisé quand aucun processus n'est précisé
+        'default' => 'licences',
+
+        // Une instance UltraMsg par processus métier
+        'channels' => [
+            'licences' => [
+                'instance_id' => env('ULTRAMSG_INSTANCE_ID'),
+                'token'       => env('ULTRAMSG_TOKEN'),
+            ],
+            // Repli sur l'instance licences tant que la nouvelle n'est pas configurée
+            // (`?:` car une variable déclarée vide dans .env vaut '' et non null)
+            'autorisations' => [
+                'instance_id' => env('ULTRAMSG_AUTORISATIONS_INSTANCE_ID') ?: env('ULTRAMSG_INSTANCE_ID'),
+                'token'       => env('ULTRAMSG_AUTORISATIONS_TOKEN') ?: env('ULTRAMSG_TOKEN'),
+            ],
+        ],
     ],
 
 ];

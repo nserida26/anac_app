@@ -11,15 +11,18 @@ class WhatsAppService
     protected $instanceId;
     protected $token;
 
-    public function __construct()
+    /**
+     * Les identifiants sont fournis par WhatsAppManager selon le canal (licences, autorisations).
+     */
+    public function __construct(string $instanceId, string $token, string $baseUrl = 'https://api.ultramsg.com')
     {
         $this->client = new Client([
-            'base_uri' => 'https://api.ultramsg.com/',
+            'base_uri' => rtrim($baseUrl, '/') . '/',
             'timeout'  => 10.0,
         ]);
 
-        $this->instanceId = config('services.ultramsg.instance_id');
-        $this->token = config('services.ultramsg.token');
+        $this->instanceId = $instanceId;
+        $this->token = $token;
     }
 
     public function sendMessage(string $to, string $message): array

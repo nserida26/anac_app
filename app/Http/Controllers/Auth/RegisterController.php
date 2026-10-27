@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\WhatsAppService;
+use App\Services\WhatsAppManager;
 use Illuminate\Foundation\Auth\RegistersUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -105,7 +105,9 @@ class RegisterController extends Controller
                 'minutes' => $expireMinutes,
             ]);
 
-            app(WhatsAppService::class)->sendMessage($user->whatsapp, $message);
+            app(WhatsAppManager::class)
+                ->forUserType($user->user_type)
+                ->sendMessage($user->whatsapp, $message);
         } catch (\Throwable $e) {
             Log::error("WhatsApp verification link failed (user {$user->id}): " . $e->getMessage());
         }
