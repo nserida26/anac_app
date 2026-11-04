@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 
 /**
@@ -47,6 +48,20 @@ class WhatsAppManager
     protected function resolve(string $name): WhatsAppService
     {
         $config = config("services.ultramsg.channels.{$name}");
+
+        // Hors production, un canal non configuré ne doit pas bloquer l'application :
+        // on réutilise les identifiants d'un autre canal configuré. WhatsApp reste
+        // actif (aucun envoi n'est ignoré) et la production garde son comportement strict.
+        if ((empty($config['instance_id']) || empty($config['token'])) && !app()->environment('production')) {
+            foreach (config('services.ultramsg.channels', []) as $fallbackName => $fallback) {
+                if ($fallbackName !== $name && !empty($fallback['instance_id']) && !empty($fallback['token'])) {
+                    Log::warning("Canal WhatsApp [{$name}] non configuré : repli sur le canal [{$fallbackName}].");
+
+                    $config = $fallback;
+                    break;
+                }
+            }
+        }
 
         if (empty($config['instance_id']) || empty($config['token'])) {
             throw new InvalidArgumentException("Canal WhatsApp [{$name}] non configuré.");
