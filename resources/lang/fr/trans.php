@@ -1816,6 +1816,9 @@ return [
     'sub_validity_multiple' => 'La sous-validité doit être un multiple de 12.',
     'object_max_length' => "L'objet ne doit pas dépasser :max caractères.",
     'add_docs_first' => "Ajoutez d'abord des documents.",
+    'submit_missing_documents' => "Veuillez déposer au moins un document avant d'envoyer la demande.",
+    'submit_missing_flights' => "Veuillez renseigner au moins une information de vol avant d'envoyer la demande.",
+    'submit_missing_aircraft' => "Veuillez renseigner au moins un avion avant d'envoyer la demande.",
     'confirm_submission' => 'Confirmer la soumission de la demande ?',
 
     // DataTables (libellés des contrôles)

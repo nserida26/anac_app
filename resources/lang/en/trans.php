@@ -1490,6 +1490,9 @@ return [
     'sub_validity_multiple' => 'Sub-validity must be a multiple of 12.',
     'object_max_length' => 'The subject must not exceed :max characters.',
     'add_docs_first' => 'Add documents first.',
+    'submit_missing_documents' => 'Please upload at least one document before submitting the request.',
+    'submit_missing_flights' => 'Please provide at least one flight information before submitting the request.',
+    'submit_missing_aircraft' => 'Please provide at least one aircraft before submitting the request.',
     'confirm_submission' => 'Confirm the submission of the request?',
 
     // DataTables (control labels)

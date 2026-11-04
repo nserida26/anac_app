@@ -62,7 +62,12 @@ class DemandeAutorisationController extends Controller
     {
         $user = Auth::user();
 
-        $demandeAutorisations = $user->demandeAutorisations->sortByDesc('created_at');
+        // Compteurs chargés en une requête : la vue s'en sert pour n'afficher le bouton
+        // d'envoi que si vols, avions et documents sont renseignés (évite le N+1).
+        $demandeAutorisations = $user->demandeAutorisations()
+            ->withCount(['documents', 'vols', 'avions'])
+            ->get()
+            ->sortByDesc('created_at');
         $type_vols = TypeVol::all();
 
         $demandeAutorisations->map(function ($demande) {
@@ -313,9 +318,13 @@ class DemandeAutorisationController extends Controller
                     'user_id' => auth()->id(),
                 ]);
 
+                // L'identifiant et l'URL d'édition permettent au front de rediriger
+                // directement le demandeur vers le formulaire de sa nouvelle demande.
                 return response()->json([
                     'success' => true,
-                    'message' => 'Demande créée avec succès.'
+                    'message' => 'Demande créée avec succès.',
+                    'demande_id' => $demandeAutorisation->id,
+                    'redirect_url' => route('user.autorisations.edit', $demandeAutorisation->id),
                 ]);
             }
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -800,6 +809,18 @@ class DemandeAutorisationController extends Controller
                     // de la liste des avions : il doit avoir été choisi explicitement au préalable.
                     if ((int) $demande->type_demande_autorisation_id === 4 && empty($demande->compagnie_id)) {
                         throw new \Exception("Veuillez indiquer l'opérateur représenté par cette demande avant de l'envoyer.");
+                    }
+
+                    // Garde-fou serveur : le bouton est masqué côté vue, mais un POST direct
+                    // ne doit pas permettre d'envoyer une demande incomplète.
+                    if (!$demande->documents()->exists()) {
+                        throw new \Exception(__('trans.submit_missing_documents'));
+                    }
+                    if (!$demande->vols()->exists()) {
+                        throw new \Exception(__('trans.submit_missing_flights'));
+                    }
+                    if ((int) $demande->type_demande_autorisation_id !== 4 && !$demande->avions()->exists()) {
+                        throw new \Exception(__('trans.submit_missing_aircraft'));
                     }
 
                     $state = $demande->etatDemande;

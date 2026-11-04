@@ -6,6 +6,18 @@
 @php
     $pageTitle = $pageTitle ?? $title;
     $demandeur = auth()->user()->demandeur;
+
+    // Espace demandeur : les liens du header pointent vers l'espace correspondant
+    // au type de compte (autorisations pour un compte « autorisation », licences sinon).
+    $isAutorisationSpace = auth()->user()->user_type === 'autorisation';
+    $demandesUrl = $isAutorisationSpace
+        ? route('user.autorisations.index')
+        : route('user.licences.index');
+    // Les factures sont présentées dans la section « paiements » de la page des demandes
+    // (pour les licences, la facture s'ouvre depuis chaque demande).
+    $facturesUrl = $isAutorisationSpace
+        ? route('user.autorisations.index') . '#paiements'
+        : route('user.licences.index');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ LaravelLocalization::getCurrentLocale() }}">
@@ -33,7 +45,15 @@
             <span>ANAC</span>
         </a>
 
-        <span class="anac-topbar__title">{{ $pageTitle }}</span>
+        <nav class="anac-topbar__nav">
+            <a href="{{ $demandesUrl }}"
+               class="anac-topbar__link {{ request()->routeIs('user.autorisations.index', 'user.licences.index') ? 'is-active' : '' }}">
+                <i class="fas fa-file-alt"></i> @lang('trans.demandes')
+            </a>
+            <a href="{{ $facturesUrl }}" class="anac-topbar__link">
+                <i class="fas fa-file-invoice"></i> @lang('trans.invoices')
+            </a>
+        </nav>
 
         <div class="anac-topbar__actions">
             @if ($demandeur && $demandeur->estExaminateurDesigne())

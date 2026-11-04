@@ -79,6 +79,15 @@ body.anac-app {
     font-weight: 400;
 }
 
+/* Navigation principale de l'espace demandeur (Demandes / Factures) */
+.anac-topbar__nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: 0.75rem;
+    min-width: 0;
+}
+
 .anac-topbar__actions {
     display: flex;
     align-items: center;
@@ -1146,6 +1155,11 @@ body.anac-app {
 
     .anac-topbar__title {
         display: none;
+    }
+
+    .anac-topbar__nav {
+        gap: 0;
+        margin-left: 0;
     }
 
     .anac-topbar__link {

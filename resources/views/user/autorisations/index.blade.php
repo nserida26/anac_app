@@ -64,9 +64,16 @@
                                             @foreach ($demandeAutorisations as $demande)
                                                 @php
                                                     $etatDemande = $demande->etatDemande ?? null;
-                                                    $documentCount = $demande->documents ? $demande->documents->count() : 0;
+                                                    $documentCount = (int) ($demande->documents_count ?? 0);
+                                                    $volCount = (int) ($demande->vols_count ?? 0);
+                                                    $avionCount = (int) ($demande->avions_count ?? 0);
                                                     $canEdit = $etatDemande && !$etatDemande->compagnie_cree_demande;
-                                                    $canSubmit = $canEdit && $documentCount > 0;
+                                                    // Bouton d'envoi affiché seulement si vols + avions (hors type 4, dépouille
+                                                    // mortelle) + au moins un document sont renseignés.
+                                                    $canSubmit = $canEdit
+                                                        && $documentCount > 0
+                                                        && $volCount > 0
+                                                        && ((int) $demande->type_demande_autorisation_id === 4 || $avionCount > 0);
                                                     $hasIssues = $demande->has_issues ?? false;
                                                     $typeId = $demande->type->id ?? null;
                                                     $typeVolId = $demande->typeVol->id ?? null;
@@ -164,12 +171,6 @@
                                                                         <span class="badge badge-light">{{ $documentCount }}</span>
                                                                     </button>
                                                                 </form>
-                                                            @elseif ($canEdit)
-                                                                <button class="btn btn-secondary btn-sm" disabled
-                                                                        title="@lang('trans.action_add_docs_title')"
-                                                                        aria-label="@lang('trans.action_add_docs_title')">
-                                                                    <i class="fas fa-paper-plane"></i>
-                                                                </button>
                                                             @endif
 
                                                             @if ($hasIssues)
@@ -1011,7 +1012,14 @@ function submitApplicationForm() {
 
             toastr.success(message);
 
-            // Recharger la page après un court délai
+            // Création : amener directement le demandeur sur le formulaire de sa
+            // nouvelle demande pour y saisir les vols, avions et documents.
+            if (!isEdit && response.redirect_url) {
+                window.location.href = response.redirect_url;
+                return;
+            }
+
+            // Modification (ou réponse sans URL) : retour à la liste
             setTimeout(function() {
                 window.location.reload();
             }, 1500);
