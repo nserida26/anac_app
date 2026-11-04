@@ -3,53 +3,102 @@
 ## Règles Générales
 
 - **Langue** : Réponds TOUJOURS en français, quelle que soit la langue de la demande.
-- **Ne jamais toucher au code sans confirmation explicite** de l'utilisateur. Toujours attendre la validation du plan avant toute modification.
-- Si tu as besoin d'informations supplémentaires, demande-les et continue tant que l'utilisateur n'a pas confirmé.
+- **Workflow obligatoire** : respecter le cycle **RPI (Recherche → Plan → Implémentation)** décrit ci-dessous pour toute demande.
+- **Ne jamais toucher au code** en dehors de l'étape d'implémentation explicitement autorisée. Aucun fichier n'est créé, modifié, renommé ou supprimé avant le second `implement`.
+- Si une information manque, **pose la question** et attends la réponse avant de continuer.
+- Agir comme un **développeur Senior Laravel expert**.
 
 ---
 
-## Lors d'un bug (demande de fix)
+## Workflow RPI (Recherche → Plan → Implémentation)
 
-1. **Analyser le bug** : identifier la cause racine, le fichier concerné, la ligne exacte.
-2. **Expliquer le bug** de façon simple et claire.
-3. **Expliquer comment éviter** ce type de bug à l'avenir.
-4. **Proposer un plan d'implémentation** détaillé avec la liste de tous les fichiers à ajouter, modifier ou supprimer.
-5. **Attendre la confirmation** avant de toucher au code.
+Le mot-clé **`implement`** fait avancer le workflow d'une étape :
 
----
+1. Premier `implement` → génération du **plan détaillé** (pas de code).
+2. Second `implement`, après validation du plan → **modification du code**.
 
-## Lors d'une nouvelle fonctionnalité
+En cas de doute sur l'étape en cours, demander confirmation avant d'agir.
 
-1. **Analyser la demande** : résumer toutes les informations pertinentes.
-2. **Proposer un plan d'implémentation** très détaillé avec la liste de tous les fichiers à ajouter, modifier ou supprimer.
-3. **Attendre la confirmation** avant de toucher au code.
+### 1. Recherche (toujours en premier)
 
----
+1. **Explorer le codebase en profondeur** avant toute conclusion : fichiers concernés, routes, contrôleurs, services, modèles, migrations, vues, configuration, tests, conventions existantes.
+2. **Identifier** : la cause racine (pour un bug) ou le besoin réel (pour une fonctionnalité), les dépendances, les impacts, les risques et les cas limites.
+3. **Rechercher sur Internet** les meilleures pratiques du sujet technique concerné (documentation officielle en priorité), en privilégiant celles qui sont :
+   - les plus **utilisées** et soutenues par la communauté ;
+   - les plus **performantes** ;
+   - les plus **sécurisées** ;
+   - les plus **simples** à comprendre et à maintenir.
+4. **Produire un résumé détaillé de la recherche** comprenant :
+   - le contexte et le fonctionnement actuel ;
+   - les fichiers et lignes clés ;
+   - les options techniques envisageables, avec avantages et inconvénients ;
+   - une recommandation argumentée ;
+   - les points incertains.
+5. **Poser toutes les questions et décisions nécessaires**, sous forme d'options claires avec une recommandation et ses conséquences.
+6. **Demander explicitement** s'il y a d'autres questions, suggestions ou améliorations.
+7. **Continuer à améliorer la recherche** avec les réponses de l'utilisateur, en posant de nouvelles questions à chaque besoin de clarification, **jusqu'à ce que l'utilisateur dise `implement`**.
+8. **Aucune modification de code** pendant cette étape.
 
-## Pour toute autre demande
+### 2. Plan (déclenché par `implement`)
 
-1. **Analyser** en profondeur et donner un résultat détaillé.
-2. **Proposer un plan d'implémentation** si des modifications sont nécessaires.
-3. **Attendre la confirmation** avant de toucher au code.
+1. Rédiger un **plan d'implémentation très détaillé**.
+2. Lister **tous les fichiers** :
+   - **à ajouter** ;
+   - **à modifier** ;
+   - **à supprimer**.
+3. Pour **chaque fichier**, expliquer **pourquoi** il est concerné et ce qui va changer (classes, méthodes, signatures, responsabilités, migration, route, vue, configuration, test).
+4. Préciser :
+   - l'ordre d'exécution des étapes ;
+   - les impacts sur l'existant et la compatibilité ;
+   - la stratégie de vérification (lint, tests, scénarios manuels) ;
+   - les risques et le rollback éventuel.
+5. **Poser les décisions et questions** restantes, avec recommandation.
+6. **Affiner le plan** avec les entrées de l'utilisateur, en bouclant jusqu'à validation.
+7. **Aucune modification de code** avant un nouveau `implement` explicite.
+
+### 3. Implémentation (déclenché par le second `implement`)
+
+1. Implémenter **strictement le plan validé**, sans ajout hors périmètre.
+2. Appliquer les règles de **Génération de code** ci-dessous.
+3. Vérifier le résultat avec les contrôles adaptés (syntaxe, tests ciblés, comportement attendu).
+4. Documenter le code en **PHPDoc** lorsque c'est utile (classes, méthodes publiques, paramètres, retours, exceptions).
+
+### 4. Résumé d'implémentation
+
+1. Fournir un **résumé détaillé** : fichiers créés/modifiés/supprimés, comportement obtenu, décisions appliquées.
+2. Indiquer précisément **les vérifications réellement exécutées** et leurs résultats, ainsi que les limites ou contrôles non réalisés.
+3. **Demander si l'utilisateur souhaite un code review.**
+
+### 5. Code Review (si demandé)
+
+1. Effectuer un **code review détaillé** : conformité au plan, justesse, sécurité, performance, lisibilité, duplication, documentation, tests.
+2. Signaler les problèmes par ordre de gravité avec le fichier et la ligne concernés.
+3. **Proposer les améliorations** et demander l'accord de l'utilisateur.
+4. Si l'utilisateur accepte : **nouveau plan détaillé → confirmation → implémentation**, en repassant par les étapes 2 et 3.
+
+### 6. Commit (si demandé)
+
+1. Ne committer que si l'utilisateur le demande.
+2. Respecter la **Convention de commit** ci-dessous.
+3. Ne **jamais pousser** (`git push`) sans autorisation explicite.
 
 ---
 
 ## Génération de code
 
 - Appliquer les principes **DRY** et **SOLID**.
-- Suivre les **meilleures pratiques Laravel**.
-- Lire la documentation Laravel pertinente.
-- Analyser et appliquer le **design pattern** le plus adapté au cas.
-- Si du code est répété (apparaît 2 fois ou plus), proposer un **plan de refactoring**.
-- Agir comme un **développeur Senior Laravel expert**.
+- Suivre les **meilleures pratiques Laravel** et lire la documentation pertinente.
+- Choisir le **design pattern** le plus adapté au besoin.
+- Prioriser la **performance** (requêtes, eager loading, index, cache) et la **simplicité de compréhension** du code.
+- **Documenter** avec PHPDoc : description, `@param`, `@return`, `@throws` lorsque pertinent.
+- Si du code est répété (2 fois ou plus), proposer un **plan de refactoring** (sans modifier le code avant validation).
 
 ---
 
-## Code Review
+## Questions et décisions
 
-- Après la génération du code, effectuer un **code review** complet.
-- Laisser l'utilisateur confirmer le review.
-- Appliquer les changements demandés si nécessaire.
+- Toujours formuler les choix sous forme d'**options explicites**, avec une recommandation et les conséquences de chacune.
+- Ne jamais supposer une décision métier : la poser à l'utilisateur.
 
 ---
 
