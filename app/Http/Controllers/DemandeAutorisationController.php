@@ -1256,10 +1256,14 @@ class DemandeAutorisationController extends Controller
                         $actionType = 'payment';
                     }
                     // Cas sans paiement (autorisation directe)
-                    else if (in_array($demande->type->id, [1, 3, 4])) {
+                    // Type 2 (SURVOL ET ATTERRISSAGE) hors vols commerciaux : pas de facture
+                    // (maintenance, convoyage, escale technique, évacuation sanitaire, etc.),
+                    // l'autorisation est générée directement, comme pour un survol.
+                    else if (in_array($demande->type->id, [1, 2, 3, 4])) {
                         //$prefix = strtoupper($request->type_autorisation) === 'SURVOL' ? 'SUR' : 'SAT';
                         $prefix = match (strtoupper($request->type_autorisation)) {
                             'SURVOL' => 'SUR',
+                            'SURVOL ET ATTERRISSAGE' => 'SAT',
                             'BLOCK PERMIT' => 'BLP',
                             'TRANSPORT DÉPOUILLE MORTELLE' => 'ADM',
                             default => 'SUR',
@@ -1318,6 +1322,10 @@ class DemandeAutorisationController extends Controller
                         });
 
                         $actionType = 'validated';
+                    } else {
+                        // Aucune branche ne couvre ce cas : un message explicite vaut mieux
+                        // qu'une variable indéfinie qui masque l'absence de facture et d'autorisation.
+                        throw new \Exception("Type de demande non pris en charge pour la validation DG.");
                     }
 
                     // Notifications
