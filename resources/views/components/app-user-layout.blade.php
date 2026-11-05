@@ -13,10 +13,10 @@
     $demandesUrl = $isAutorisationSpace
         ? route('user.autorisations.index')
         : route('user.licences.index');
-    // Les factures sont présentées dans la section « paiements » de la page des demandes
-    // (pour les licences, la facture s'ouvre depuis chaque demande).
+    // Les autorisations de paiement disposent de leur page dédiée ; pour les
+    // licences, la facture s'ouvre depuis chaque demande.
     $facturesUrl = $isAutorisationSpace
-        ? route('user.autorisations.index') . '#paiements'
+        ? route('user.autorisations.factures')
         : route('user.licences.index');
 @endphp
 <!DOCTYPE html>
@@ -50,7 +50,8 @@
                class="anac-topbar__link {{ request()->routeIs('user.autorisations.index', 'user.licences.index') ? 'is-active' : '' }}">
                 <i class="fas fa-file-alt"></i> @lang('trans.demandes')
             </a>
-            <a href="{{ $facturesUrl }}" class="anac-topbar__link">
+            <a href="{{ $facturesUrl }}"
+               class="anac-topbar__link {{ request()->routeIs('user.autorisations.factures') ? 'is-active' : '' }}">
                 <i class="fas fa-file-invoice"></i> @lang('trans.invoices')
             </a>
         </nav>
@@ -88,7 +89,9 @@
                 <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userDropdown">
                     <a class="dropdown-item" href="{{ url('user/profile') }}">
                         <i class="fas fa-user"></i>
-                        {{ auth()->user()->user_type === 'licence' ? __('trans.profile') : __('trans.company_profile') }}
+                        {{ auth()->user()->user_type === 'licence'
+                            ? __('trans.my_profile')
+                            : __('trans.my_company_profile') }}
                     </a>
                     <a class="dropdown-item" href="#" data-toggle="modal" data-target="#passwordUpdateModal"
                        data-user-id="{{ auth()->user()->id }}">

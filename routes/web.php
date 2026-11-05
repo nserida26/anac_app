@@ -348,6 +348,7 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                 })->name('user');
                 Route::get('/licences', [App\Http\Controllers\DemandeController::class, 'index'])->name('user.licences.index');
                 Route::get('/autorisations', [App\Http\Controllers\DemandeAutorisationController::class, 'indexUser'])->name('user.autorisations.index');
+                Route::get('/autorisations/factures', [App\Http\Controllers\DemandeAutorisationController::class, 'factures'])->name('user.autorisations.factures');
                 Route::get('/profile', [App\Http\Controllers\DemandeurController::class, 'index'])->name('user.profile');
                 Route::post('/profile/store', [App\Http\Controllers\DemandeurController::class, 'store'])->name('user.profile.store');
                 Route::put('/profile/update', [App\Http\Controllers\DemandeurController::class, 'update'])->name('user.profile.update');

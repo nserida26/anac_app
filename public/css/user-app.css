@@ -310,6 +310,29 @@ body.anac-app {
     opacity: 1;
 }
 
+/* Message « profil à compléter » (comptes sans profil) */
+.anac-app .profile-required__content {
+    min-width: 0;
+}
+
+.anac-app .profile-required__title {
+    display: block;
+    margin-bottom: 0.15rem;
+    font-weight: 700;
+}
+
+.anac-app .profile-required__text {
+    margin: 0 0 0.75rem;
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+.anac-app .profile-required .anac-btn {
+    height: 36px;
+    padding: 0 0.9rem;
+    font-size: 0.85rem;
+}
+
 @keyframes anac-alert-in {
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: translateY(0); }
@@ -1004,6 +1027,66 @@ body.anac-app {
 .anac-app .form-control,
 .anac-app .custom-select {
     border-radius: var(--anac-radius-sm);
+}
+
+/* ── Profil des comptes « autorisation » ── */
+.anac-app .anac-profile-avatar {
+    width: 96px;
+    height: 96px;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.45);
+    background: var(--anac-white);
+}
+
+.anac-app .anac-profile-identity {
+    min-width: 0;
+}
+
+.anac-app .anac-profile-identity .anac-hero__title {
+    margin-top: 0.5rem;
+}
+
+.anac-app .anac-profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.anac-app .anac-profile-avatar-preview {
+    display: block;
+    max-width: 140px;
+    max-height: 180px;
+    object-fit: cover;
+    border-radius: var(--anac-radius-sm);
+    border: 1px solid var(--anac-gray-200);
+}
+
+.anac-app .anac-profile-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+}
+
+@media (max-width: 575.98px) {
+    .anac-app .anac-profile-avatar {
+        margin: 0 auto;
+    }
+
+    .anac-app .anac-profile-identity {
+        width: 100%;
+        margin-top: 0.75rem;
+        text-align: center;
+    }
+
+    .anac-app .anac-profile-actions {
+        width: 100%;
+        margin-top: 1rem;
+        justify-content: center;
+    }
 }
 
 /* ── Select2 (aligné sur les champs de l'auth) ── */

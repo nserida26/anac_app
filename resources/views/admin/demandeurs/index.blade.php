@@ -46,7 +46,7 @@
                                             <td><img src="{{ asset('/uploads/' . $demandeur->photo) }}" width="64"
                                                     height="64" class="card-img-top img-cover" alt=""></td>
                                             <td>{{ $demandeur->np }}</td>
-                                            <td>{{ date('d/m/Y', strtotime($demandeur->date_naissance)) }}</td>
+                                            <td>{{ !empty($demandeur->date_naissance) ? date('d/m/Y', strtotime($demandeur->date_naissance)) : '-' }}</td>
                                             <td>{{ $demandeur->adresse }}</td>
                                             <td>{{ strtoupper($demandeur->nationalite) }}</td>
 

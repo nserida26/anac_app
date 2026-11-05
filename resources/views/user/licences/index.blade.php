@@ -33,6 +33,9 @@
                         </div>
                     </div>
                     <div class="card-body">
+                        @unless (Auth::user()->demandeur)
+                            @include('user.partials.profile-required-notice')
+                        @endunless
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped" id="license_applications">
                                 <thead>

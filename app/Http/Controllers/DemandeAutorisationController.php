@@ -89,28 +89,66 @@ class DemandeAutorisationController extends Controller
         });
 
         $type_demande_autorisations = TypeDemandeAutorisation::all();
-        $paiementAutorisations = $user->paiements;
         $compagnies = Compagnie::all();
 
         return view('user.autorisations.index', compact(
             'type_vols',
             'demandeAutorisations',
             'type_demande_autorisations',
-            'paiementAutorisations',
             'compagnies'
         ));
     }
 
+    /**
+     * Affiche la page « Factures » du compte autorisation.
+     *
+     * La page regroupe les autorisations de paiement du demandeur connecté,
+     * auparavant affichées sur la liste des demandes.
+     *
+     * @return \Illuminate\View\View
+     */
+    public function factures()
+    {
+        $paiementAutorisations = Auth::user()->paiements()
+            ->with(['demande.type', 'demande.typeVol'])
+            ->latest('created_at')
+            ->get();
+
+        return view('user.autorisations.factures', compact('paiementAutorisations'));
+    }
+
+    /**
+     * Affiche le formulaire de paiement d'une autorisation.
+     *
+     * @param  int $id Identifiant du paiement.
+     * @return \Illuminate\View\View
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException
+     */
     public function autorisationPay($id)
     {
-        $paiement = PaiementAutorisation::find($id);
+        $paiement = PaiementAutorisation::findOrFail($id);
+
+        // Un demandeur ne peut accéder qu'à ses propres paiements.
+        abort_unless((int) $paiement->user_id === (int) Auth::id(), 403);
+
         return view('user.autorisations.autorisationPay', compact('paiement'));
     }
+
+    /**
+     * Affiche la facture d'une autorisation de paiement.
+     *
+     * @param  int $id Identifiant du paiement.
+     * @return \Illuminate\View\View
+     *
+     * @throws \Symfony\Component\HttpKernel\Exception\HttpException
+     */
     public function invoice($id)
     {
+        $paiement = PaiementAutorisation::findOrFail($id);
 
-        //
-        $paiement = PaiementAutorisation::find($id);
+        // Un demandeur ne peut accéder qu'à ses propres paiements.
+        abort_unless((int) $paiement->user_id === (int) Auth::id(), 403);
 
         return view('user.autorisations.invoice', compact('paiement'));
     }

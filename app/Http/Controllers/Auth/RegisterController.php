@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Helpers\PhoneNumberHelper;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\WhatsAppManager;
@@ -37,13 +38,22 @@ class RegisterController extends Controller
     protected function validator(array $data): \Illuminate\Contracts\Validation\Validator
     {
         return Validator::make($data, [
-            'whatsapp'    => ['required', 'string', 'regex:/^[0-9]{8}$/'],
-            'country_code' => ['required', 'string', 'max:5'],
+            // Un indicatif international (ex. +222) doit être accepté, mais le
+            // numéro doit rester composé de chiffres.
+            'whatsapp'    => [
+                'required',
+                'string',
+                'max:20',
+                function ($attribute, $value, $fail) {
+                    if (!PhoneNumberHelper::isValid($value)) {
+                        $fail(__('trans.invalid_phone_format'));
+                    }
+                },
+            ],
+            'country_code' => ['required', 'digits_between:1,4'],
             'email'       => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password'    => ['required', 'string', 'min:8', 'confirmed'],
             'user_type'   => ['required', 'in:autorisation,licence'],
-        ], [
-            'whatsapp.regex' => __('register.whatsapp_digits'),
         ]);
     }
 
@@ -52,9 +62,16 @@ class RegisterController extends Controller
      */
     protected function create(array $data): User
     {
+        // Numéro normalisé : on conserve l'indicatif déjà saisi, sinon on
+        // préfixe avec le pays sélectionné.
+        $whatsapp = PhoneNumberHelper::normalize((string) $data['whatsapp']);
+        if (substr($whatsapp, 0, 1) !== '+') {
+            $whatsapp = '+' . $data['country_code'] . $whatsapp;
+        }
+
         $user = User::create([
             'email'     => $data['email'],
-            'whatsapp'  => '+' . $data['country_code'] . $data['whatsapp'],
+            'whatsapp'  => $whatsapp,
             'photo'     => 'default.png',
             'password'  => Hash::make($data['password']),
             'user_type' => $data['user_type'],

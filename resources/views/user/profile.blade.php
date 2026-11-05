@@ -151,8 +151,8 @@
                                         <div class="form-group focused">
                                             <label class="form-control-label" for="edit_whatsapp">
                                                 @lang('trans.phone') <span class="small text-danger">*</span></label>
-                                            <input type="text" id="edit_whatsapp" class="form-control" name="whatsapp"
-                                                maxlength="8" value="{{ Auth::user()->whatsapp ?? '' }}">
+                                            <input type="tel" id="edit_whatsapp" class="form-control" name="whatsapp"
+                                                value="{{ Auth::user()->whatsapp ?? '' }}">
                                         </div>
                                     </div>
                                     @if (Auth::user()->user_type === 'licence')
@@ -802,10 +802,7 @@
                         email: true
                     },
                     whatsapp: {
-                        required: true,
-                        digits: true,
-                        minlength: 8,
-                        maxlength: 8
+                        required: true
                     }
                 },
                 messages: {
@@ -817,7 +814,7 @@
                     np: "Veuillez entrer votre nom et prénom",
                     lieu_naissance: "Veuillez entrer votre lieu de naissance",
                     email: "Veuillez entrer une adresse e-mail valide",
-                    whatsapp: "Veuillez entrer un numéro à 8 chiffres"
+                    whatsapp: "Veuillez entrer un numéro de téléphone valide"
                 },
                 errorElement: 'span',
                 errorPlacement: function(error, element) {

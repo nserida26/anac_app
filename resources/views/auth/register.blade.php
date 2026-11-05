@@ -23,13 +23,13 @@
                 <select name="country_code" class="whatsapp-select" id="country_code">
                     @include('layouts.includes.countries')
                 </select>
-                <input type="text" name="whatsapp" id="whatsapp" class="whatsapp-input"
+                <input type="tel" name="whatsapp" id="whatsapp" class="whatsapp-input"
                        placeholder="{{ __('Enter your WhatsApp number') }}"
-                       value="{{ old('whatsapp') }}" maxlength="8" required>
+                       value="{{ old('whatsapp') }}" required>
             </div>
             <div class="whatsapp-icon-hint">
                 <i class="fab fa-whatsapp" style="color: #25D366; margin-right: 4px;"></i>
-                <span>{{ __('8 digits required') }}</span>
+                <span>{{ __('Phone number with optional international prefix') }}</span>
             </div>
             @error('whatsapp') <span class="text-danger">{{ $message }}</span> @enderror
             @error('country_code') <span class="text-danger">{{ $message }}</span> @enderror

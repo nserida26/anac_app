@@ -73,7 +73,7 @@
                                                         height="64" class="card-img-top img-cover" alt=""></td>
                                                 <td>{{ $demandeur->np }}</td>
 
-                                                <td>{{ $demandeur->date_naissance }}</td>
+                                                <td>{{ !empty($demandeur->date_naissance) ? $demandeur->date_naissance : '-' }}</td>
                                                 <td>{{ $demandeur->adresse }}</td>
                                                 <td>
                                                     @if ($demandeur->userAccount)
