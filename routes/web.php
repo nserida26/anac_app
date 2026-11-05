@@ -535,9 +535,17 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                 Route::post('/validate/itinerarie', [AdminController::class, 'validateItineraireVi'])->name('validate.itinerairevi');
                 Route::post('/validate/document', [AdminController::class, 'validateDocumentVi'])->name('validate.documentvi');
                 Route::post('/validate/demande', [AdminController::class, 'validateDemandeVi'])->name('validate.demandevi');
-                Route::get('/autorisations/print/{autorisation}', [App\Http\Controllers\AdminController::class, 'print'])->name('autorisations.print');
                 // Modification du numéro d'autorisation (DTA / SRTA)
                 Route::post('/autorisations/{autorisation}/numero', [App\Http\Controllers\DemandeAutorisationController::class, 'updateAutorisationNumero'])->name('autorisations.update-numero');
+            });
+        // Impression d'une autorisation : action de lecture seule, ouverte aussi au DG.
+        // Le bouton « Imprimer » est présent dans l'espace /dir du DG, mais la route vivait
+        // dans le groupe vi réservé à admin|dta, ce qui provoquait un 403 pour le DG.
+        // Le préfixe vi et le nom de route sont conservés pour ne casser aucun lien existant.
+        Route::middleware(['auth:web', 'verified', 'role:admin|dta|dg'])
+            ->prefix('vi')
+            ->group(function () {
+                Route::get('/autorisations/print/{autorisation}', [App\Http\Controllers\AdminController::class, 'print'])->name('autorisations.print');
             });
         Route::middleware(['auth:web', 'verified', 'role:admin|dsv|dg'])
             ->prefix('admin')
