@@ -2,7 +2,7 @@
 @php
     $isPayable = (int) ($demande->type_demande_autorisation_id ?? 0) === 2
         && in_array((int) ($demande->type_vol_id ?? 0), [1, 2, 5, 8, 14], true);
-    $isIssued = (bool) $demande->autorisation($demande->id);
+    $isIssued = (bool) $demande->autorisationDelivree;
     $isRejected = ($demande->etat_workflow ?? 'draft') === 'rejected';
 
     $timelineSteps = [

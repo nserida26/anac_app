@@ -1,15 +1,14 @@
-<x-app-user-layout :title="__('trans.invoices')">
-
-    @push('css')
-        <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css') }}">
-        <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-responsive/css/responsive.bootstrap4.min.css') }}">
-    @endpush
+<x-app-user-layout :title="__('trans.invoices')" page-icon="fas fa-file-invoice">
 
     <div class="row">
         <div class="col-md-12">
             <div class="card">
-                <x-anac-card-header icon="fas fa-file-invoice" :title="__('trans.autorization_paiements')" />
                 <div class="card-body">
+                    {{-- Filtres appliqués en base : seules les lignes de la page courante sont chargées. --}}
+                    @include('user.autorisations.partials.filters-toolbar', [
+                        'route' => 'user.autorisations.factures',
+                    ])
+
                     <div class="table-responsive">
                         <table class="table" id="paiements">
                             <thead>
@@ -23,7 +22,6 @@
                                     <th>@lang('trans.amount')</th>
                                     <th>@lang('trans.date')</th>
                                     <th>@lang('trans.status')</th>
-                                    <th>@lang('trans.invoices')</th>
                                     <th>@lang('trans.actions')</th>
                                 </tr>
                             </thead>
@@ -32,7 +30,7 @@
                                     <tr>
                                         <td>{{ strtoupper($paiement->reference) }}</td>
                                         <td>{{ date('d/m/Y', strtotime($paiement->created_at)) }}</td>
-                                        <td><span class="badge badge-info">{{ $paiement->demande->code ?? 'N/A' }}</span></td>
+                                        <td>{{ $paiement->demande->code ?? 'N/A' }}</td>
                                         <td>{{ $paiement->demande->type->libelle ?? 'N/A' }}</td>
                                         <td>{{ $paiement->demande->typeVol->nom ?? 'N/A' }}</td>
                                         <td>{{ strtoupper($paiement->methode) }}</td>
@@ -40,22 +38,30 @@
                                         <td>{{ $paiement->date_paiement }}</td>
                                         <td>{{ strtoupper($paiement->statut) }}</td>
                                         <td>
-                                            <a href="{{ route('user.autorisations.invoice', $paiement->id) }}"
-                                               class="btn btn-warning btn-sm"
-                                               target="_blank">@lang('trans.print')</a>
-                                        </td>
-                                        <td>
-                                            @if ($paiement->statut === 'on_hold')
-                                                <a href="{{ route('user.autorisations.autorisationPay', $paiement) }}"
-                                                   class="btn btn-warning btn-sm">@lang('trans.pay')</a>
-                                            @endif
+                                            {{-- Actions en icônes seules : le libellé apparaît au survol (title) --}}
+                                            <div class="anac-actions">
+                                                <a href="{{ route('user.autorisations.invoice', $paiement->id) }}"
+                                                   class="btn btn-sm anac-action anac-action--yellow"
+                                                   target="_blank" rel="noopener"
+                                                   title="@lang('trans.print')" aria-label="@lang('trans.print')">
+                                                    <i class="fas fa-print"></i>
+                                                </a>
+
+                                                @if ($paiement->statut === 'on_hold')
+                                                    <a href="{{ route('user.autorisations.autorisationPay', $paiement) }}"
+                                                       class="btn btn-sm anac-action anac-action--blue"
+                                                       title="@lang('trans.pay')" aria-label="@lang('trans.pay')">
+                                                        <i class="fas fa-credit-card"></i>
+                                                    </a>
+                                                @endif
+                                            </div>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="11" class="text-center text-muted py-4">
+                                        <td colspan="10" class="text-center text-muted py-4">
                                             <i class="fas fa-inbox fa-2x mb-2"></i><br>
-                                            @lang('trans.no_payments_found')
+                                            @lang($activeFilterCount > 0 || request()->filled('q') ? 'trans.no_results' : 'trans.no_payments_found')
                                         </td>
                                     </tr>
                                 @endforelse
@@ -63,56 +69,18 @@
                         </table>
                     </div>
                 </div>
+                @if ($paiementAutorisations->hasPages())
+                    <div class="card-footer anac-pagination-bar">
+                        {{ $paiementAutorisations->links() }}
+                    </div>
+                @endif
             </div>
         </div>
     </div>
 
-    @push('script')
-        <script src="{{ asset('assets/admin/plugins/datatables/jquery.dataTables.min.js') }}"></script>
-        <script src="{{ asset('assets/admin/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
-        <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/dataTables.responsive.min.js') }}"></script>
-        <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/responsive.bootstrap4.min.js') }}"></script>
-    @endpush
+    {{-- Modal des filtres avancés et son initialisation Select2 (partials partagés). --}}
+    @include('user.autorisations.partials.filters-modal', ['route' => 'user.autorisations.factures'])
 
-    @push('custom')
-        <script>
-            var anacDataTablesLang = {
-                "processing": "@lang('trans.dt_processing')",
-                "search": "@lang('trans.dt_search')",
-                "lengthMenu": "@lang('trans.dt_length_menu')",
-                "info": "@lang('trans.dt_info')",
-                "infoEmpty": "@lang('trans.dt_info_empty')",
-                "infoFiltered": "@lang('trans.dt_info_filtered')",
-                "infoPostFix": "",
-                "loadingRecords": "@lang('trans.dt_loading_records')",
-                "zeroRecords": "@lang('trans.dt_zero_records')",
-                "emptyTable": "@lang('trans.dt_empty_table')",
-                "paginate": {
-                    "first": "@lang('trans.dt_first')",
-                    "previous": "@lang('trans.dt_previous')",
-                    "next": "@lang('trans.dt_next')",
-                    "last": "@lang('trans.dt_last')"
-                },
-                "aria": {
-                    "sortAscending": "@lang('trans.dt_sort_ascending')",
-                    "sortDescending": "@lang('trans.dt_sort_descending')"
-                }
-            };
-
-            $(document).ready(function() {
-                $('#paiements').DataTable({
-                    "paging": true,
-                    "lengthChange": false,
-                    "searching": true,
-                    "ordering": true,
-                    "info": true,
-                    "autoWidth": false,
-                    "responsive": true,
-                    "order": [[1, "desc"]],
-                    "language": anacDataTablesLang
-                });
-            });
-        </script>
-    @endpush
+    @include('user.autorisations.partials.filters-scripts')
 
 </x-app-user-layout>

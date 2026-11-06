@@ -1,24 +1,8 @@
-<x-app-user-layout :title="__('trans.autorization_applications')">
+<x-app-user-layout :title="__('trans.autorization_applications')" page-icon="fas fa-file-signature">
 
 @push('css')
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-responsive/css/responsive.bootstrap4.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/admin/plugins/toastr/toastr.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/select2/css/select2.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css') }}">
     <style>
-        /* Couleurs des badges de statut : définies dans public/css/user-app.css */
-        /* Styles du parcours (stepper) : définis dans public/css/user-app.css */
-
-        .table-danger {
-            background-color: rgba(220, 53, 69, 0.1) !important;
-        }
-
-        .btn-group-compact .btn {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.875rem;
-        }
-
         .modal-issues .list-group-item {
             border-left: 3px solid #dc3545;
         }
@@ -35,21 +19,17 @@
             <div class="row">
                 <div class="col-md-12">
                     <div class="card">
-                        <div class="card-header">
-                            @lang('trans.autorization_applications')
-                            <div class="card-tools">
-                                @isset(Auth::user()->demandeur)
-                                    <button type="button" class="btn btn-primary" data-toggle="modal"
-                                        data-target="#applicationModal">
-                                        @lang('trans.add_application')
-                                    </button>
-                                @endisset
-                            </div>
-                        </div>
                         <div class="card-body">
                             @unless (Auth::user()->demandeur)
                                 @include('user.partials.profile-required-notice')
                             @endunless
+
+                            {{-- Filtres appliqués en base : seules les lignes de la page courante sont chargées. --}}
+                            @include('user.autorisations.partials.filters-toolbar', [
+                                'route' => 'user.autorisations.index',
+                                'showCreate' => true,
+                            ])
+
                             <div class="table-responsive">
                                 <table class="table" id="autorization_applications">
                                     <thead>
@@ -84,7 +64,7 @@
                                                     $dateFin = $demande->date_fin ?? null;
                                                     $sousValidite = $demande->sous_validite ?? null;
                                                     $objet = $demande->objet ?? null;
-                                                    $isIssued = (bool) $demande->autorisation($demande->id);
+                                                    $isIssued = (bool) $demande->autorisationDelivree;
                                                     $workflowState = $isIssued ? 'issued' : ($demande->etat_workflow ?? 'draft');
                                                     $statusBadgeClass = match ($workflowState) {
                                                         'draft' => 'badge-draft',
@@ -189,7 +169,7 @@
                                                                  aux types 1/2, ne couvraient pas les autres). --}}
                                                             @if ($isIssued)
                                                                 <a target="_blank"
-                                                                   href="{{ route('user.print', $demande->autorisation($demande->id)) }}"
+                                                                   href="{{ route('user.print', $demande->autorisationDelivree) }}"
                                                                    class="btn btn-sm anac-action anac-action--yellow"
                                                                    title="@lang('trans.action_print_title')" aria-label="@lang('trans.action_print_title')">
                                                                     <i class="fas fa-print"></i>
@@ -215,18 +195,31 @@
                                             @endforeach
                                         @else
                                             <tr>
-                                                <td colspan="6" class="text-center">@lang('trans.no_data')</td>
+                                                <td colspan="6" class="text-center">
+                                                    {{-- Message distinct quand le filtre de recherche ne renvoie rien --}}
+                                                    @lang(request()->filled('q') || $activeFilterCount > 0 ? 'trans.no_results' : 'trans.no_data')
+                                                </td>
                                             </tr>
                                         @endif
                                     </tbody>
                                 </table>
                             </div>
                         </div>
+                        @if ($demandeAutorisations->hasPages())
+                            <div class="card-footer anac-pagination-bar">
+                                {{ $demandeAutorisations->links() }}
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
 
         @endif
+
+{{-- Modal des filtres avancés et son initialisation Select2 (partials partagés). --}}
+@include('user.autorisations.partials.filters-modal', ['route' => 'user.autorisations.index'])
+
+@include('user.autorisations.partials.filters-scripts')
 
 {{-- MODAL APPLICATION --}}
     <!-- Modal -->
@@ -415,69 +408,13 @@
 </div>
 
 @push('script')
-    <script src="{{ asset('assets/admin/plugins/datatables/jquery.dataTables.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/dataTables.responsive.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/responsive.bootstrap4.min.js') }}"></script>
     <script src="{{ asset('assets/admin/plugins/toastr/toastr.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/select2/js/select2.full.min.js') }}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/locale/fr.js"></script>
 @endpush
 
 @push('custom')
 <script>
-// Libellés DataTables communs (i18n) réutilisés par les deux tableaux
-var anacDataTablesLang = {
-    "processing": "@lang('trans.dt_processing')",
-    "search": "@lang('trans.dt_search')",
-    "lengthMenu": "@lang('trans.dt_length_menu')",
-    "info": "@lang('trans.dt_info')",
-    "infoEmpty": "@lang('trans.dt_info_empty')",
-    "infoFiltered": "@lang('trans.dt_info_filtered')",
-    "infoPostFix": "",
-    "loadingRecords": "@lang('trans.dt_loading_records')",
-    "zeroRecords": "@lang('trans.dt_zero_records')",
-    "emptyTable": "@lang('trans.dt_empty_table')",
-    "paginate": {
-        "first": "@lang('trans.dt_first')",
-        "previous": "@lang('trans.dt_previous')",
-        "next": "@lang('trans.dt_next')",
-        "last": "@lang('trans.dt_last')"
-    },
-    "aria": {
-        "sortAscending": "@lang('trans.dt_sort_ascending')",
-        "sortDescending": "@lang('trans.dt_sort_descending')"
-    }
-};
-
-$(document).ready(function() {
-    // Initialisation du DataTable
-    var table = $('#autorization_applications').DataTable({
-        "order": [], // Conserve l'ordre renvoyé par le serveur
-        "columnDefs": [
-            {
-                "targets": 5, // Colonne actions
-                "orderable": false,
-                "searchable": false
-            }
-        ],
-        "pageLength": 25,
-        "autoWidth": false, // La table s'adapte à la largeur du conteneur
-        "responsive": true,
-        "language": anacDataTablesLang,
-        "drawCallback": function(settings) {
-            console.log('Tableau mis à jour');
-        }
-    });
-
-    // Ajouter des classes Bootstrap aux éléments DataTables
-    $('.dataTables_length select').addClass('custom-select custom-select-sm form-control form-control-sm');
-    $('.dataTables_filter input').addClass('form-control form-control-sm');
-
-    // Réinitialiser le tri si nécessaire
-    // table.order([0, 'desc']).draw();
-});
 // ============================================
 // INITIALISATION GÉNÉRALE
 // ============================================

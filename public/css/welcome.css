@@ -117,9 +117,11 @@ body {
     text-decoration: none;
 }
 
+/* Langue courante : pastille or, cohérente avec l'espace demandeur. */
 .lang-switcher .lang-btn.active {
-    background: var(--anac-white);
+    background: var(--anac-accent);
     color: var(--anac-primary);
+    font-weight: 700;
 }
 
 .welcome-navbar.scrolled .lang-switcher {
@@ -131,8 +133,8 @@ body {
 }
 
 .welcome-navbar.scrolled .lang-btn.active {
-    background: var(--anac-primary);
-    color: var(--anac-white);
+    background: var(--anac-accent);
+    color: var(--anac-primary);
 }
 
 /* ── Nav Buttons ── */

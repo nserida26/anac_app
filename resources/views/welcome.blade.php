@@ -24,6 +24,11 @@
 
 <body>
 
+    @php
+        // Session active : le lien « Mon espace » remplace les liens Login / Register.
+        $workspaceUrl = \App\Support\UserWorkspace::urlFor(auth()->user());
+    @endphp
+
     <!-- ══════════════════════════════════════════════════════════════
          NAVBAR
          ══════════════════════════════════════════════════════════════ -->
@@ -48,16 +53,24 @@
                         @endforeach
                     </div>
 
-                    <!-- Login -->
-                    <a href="{{ route('login') }}" class="nav-link btn-nav">
-                        <i class="fas fa-sign-in-alt mr-1"></i>
-                        {{ __('Login') }}
-                    </a>
+                    @if ($workspaceUrl)
+                        <!-- Session active : accès direct à l'espace de l'utilisateur -->
+                        <a href="{{ $workspaceUrl }}" class="nav-link btn-nav btn-nav--filled ml-1">
+                            <i class="fas fa-user-circle mr-1"></i>
+                            {{ __('My workspace') }}
+                        </a>
+                    @else
+                        <!-- Login -->
+                        <a href="{{ route('login') }}" class="nav-link btn-nav">
+                            <i class="fas fa-sign-in-alt mr-1"></i>
+                            {{ __('Login') }}
+                        </a>
 
-                    <!-- Register -->
-                    <a href="{{ route('register') }}" class="nav-link btn-nav btn-nav--filled ml-1">
-                        {{ __('Register') }}
-                    </a>
+                        <!-- Register -->
+                        <a href="{{ route('register') }}" class="nav-link btn-nav btn-nav--filled ml-1">
+                            {{ __('Register') }}
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -75,14 +88,21 @@
             <p class="hero-subtitle">{{ __('Welcome description') }}</p>
 
             <div class="hero-buttons">
-                <a href="{{ route('register') }}" class="btn-anac btn-anac--primary">
-                    <i class="fas fa-rocket"></i>
-                    {{ __('Register') }}
-                </a>
-                <a href="{{ route('login') }}" class="btn-anac btn-anac--outline">
-                    <i class="fas fa-sign-in-alt"></i>
-                    {{ __('Login') }}
-                </a>
+                @if ($workspaceUrl)
+                    <a href="{{ $workspaceUrl }}" class="btn-anac btn-anac--primary">
+                        <i class="fas fa-user-circle"></i>
+                        {{ __('My workspace') }}
+                    </a>
+                @else
+                    <a href="{{ route('register') }}" class="btn-anac btn-anac--primary">
+                        <i class="fas fa-rocket"></i>
+                        {{ __('Register') }}
+                    </a>
+                    <a href="{{ route('login') }}" class="btn-anac btn-anac--outline">
+                        <i class="fas fa-sign-in-alt"></i>
+                        {{ __('Login') }}
+                    </a>
+                @endif
             </div>
         </div>
 
@@ -228,10 +248,17 @@
                         </li>
                     </ul>
 
-                    <a href="{{ route('register') }}" class="btn-anac btn-anac--dark">
-                        {{ __('Get Started') }}
-                        <i class="fas fa-arrow-right"></i>
-                    </a>
+                    @if ($workspaceUrl)
+                        <a href="{{ $workspaceUrl }}" class="btn-anac btn-anac--dark">
+                            {{ __('My workspace') }}
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    @else
+                        <a href="{{ route('register') }}" class="btn-anac btn-anac--dark">
+                            {{ __('Get Started') }}
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -244,10 +271,17 @@
         <div class="container reveal">
             <h2 class="section-title">{{ __('Ready to start?') }}</h2>
             <p>{{ __('Create your account and access our online services.') }}</p>
-            <a href="{{ route('register') }}" class="btn-anac btn-anac--primary">
-                <i class="fas fa-user-plus"></i>
-                {{ __('Register') }}
-            </a>
+            @if ($workspaceUrl)
+                <a href="{{ $workspaceUrl }}" class="btn-anac btn-anac--primary">
+                    <i class="fas fa-user-circle"></i>
+                    {{ __('My workspace') }}
+                </a>
+            @else
+                <a href="{{ route('register') }}" class="btn-anac btn-anac--primary">
+                    <i class="fas fa-user-plus"></i>
+                    {{ __('Register') }}
+                </a>
+            @endif
         </div>
     </section>
 
@@ -262,8 +296,12 @@
                     <span>{{ __('ANAC Mauritania') }}</span>
                 </div>
                 <div class="footer-links">
-                    <a href="{{ route('login') }}">{{ __('Login') }}</a>
-                    <a href="{{ route('register') }}">{{ __('Register') }}</a>
+                    @if ($workspaceUrl)
+                        <a href="{{ $workspaceUrl }}">{{ __('My workspace') }}</a>
+                    @else
+                        <a href="{{ route('login') }}">{{ __('Login') }}</a>
+                        <a href="{{ route('register') }}">{{ __('Register') }}</a>
+                    @endif
                     <a href="{{ route('password.request') }}">{{ __('Reset Password') }}</a>
                 </div>
             </div>

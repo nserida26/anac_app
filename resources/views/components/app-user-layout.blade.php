@@ -1,6 +1,7 @@
 @props([
     'title',
     'pageTitle' => null,
+    'pageIcon' => null,
 ])
 
 @php
@@ -114,7 +115,12 @@
     {{-- ═══ MAIN ═══ --}}
     <main class="anac-main">
         <div class="anac-page-header">
-            <h1>{{ $pageTitle }}</h1>
+            <h1>
+                @if ($pageIcon)
+                    <span class="anac-page-header__icon"><i class="{{ $pageIcon }}"></i></span>
+                @endif
+                {{ $pageTitle }}
+            </h1>
         </div>
 
         {{-- Flash messages --}}

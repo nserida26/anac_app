@@ -47,6 +47,18 @@ class DemandeAutorisation extends Model
     public function documents() { return $this->hasMany(DocumentAutorisation::class); }
 
     /**
+     * Autorisation délivrée pour cette demande (0 ou 1).
+     *
+     * Préchargée dans les listes (`with('autorisationDelivree')`) pour éviter une
+     * requête par ligne ; la méthode historique `autorisation($demandeId)` est
+     * conservée telle quelle pour ses usages existants.
+     */
+    public function autorisationDelivree()
+    {
+        return $this->hasOne(Autorisation::class, 'demande_id');
+    }
+
+    /**
      * Types de documents exigés pour cette demande (catalogue TypeDocumentAutorisation),
      * déterminés par le type de vol et le type de demande — indépendamment du nombre de
      * lignes "vol" réellement créées (certains types, ex. NOTIFICATION PERMANENTE ou

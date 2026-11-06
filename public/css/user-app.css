@@ -107,11 +107,22 @@ body.anac-app {
     white-space: nowrap;
 }
 
-.anac-topbar__link:hover,
-.anac-topbar__link.is-active {
+.anac-topbar__link:hover {
     color: var(--anac-white);
     background: rgba(255, 255, 255, 0.12);
     text-decoration: none;
+}
+
+/* Page active : libellé, icône et fond teintés or. */
+.anac-topbar__link.is-active {
+    color: var(--anac-accent);
+    background: rgba(200, 169, 81, 0.16);
+    text-decoration: none;
+}
+
+.anac-topbar__link.is-active:hover {
+    color: var(--anac-accent);
+    background: rgba(200, 169, 81, 0.24);
 }
 
 /* ── Language switcher (pastille, modèle auth) ── */
@@ -144,9 +155,11 @@ body.anac-app {
     text-decoration: none;
 }
 
+/* Langue courante : pastille or, cohérente avec l'onglet de page actif. */
 .anac-lang .lang-btn.active {
-    background: var(--anac-white);
+    background: var(--anac-accent);
     color: var(--anac-primary);
+    font-weight: 700;
 }
 
 /* ── User dropdown ── */
@@ -228,6 +241,22 @@ body.anac-app {
     width: 100%;
 }
 
+/* ── Structure de page : footer toujours collé en bas ── */
+body.anac-app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+body.anac-app .anac-main {
+    flex: 1 0 auto;
+}
+
+body.anac-app .anac-footer {
+    flex: 0 0 auto;
+    margin-top: auto;
+}
+
 .anac-page-header {
     display: flex;
     align-items: center;
@@ -238,10 +267,50 @@ body.anac-app {
 }
 
 .anac-page-header h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
     font-size: 1.35rem;
     font-weight: 700;
     color: var(--anac-primary);
     margin: 0;
+}
+
+/* Pastille d'icône du titre de page (cf. en-tête de carte ANAC). */
+.anac-page-header__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--anac-primary) 0%, var(--anac-primary-light) 100%);
+    color: var(--anac-accent);
+    font-size: 0.95rem;
+    box-shadow: var(--anac-shadow-sm);
+}
+
+/* ── Bouton « Filtrer » en or (charte ANAC) ── */
+.anac-app .anac-filter-btn {
+    border: 1px solid var(--anac-accent);
+    background: transparent;
+    color: #9c7c1a;
+    font-weight: 600;
+    transition: var(--anac-transition);
+}
+
+.anac-app .anac-filter-btn:hover,
+.anac-app .anac-filter-btn:focus {
+    border-color: var(--anac-accent);
+    background: var(--anac-accent);
+    color: var(--anac-primary);
+    box-shadow: none;
+}
+
+.anac-app .anac-filter-btn .badge {
+    background: var(--anac-primary);
+    color: var(--anac-accent);
 }
 
 .anac-page-header .anac-page-actions {
@@ -940,6 +1009,99 @@ body.anac-app {
 .anac-app .dataTables_wrapper .pagination .page-item.disabled .page-link {
     color: var(--anac-gray-400);
     background: transparent;
+}
+
+/* ── Pagination serveur (Laravel) : charte ANAC ────────────────────────────
+   Vues publiées : resources/views/vendor/pagination/bootstrap-4.blade.php
+                   resources/views/vendor/pagination/simple-bootstrap-4.blade.php
+   Les jetons --anac-* gardent un fallback pour rester utilisables hors .anac-app. */
+.anac-pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    background: var(--anac-white, #ffffff);
+    border-top: 1px solid var(--anac-gray-200, #e6e8ec);
+    border-radius: 0 0 var(--anac-radius, 12px) var(--anac-radius, 12px);
+    padding: 0.85rem 1.25rem;
+    color: var(--anac-gray-600, #5a6472);
+    font-size: 0.9rem;
+}
+
+.anac-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.anac-pagination__info {
+    margin: 0;
+    color: var(--anac-gray-600, #5a6472);
+    font-size: 0.85rem;
+}
+
+/* Pagination simple : aucun en-tête informatif, liens alignés à droite */
+.anac-pagination--simple {
+    justify-content: flex-end;
+}
+
+.anac-pagination-bar .pagination {
+    margin-bottom: 0;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.anac-pagination-bar .pagination .page-item .page-link {
+    border: 1px solid transparent;
+    border-radius: var(--anac-radius-sm, 8px);
+    background: var(--anac-white, #ffffff);
+    color: var(--anac-primary, #0d2137);
+    font-weight: 600;
+    font-size: 0.9rem;
+    min-width: 36px;
+    padding: 0.45rem 0.7rem;
+    text-align: center;
+    transition: var(--anac-transition, all 0.2s ease);
+}
+
+.anac-pagination-bar .pagination .page-item .page-link:hover {
+    background: var(--anac-gray-100, #f2f4f7);
+    border-color: var(--anac-gray-200, #e6e8ec);
+    color: var(--anac-primary, #0d2137);
+}
+
+.anac-pagination-bar .pagination .page-item .page-link:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(13, 33, 55, 0.1);
+}
+
+.anac-pagination-bar .pagination .page-item.active .page-link {
+    background: var(--anac-primary, #0d2137);
+    border-color: var(--anac-primary, #0d2137);
+    color: var(--anac-white, #ffffff);
+    box-shadow: var(--anac-shadow-sm, 0 1px 3px rgba(13, 33, 55, 0.12));
+}
+
+.anac-pagination-bar .pagination .page-item.disabled .page-link {
+    background: transparent;
+    border-color: transparent;
+    color: var(--anac-gray-400, #9aa3b0);
+    box-shadow: none;
+}
+
+@media (max-width: 576px) {
+    .anac-pagination-bar {
+        justify-content: center;
+    }
+
+    .anac-pagination {
+        flex-direction: column;
+        align-items: center;
+    }
 }
 
 /* ── Badges de statut : palette douce et lisible ── */

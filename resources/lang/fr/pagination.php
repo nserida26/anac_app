@@ -13,7 +13,10 @@ return [
     |
     */
 
-    'previous' => '&laquo; Previous',
-    'next' => 'Next &raquo;',
+    'previous' => '&laquo; Précédent',
+    'next' => 'Suivant &raquo;',
+    'navigation' => 'Pagination',
+    'showing' => 'Affichage de :first à :last sur :total résultats',
+    'goto' => 'Aller à la page :page',
 
 ];
