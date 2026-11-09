@@ -187,7 +187,10 @@ class EtatDemandeAutorisation extends Model
             $state->dta_valider || $state->dg_valider || $state->dta_dg_valider
         ) {
             $status = 'service_approved';
-        } elseif ($state->dg_annoter || $state->dg_annoter_admin || $state->dta_annoter || $state->service_annoter) {
+        } elseif (
+            $state->dg_annoter || $state->dg_annoter_admin || $state->dta_dg_annoter ||
+            $state->dta_annoter || $state->service_annoter
+        ) {
             $status = 'under_review';
         } elseif ($state->compagnie_cree_demande || $state->compagnie_rectifie_demande) {
             $status = 'submitted';

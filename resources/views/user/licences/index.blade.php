@@ -5,7 +5,7 @@
         <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-responsive/css/responsive.bootstrap4.min.css') }}">
         <link rel="stylesheet" href="{{ asset('assets/admin/plugins/toastr/toastr.min.css') }}">
         <style>
-            /* Couleurs des badges de statut : définies dans public/css/user-app.css */
+            /* Couleurs des badges de statut : définies dans public/css/custom-design.css */
             .table-danger {
                 background-color: rgba(220, 53, 69, 0.1) !important;
             }

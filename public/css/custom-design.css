@@ -1,6 +1,7 @@
 /* ================================================================
-   ANAC User App — Layout shared styles
-   Minimalist design matching the auth pages (public/css/auth.css)
+   ANAC — Charte graphique commune (espace demandeur + espace /dir)
+   Design minimaliste aligné sur les pages d'authentification
+   (public/css/auth.css). Fichier unique : custom-design.css
    ================================================================ */
 
 :root {
@@ -424,6 +425,7 @@ body.anac-app .anac-footer {
     font-size: 1rem;
     color: var(--anac-primary);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
 }
@@ -1443,5 +1445,1363 @@ body.anac-app .anac-footer {
 
     .anac-app .auth-alert {
         animation: none;
+    }
+}
+
+/* ================================================================
+   Compatibilité du contenu /dir après retrait d'AdminLTE
+   (blocs small-box / info-box des tableaux de bord)
+   ================================================================ */
+
+.anac-app .info-box-content {
+    flex: 1;
+    padding: 5px 10px;
+}
+
+.anac-app .info-box-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.anac-app .info-box-number {
+    display: block;
+    font-weight: 700;
+}
+
+.anac-app .info-box .info-box-icon {
+    width: 70px;
+    color: #fff;
+}
+
+/* Bootstrap 4.0 ne colore pas le texte des fonds : AdminLTE le faisait. */
+.anac-app .small-box[class*="bg-"],
+.anac-app .info-box[class*="bg-"] {
+    color: #fff;
+}
+
+.anac-app .small-box[class*="bg-"] > .small-box-footer {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.anac-app .bg-gradient-primary { background: #007bff linear-gradient(180deg, #268fff, #007bff) repeat-x !important; color: #fff; }
+.anac-app .bg-gradient-secondary { background: #6c757d linear-gradient(180deg, #828a91, #6c757d) repeat-x !important; color: #fff; }
+.anac-app .bg-gradient-success { background: #28a745 linear-gradient(180deg, #48b461, #28a745) repeat-x !important; color: #fff; }
+.anac-app .bg-gradient-info { background: #17a2b8 linear-gradient(180deg, #3ab0c3, #17a2b8) repeat-x !important; color: #fff; }
+.anac-app .bg-gradient-warning { background: #ffc107 linear-gradient(180deg, #ffca2c, #ffc107) repeat-x !important; color: #1f2d3d; }
+.anac-app .bg-gradient-danger { background: #dc3545 linear-gradient(180deg, #e15361, #dc3545) repeat-x !important; color: #fff; }
+
+/* Topbar /dir : la marque, jusqu'à quatre liens, la langue et l'avatar
+   doivent pouvoir passer à la ligne sur les largeurs intermédiaires. */
+@media (max-width: 1199.98px) {
+    .anac-topbar__link {
+        padding-left: 0.6rem;
+        padding-right: 0.6rem;
+        font-size: 0.85rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .anac-topbar {
+        flex-wrap: wrap;
+        height: auto;
+        min-height: var(--anac-topbar-height);
+        padding: 0.5rem 1rem;
+        row-gap: 0.25rem;
+    }
+
+    .anac-topbar__nav {
+        flex-wrap: wrap;
+        margin-left: 0;
+    }
+
+    .anac-topbar__actions {
+        margin-left: auto;
+    }
+}
+
+/* ================================================================
+   Tableau de bord opérationnel /dir/dta
+   ================================================================ */
+
+.anac-app .anac-dash-hero {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    border-radius: var(--anac-radius);
+    background: linear-gradient(135deg, var(--anac-primary) 0%, var(--anac-primary-light) 100%);
+    color: var(--anac-white);
+    box-shadow: var(--anac-shadow-md);
+}
+
+.anac-app .anac-dash-hero__content {
+    min-width: 0;
+}
+
+.anac-app .anac-dash-hero__eyebrow {
+    margin: 0 0 0.35rem;
+    color: var(--anac-accent);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.anac-app .anac-dash-hero__title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.anac-app .anac-dash-hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0.55rem 0 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.82rem;
+}
+
+.anac-app .anac-dash-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.anac-app .anac-btn-accent,
+.anac-app .anac-btn-ghost-light {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: var(--anac-radius-sm);
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: var(--anac-transition);
+}
+
+.anac-app .anac-btn-accent {
+    background: var(--anac-accent);
+    border: 1px solid var(--anac-accent);
+    color: var(--anac-primary);
+}
+
+.anac-app .anac-btn-accent:hover,
+.anac-app .anac-btn-accent:focus {
+    background: var(--anac-accent-hover);
+    border-color: var(--anac-accent-hover);
+    color: var(--anac-primary);
+}
+
+.anac-app .anac-btn-ghost-light {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: var(--anac-white);
+}
+
+.anac-app .anac-btn-ghost-light:hover,
+.anac-app .anac-btn-ghost-light:focus {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.55);
+    color: var(--anac-white);
+}
+
+.anac-app .anac-dash-hero__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: var(--anac-primary);
+    color: var(--anac-accent);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.anac-app .anac-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.anac-app .anac-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1.15rem 1.25rem;
+    background: var(--anac-white);
+    border: 1px solid var(--anac-gray-200);
+    border-radius: var(--anac-radius);
+    box-shadow: var(--anac-shadow-sm);
+    transition: var(--anac-transition);
+}
+
+.anac-app .anac-kpi:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--anac-shadow-md);
+}
+
+.anac-app .anac-kpi__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    font-size: 1rem;
+}
+
+.anac-app .anac-kpi__value {
+    margin: 0.25rem 0 0;
+    color: var(--anac-primary);
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.anac-app .anac-kpi__label {
+    margin: 0;
+    color: var(--anac-gray-600);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.anac-app .anac-kpi__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: auto;
+    padding-top: 0.35rem;
+    color: var(--anac-primary-light);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.anac-app .anac-kpi__link:hover,
+.anac-app .anac-kpi__link:focus {
+    color: var(--anac-accent-hover);
+    text-decoration: none;
+}
+
+.anac-app .anac-kpi--blue .anac-kpi__icon { background: #e8f1fb; color: #2563a8; }
+.anac-app .anac-kpi--green .anac-kpi__icon { background: #e7f6ed; color: #1e7a47; }
+.anac-app .anac-kpi--amber .anac-kpi__icon { background: #fdf4dd; color: #9c7c1a; }
+.anac-app .anac-kpi--navy .anac-kpi__icon { background: #e6eaf0; color: var(--anac-primary); }
+
+.anac-app .anac-callout {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.95rem 1.15rem;
+    margin-bottom: 1.25rem;
+    background: #fdf4dd;
+    border: 1px solid #f0e0b0;
+    border-radius: var(--anac-radius);
+}
+
+.anac-app .anac-callout__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    border-radius: 10px;
+    background: #f7e6b5;
+    color: #8a6a12;
+}
+
+.anac-app .anac-callout__body {
+    flex: 1;
+    min-width: 0;
+}
+
+.anac-app .anac-callout__title {
+    margin: 0;
+    color: #6f560f;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.anac-app .anac-callout__text {
+    margin: 0.15rem 0 0;
+    color: #8a6a12;
+    font-size: 0.8rem;
+}
+
+.anac-app .anac-date-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.anac-app .anac-date-chip.is-success { background: #e7f6ed; color: #1e7a47; }
+.anac-app .anac-date-chip.is-warning { background: #fdf4dd; color: #9c7c1a; }
+.anac-app .anac-date-chip.is-danger { background: #fdecec; color: #c0392b; }
+
+.anac-app .anac-dash-link {
+    color: var(--anac-primary-light);
+    font-weight: 600;
+}
+
+.anac-app .anac-dash-link:hover,
+.anac-app .anac-dash-link:focus {
+    color: var(--anac-accent-hover);
+}
+
+.anac-app .anac-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--anac-gray-600);
+    font-size: 0.88rem;
+}
+
+.anac-app .anac-empty i {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--anac-gray-400);
+    font-size: 1.8rem;
+}
+
+@media (max-width: 991.98px) {
+    .anac-app .anac-dash-hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .anac-app .anac-dash-hero__actions {
+        margin-left: 0;
+        width: 100%;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .anac-app .anac-dash-hero {
+        padding: 1.15rem;
+    }
+
+    .anac-app .anac-dash-hero__title {
+        font-size: 1.2rem;
+    }
+
+    .anac-app .anac-dash-hero__actions .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .anac-app .anac-callout {
+        flex-wrap: wrap;
+    }
+}
+
+.anac-app .anac-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.25rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--anac-gray-200);
+    color: var(--anac-gray-600);
+    font-size: 0.8rem;
+}
+
+.anac-app .anac-legend__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--anac-primary);
+    font-weight: 700;
+}
+
+.anac-app .anac-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.anac-app .anac-legend__dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.anac-app .anac-legend__dot.is-success { background: #28a745; }
+.anac-app .anac-legend__dot.is-danger { background: #dc3545; }
+.anac-app .anac-legend__dot.is-warning { background: #ffc107; }
+.anac-app .anac-legend__dot.is-info { background: #17a2b8; }
+
+.anac-app #table-autorisations {
+    scroll-margin-top: calc(var(--anac-topbar-height) + 1rem);
+}
+
+/* ── Liste /dir des demandes d'autorisation ────────────────────────────── */
+.anac-app .anac-table--dir td {
+    vertical-align: middle;
+}
+
+.anac-app .anac-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--anac-primary);
+}
+
+/* Statut cliquable : conserve l'apparence d'une pastille */
+.anac-app .anac-status-btn {
+    border: none;
+    cursor: pointer;
+    transition: var(--anac-transition);
+}
+
+.anac-app .anac-status-btn:hover,
+.anac-app .anac-status-btn:focus {
+    filter: brightness(0.95);
+    box-shadow: 0 0 0 3px rgba(13, 33, 55, 0.08);
+    outline: none;
+}
+
+/* Actions : variantes pastel manquantes et variante avec libellé */
+.anac-app .anac-action--green {
+    background-color: #e7f6ed;
+    color: #1e7a47;
+}
+
+.anac-app .anac-action--amber {
+    background-color: #fdf4dd;
+    color: #9c7c1a;
+}
+
+.anac-app .anac-action--labelled {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.82rem;
+}
+
+.anac-app .anac-actions .anac-action--labelled i {
+    font-size: 0.85rem;
+}
+
+/* Période de validité */
+.anac-app .anac-dates {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+/* Immatriculations sous le type de vol */
+.anac-app .anac-planes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.35rem;
+}
+
+.anac-app .anac-flight-types {
+    display: inline;
+}
+
+.anac-app .anac-more-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    width: auto;
+    height: 22px;
+    padding: 0 6px;
+    margin-left: 4px;
+    border: 1px solid var(--anac-primary);
+    border-radius: 999px;
+    background: rgba(10, 37, 64, 0.06);
+    color: var(--anac-primary);
+    font-size: 12px;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+.anac-app .anac-more-btn:hover,
+.anac-app .anac-more-btn:focus {
+    background: var(--anac-primary);
+    color: var(--anac-white);
+    text-decoration: none;
+}
+
+.anac-app .anac-more-btn__count {
+    font-weight: 600;
+}
+
+.anac-app .anac-planes .badge {
+    font-size: 0.7rem;
+    padding: 0.25em 0.6em;
+}
+
+/* Icônes de distinction : avion (immatriculation) vs itinéraire. */
+.anac-app .anac-planes .badge i {
+    margin-right: 4px;
+    font-size: 0.65rem;
+    opacity: 0.7;
+}
+
+/* Responsive : l'information masquée reste disponible dans la modale info */
+@media (max-width: 991.98px) {
+    .anac-app .anac-table--dir .col-secondary {
+        display: none;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .anac-app .anac-table--dir .anac-actions {
+        justify-content: flex-start !important;
+    }
+}
+
+/* Icônes de colonnes de la liste des demandes : type, demandeur, période. */
+.anac-app .anac-cell-icon {
+    margin-right: 4px;
+    font-size: 0.7rem;
+    opacity: 0.85;
+}
+
+.anac-app .anac-cell-icon--type {
+    color: var(--anac-accent);
+}
+
+.anac-app .anac-cell-icon--applicant {
+    color: var(--anac-primary);
+}
+
+.anac-app .anac-date-chip i {
+    margin-right: 4px;
+    font-size: 0.65rem;
+}
+
+/* Début de validité : navy ; fin : or ; échue : rouge du badge is-danger. */
+.anac-app .anac-date-chip--start i {
+    color: var(--anac-primary);
+}
+
+.anac-app .anac-date-chip--end i {
+    color: var(--anac-accent);
+}
+
+.anac-app .anac-date-chip.is-danger i {
+    color: currentColor;
+}
+
+/* ═══ Liste des demandes : tableau empilé sur mobile (< 768 px) ═══ */
+@media (max-width: 767.98px) {
+    .anac-app .anac-table--dir thead {
+        display: none;
+    }
+
+    .anac-app .anac-table--dir,
+    .anac-app .anac-table--dir tbody,
+    .anac-app .anac-table--dir tr,
+    .anac-app .anac-table--dir td {
+        display: block;
+        width: 100%;
+    }
+
+    .anac-app .anac-table--dir tr {
+        margin-bottom: 0.75rem;
+        padding: 0.35rem 0.85rem;
+        background: var(--anac-white, #ffffff);
+        border: 1px solid var(--anac-gray-200, #e6e8ec);
+        border-radius: 10px;
+    }
+
+    .anac-app .anac-table--dir td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.45rem 0;
+        border: 0;
+        border-bottom: 1px dashed var(--anac-gray-200, #e6e8ec);
+        text-align: right;
+        word-break: break-word;
+    }
+
+    .anac-app .anac-table--dir td:last-child {
+        border-bottom: 0;
+    }
+
+    /* Libellé de colonne repris dans chaque cellule. */
+    .anac-app .anac-table--dir td::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        text-align: left;
+        color: var(--anac-gray-600, #5a6472);
+    }
+
+    /* Cellules sans libellé (actions, état vide) : pleine largeur. */
+    .anac-app .anac-table--dir td:not([data-label])::before {
+        display: none;
+    }
+
+    /* Les colonnes masquées en tablette redeviennent visibles une fois empilées. */
+    .anac-app .anac-table--dir .col-secondary {
+        display: flex;
+    }
+
+    .anac-app .anac-table--dir td > * {
+        min-width: 0;
+    }
+
+    .anac-app .anac-table--dir .anac-actions {
+        justify-content: flex-start !important;
+    }
+
+    .anac-app .anac-table--dir td[colspan] {
+        display: block;
+        border-bottom: 0;
+        text-align: center;
+    }
+}
+
+/* Barre de recherche / filtres : champs pleine largeur sur petit écran. */
+@media (max-width: 575.98px) {
+    .anac-app .card-body > form.form-inline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .anac-app .card-body > form.form-inline > .form-control,
+    .anac-app .card-body > form.form-inline > .custom-select {
+        flex: 1 1 100%;
+        width: 100%;
+        margin-right: 0 !important;
+    }
+
+    .anac-app .card-body > form.form-inline > .btn {
+        flex: 1 1 auto;
+        margin-right: 0 !important;
+        margin-bottom: 0 !important;
+    }
+
+    /* Modales : marges réduites et corps plus compact. */
+    .anac-app .modal-dialog {
+        margin: 0.5rem;
+    }
+
+    .anac-app .anac-modal .modal-body {
+        padding: 1rem;
+    }
+}
+
+/* ═══ Entête : petits écrans (topbar, titre de page, pied de page) ═══ */
+@media (max-width: 575.98px) {
+    /* Barre du haut : marque et actions sur la première ligne, nav défilante
+       sur une seconde ligne pleine largeur (pas de retour à la ligne). */
+    .anac-topbar {
+        flex-wrap: wrap;
+        height: auto;
+        min-height: var(--anac-topbar-height);
+        padding: 0.35rem 0.75rem;
+        row-gap: 0.35rem;
+        column-gap: 0.5rem;
+    }
+
+    .anac-topbar__brand {
+        order: 1;
+    }
+
+    .anac-topbar__brand img {
+        max-height: 26px;
+    }
+
+    .anac-topbar__brand span {
+        display: none;
+    }
+
+    .anac-topbar__actions {
+        order: 2;
+        margin-left: auto;
+        gap: 0.35rem;
+    }
+
+    .anac-topbar__nav {
+        order: 3;
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+        margin-left: 0;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .anac-topbar__nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .anac-topbar__link {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 0.3rem 0.5rem;
+        font-size: 0.78rem;
+    }
+
+    .anac-lang .lang-btn {
+        padding: 2px 6px;
+        font-size: 0.65rem;
+    }
+
+    .anac-user-menu .dropdown-toggle {
+        padding: 0;
+    }
+
+    .anac-user-menu .dropdown-toggle img {
+        width: 30px;
+        height: 30px;
+    }
+
+    /* Contenu et titre de page. */
+    .anac-main {
+        padding: 1rem 0.75rem 2rem;
+    }
+
+    .anac-page-header {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .anac-page-header h1 {
+        font-size: 1.05rem;
+        line-height: 1.35;
+        word-break: break-word;
+    }
+
+    .anac-page-header__icon {
+        width: 30px;
+        height: 30px;
+        font-size: 0.9rem;
+    }
+
+    .anac-page-header .anac-page-actions {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+    }
+
+    /* Pied de page plus compact. */
+    .anac-footer {
+        padding: 1rem 0.75rem;
+        font-size: 0.75rem;
+    }
+}
+
+/* ── Fiche d'une demande d'autorisation (/dir/demandes/show) ── */
+.anac-app .anac-show .card {
+    margin-bottom: 1.25rem;
+}
+
+.anac-app .anac-show__card .card-header {
+    background: var(--anac-white);
+    border-bottom: 1px solid var(--anac-gray-200);
+}
+
+/* Encart de notes (points de la demande) */
+.anac-app .anac-show__notice {
+    padding: 0.95rem 1.15rem;
+    margin-bottom: 1.25rem;
+    border-left: 4px solid var(--anac-accent);
+    border-radius: var(--anac-radius-sm);
+    background: #fdf9ee;
+    color: var(--anac-gray-800);
+    font-weight: 500;
+    box-shadow: var(--anac-shadow-sm);
+}
+
+/* Boutons hérités de Bootstrap : palette douce de la charte */
+.anac-app .anac-show .btn {
+    font-weight: 600;
+    border-radius: var(--anac-radius-sm);
+    border-color: transparent;
+}
+
+.anac-app .anac-show .btn-success {
+    background: #e7f6ed;
+    color: #1e7a47;
+}
+
+.anac-app .anac-show .btn-success:hover,
+.anac-app .anac-show .btn-success:focus {
+    background: #d5efdf;
+    color: #1e7a47;
+}
+
+.anac-app .anac-show .btn-danger {
+    background: #fdecec;
+    color: #c0392b;
+}
+
+.anac-app .anac-show .btn-danger:hover,
+.anac-app .anac-show .btn-danger:focus {
+    background: #fadada;
+    color: #c0392b;
+}
+
+.anac-app .anac-show .btn-primary {
+    background: #e8f1fb;
+    color: #2563a8;
+}
+
+.anac-app .anac-show .btn-primary:hover,
+.anac-app .anac-show .btn-primary:focus {
+    background: #d8e8f8;
+    color: #2563a8;
+}
+
+.anac-app .anac-show .btn-secondary {
+    background: #eef0f3;
+    color: #5b6670;
+}
+
+.anac-app .anac-show .btn-secondary:hover,
+.anac-app .anac-show .btn-secondary:focus {
+    background: #e2e5e9;
+    color: #3f474e;
+}
+
+.anac-app .anac-show .btn-lg {
+    font-size: 0.95rem;
+    padding: 0.65rem 1.4rem;
+}
+
+/* Pastilles de statut de ligne */
+.anac-app .anac-show .badge.bg-success {
+    background: #e7f6ed !important;
+    color: #1e7a47 !important;
+}
+
+.anac-app .anac-show .badge.bg-danger {
+    background: #fdecec !important;
+    color: #c0392b !important;
+}
+
+.anac-app .anac-show .badge.bg-warning {
+    background: #fdf4dd !important;
+    color: #9c7c1a !important;
+}
+
+.anac-app .anac-show .badge.badge-primary {
+    background: #e8f1fb !important;
+    color: #2563a8 !important;
+}
+
+/* Libellés de validation locale (définis dans la vue) */
+.anac-app .anac-show .validation-badge {
+    padding: 0.25em 0.8em;
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.anac-app .anac-show .validated {
+    background: #e7f6ed;
+    color: #1e7a47;
+}
+
+.anac-app .anac-show .not-validated {
+    background: #fdecec;
+    color: #c0392b;
+}
+
+.anac-app .anac-show .pending {
+    background: #fdf4dd;
+    color: #9c7c1a;
+}
+
+.anac-app .anac-show .validation-comments {
+    font-size: 0.85rem;
+    color: var(--anac-gray-600);
+    margin-top: 0.35rem;
+}
+
+/* Alertes internes de la fiche */
+.anac-app .anac-show .alert {
+    border: none;
+    border-left: 4px solid var(--anac-accent);
+    border-radius: var(--anac-radius-sm);
+}
+
+.anac-app .anac-show .alert-info {
+    background: #eef4fb;
+    color: #2563a8;
+}
+
+.anac-app .anac-show .alert-warning {
+    background: #fdf6e6;
+    color: #8a6d1f;
+}
+
+.anac-app .anac-show .alert-secondary {
+    background: var(--anac-gray-100);
+    color: var(--anac-gray-600);
+}
+
+/* Zone de sélection / tableaux de la fiche */
+.anac-app .anac-show .table-responsive {
+    border: 1px solid var(--anac-gray-200);
+    border-radius: var(--anac-radius-sm);
+}
+
+.anac-app .anac-show .table thead th:first-child,
+.anac-app .anac-show .table tbody td:first-child {
+    padding-left: 0.9rem;
+}
+
+@media (max-width: 767.98px) {
+    .anac-app .anac-show .card-body {
+        padding: 1rem;
+    }
+
+    .anac-app .anac-show .anac-card-head__title {
+        font-size: 0.95rem;
+    }
+
+    .anac-app .anac-show .anac-hero__subtitle {
+        font-size: 0.9rem;
+    }
+}
+
+/* Séparateur « ou » dans la modale de transfert */
+.anac-app .anac-transfer-or {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--anac-gray-600);
+}
+
+/* ── Formulaires des modales métier (transfert, rejet) ── */
+.anac-app .anac-fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.anac-app .anac-fieldset__legend {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--anac-primary);
+}
+
+.anac-app .anac-fieldset__step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--anac-primary) 0%, var(--anac-primary-light) 100%);
+    color: var(--anac-accent);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.anac-app .anac-fieldset__optional {
+    margin-left: auto;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--anac-gray-600);
+}
+
+/* Cartes de choix (destination du transfert) */
+.anac-app .anac-choice-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.anac-app .anac-choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 1rem 1rem 1rem 2.7rem;
+    border: 1px solid var(--anac-gray-200);
+    border-radius: var(--anac-radius-sm);
+    background: var(--anac-white);
+    cursor: pointer;
+    transition: var(--anac-transition);
+}
+
+.anac-app .anac-choice:hover {
+    border-color: var(--anac-accent);
+    box-shadow: var(--anac-shadow-sm);
+}
+
+.anac-app .anac-choice input {
+    position: absolute;
+    top: 1.05rem;
+    left: 1rem;
+    margin: 0;
+}
+
+.anac-app .anac-choice__icon {
+    color: var(--anac-primary);
+    font-size: 1rem;
+}
+
+.anac-app .anac-choice__title {
+    font-weight: 700;
+    color: var(--anac-primary);
+}
+
+.anac-app .anac-choice__text {
+    font-size: 0.83rem;
+    color: var(--anac-gray-600);
+}
+
+.anac-app .anac-choice.is-selected {
+    border-color: var(--anac-primary);
+    box-shadow: 0 0 0 1px var(--anac-primary);
+    background: #f7f9fc;
+}
+
+/* Pastilles de directions */
+.anac-app .anac-check-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.anac-app .anac-check-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--anac-gray-200);
+    border-radius: 999px;
+    background: var(--anac-white);
+    font-weight: 600;
+    color: var(--anac-gray-600);
+    cursor: pointer;
+    transition: var(--anac-transition);
+}
+
+.anac-app .anac-check-chip input {
+    margin: 0;
+}
+
+.anac-app .anac-check-chip:hover {
+    border-color: var(--anac-accent);
+}
+
+.anac-app .anac-check-chip.is-checked {
+    border-color: var(--anac-primary);
+    background: #e8f1fb;
+    color: #2563a8;
+}
+
+/* Messages et aides de champ */
+.anac-app .anac-field-label {
+    font-weight: 700;
+    color: var(--anac-primary);
+}
+
+.anac-app .anac-required {
+    color: #c0392b;
+}
+
+.anac-app .anac-field-hint {
+    margin: 0.35rem 0 0;
+    font-size: 0.8rem;
+    color: var(--anac-gray-600);
+}
+
+.anac-app .anac-counter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.35rem;
+}
+
+.anac-app .anac-counter {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--anac-gray-600);
+}
+
+.anac-app .anac-field-error {
+    margin: 0.6rem 0 0;
+    padding: 0.55rem 0.8rem;
+    border-radius: var(--anac-radius-sm);
+    background: #fdecec;
+    color: #c0392b;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+    .anac-app .anac-choice-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .anac-app .anac-fieldset__optional {
+        margin-left: 0;
+    }
+}
+
+
+/* ================================================================
+   Statistiques globales des demandes (/dir)
+   ================================================================ */
+
+.anac-app .anac-stats {
+    overflow: hidden;
+    border: 1px solid var(--anac-gray-200);
+    border-radius: var(--anac-radius);
+    box-shadow: var(--anac-shadow-sm);
+}
+
+.anac-app .anac-stats > .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem;
+    padding: 1rem 1.25rem;
+    background: var(--anac-white);
+    border-bottom: 1px solid var(--anac-gray-200);
+}
+
+.anac-app .anac-stats__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.anac-app .anac-stats__subtitle {
+    color: var(--anac-gray-600);
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
+.anac-app .anac-stats__total {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: 0 0 auto;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--anac-gray-200);
+    border-radius: 999px;
+    background: var(--anac-gray-50);
+    color: var(--anac-gray-600);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.anac-app .anac-stats__total i {
+    color: var(--anac-primary-light);
+}
+
+.anac-app .anac-stats__total strong {
+    color: var(--anac-primary);
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.anac-app .anac-stats > .card-body {
+    padding: 1.15rem 1.25rem 1.25rem;
+}
+
+.anac-app .anac-stats__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding: 0.3rem;
+    margin-bottom: 1rem;
+    background: var(--anac-gray-100);
+    border: 0;
+    border-radius: 999px;
+}
+
+.anac-app .anac-stats__tabs .nav-item {
+    margin: 0;
+}
+
+.anac-app .anac-stats__tabs .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.95rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--anac-gray-600);
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: var(--anac-transition);
+}
+
+.anac-app .anac-stats__tabs .nav-link i {
+    color: inherit;
+    font-size: 0.78rem;
+}
+
+.anac-app .anac-stats__tabs .nav-link:hover,
+.anac-app .anac-stats__tabs .nav-link:focus {
+    background: rgba(13, 33, 55, 0.06);
+    color: var(--anac-primary);
+}
+
+.anac-app .anac-stats__tabs .nav-link.active {
+    background: linear-gradient(135deg, var(--anac-primary) 0%, var(--anac-primary-light) 100%);
+    color: var(--anac-white);
+    box-shadow: var(--anac-shadow-sm);
+}
+
+.anac-app .anac-stats__panel {
+    padding: 1rem 1.1rem 0.85rem;
+    border: 1px solid var(--anac-gray-200);
+    border-radius: var(--anac-radius);
+    background: linear-gradient(180deg, #fbfcfd 0%, var(--anac-white) 55%);
+}
+
+.anac-app .anac-stats__chart {
+    position: relative;
+    padding: 0.25rem 0.4rem;
+}
+
+.anac-app .anac-stats__chart canvas {
+    max-width: 100%;
+}
+
+.anac-app .anac-stats__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.anac-app .anac-stats__table-wrap {
+    min-width: 0;
+}
+
+.anac-app .anac-stats__table {
+    margin-bottom: 0;
+}
+
+.anac-app .anac-stats__table thead th {
+    padding: 0.55rem 0.65rem;
+    border-top: 0;
+    border-bottom: 1px solid var(--anac-gray-200);
+    color: var(--anac-gray-600);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.anac-app .anac-stats__table tbody td {
+    padding: 0.6rem 0.65rem;
+    vertical-align: middle;
+    border-color: var(--anac-gray-100);
+    font-size: 0.84rem;
+}
+
+.anac-app .anac-stats__table tbody tr:hover {
+    background: var(--anac-gray-50);
+}
+
+.anac-app .anac-stats__table .progress {
+    border-radius: 999px;
+    background: var(--anac-gray-100);
+}
+
+.anac-app .anac-stats__table .progress-bar {
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 700;
+}
+
+.anac-app .anac-stats__table .badge {
+    min-width: 2rem;
+    padding: 0.35em 0.6em;
+    border-radius: 999px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.anac-app .anac-stats__hint {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.85rem 0 0;
+    padding-top: 0.65rem;
+    border-top: 1px dashed var(--anac-gray-200);
+    color: var(--anac-gray-600);
+    font-size: 0.78rem;
+}
+
+.anac-app .anac-stats__hint i {
+    color: var(--anac-accent-hover);
+}
+
+.anac-app .anac-stats .anac-legend {
+    margin-top: 1.15rem;
+}
+
+@media (max-width: 991.98px) {
+    .anac-app .anac-stats__split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .anac-app .anac-stats > .card-header {
+        align-items: flex-start;
+    }
+
+    .anac-app .anac-stats__total {
+        margin-left: 0;
+    }
+
+    .anac-app .anac-stats__tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        border-radius: var(--anac-radius-sm);
+    }
+
+    .anac-app .anac-stats__tabs .nav-link {
+        white-space: nowrap;
+    }
+
+    .anac-app .anac-stats > .card-body {
+        padding: 1rem;
     }
 }

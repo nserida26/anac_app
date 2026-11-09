@@ -1712,6 +1712,15 @@ class AdminController extends Controller
         try {
             $demande = DemandeAutorisation::findOrFail($request->demande_id);
 
+            // Garde-fou serveur : le dossier ne doit plus accepter de décision une fois
+            // la vérification terminée, même si la requête est forgée à la main.
+            if (!$this->canDecideOnDemande($demande)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => trans('trans.decision_not_allowed_status'),
+                ], 422);
+            }
+
             if ($demande->hasInvalidComponents()) {
                 return response()->json([
                     'success' => false,
@@ -2199,6 +2208,22 @@ class AdminController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Indique si le dossier accepte encore une décision de vérification.
+     *
+     * Approuver / rejeter une ligne n'a de sens que pendant la vérification du dossier :
+     * brouillon, déposé (vérification SRTA avant annotation) ou à l'étude. Une fois le
+     * dossier validé, payé ou rejeté, toute décision est refusée côté serveur.
+     *
+     * @param  DemandeAutorisation  $demande
+     * @return bool
+     */
+    private function canDecideOnDemande(DemandeAutorisation $demande): bool
+    {
+        return in_array($demande->etat_workflow, ['draft', 'submitted', 'under_review'], true);
+    }
+
     public function handleApproval(Request $request)
     {
         $action = $request->input('action_type');
@@ -2231,9 +2256,38 @@ class AdminController extends Controller
             }
         }
 
+        // Motifs saisis ligne par ligne (rejet multiple) : [{table, id, motif}, ...].
+        // Le format historique à un seul motif reste accepté.
+        $motifsInput = $request->input('motifs');
+        $itemMotifs = [];
+        if ($motifsInput) {
+            $decodedMotifs = is_string($motifsInput) ? json_decode($motifsInput, true) : $motifsInput;
+
+            foreach ((array) $decodedMotifs as $entry) {
+                $entryTable = $entry['table'] ?? null;
+                $entryId = $entry['id'] ?? null;
+                $entryMotif = trim((string) ($entry['motif'] ?? ''));
+
+                if ($entryTable && $entryId && $entryMotif !== '') {
+                    $itemMotifs[$entryTable][(string) $entryId] = $entryMotif;
+                }
+            }
+        }
+
         $demande = DemandeAutorisation::findOrFail($demandeId);
 
-        if ($demande->hasInvalidComponents()) {
+        // Garde-fou serveur : le dossier ne doit plus accepter de décision une fois
+        // la vérification terminée, même si la requête est forgée à la main.
+        if (!$this->canDecideOnDemande($demande)) {
+            return response()->json([
+                'success' => false,
+                'message' => trans('trans.decision_not_allowed_status'),
+            ], 422);
+        }
+
+        // Un rejet deja enregistre bloque l'approbation, mais pas la poursuite des rejets :
+        // la DTA doit pouvoir rejeter d'autres lignes sans revenir en arriere.
+        if ($action === 'approve' && $demande->hasInvalidComponents()) {
             return response()->json([
                 'success' => false,
                 'message' => trans('trans.validation_blocked_by_rejection')
@@ -2263,16 +2317,39 @@ class AdminController extends Controller
 
             return response()->json(['success' => true]);
         } else {
-            $request->validate(['motif' => 'required|string|max:500']);
+            if (empty($itemMotifs)) {
+                $request->validate(['motif' => 'required|string|max:500']);
+            }
+
+            $motifsAppliques = [];
 
             foreach ($groups as $group) {
-                DB::table($group['table'])->whereIn('id', $group['ids'])->update([
-                    'valider' => 0,
-                    'motif' => $motif,
-                    'valide_par_role' => $actorRole,
-                    'updated_at' => now()
-                ]);
+                $groupTable = $group['table'];
+                $groupMotifs = $itemMotifs[$groupTable] ?? [];
+
+                foreach ($group['ids'] as $itemId) {
+                    // Chaque ligne porte son propre motif ; à défaut, celui du formulaire global.
+                    $itemMotif = $groupMotifs[(string) $itemId] ?? $motif;
+
+                    if (empty($itemMotif)) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => trans('trans.decision_reasons_required'),
+                        ], 422);
+                    }
+
+                    $motifsAppliques[] = $itemMotif;
+
+                    DB::table($groupTable)->where('id', $itemId)->update([
+                        'valider' => 0,
+                        'motif' => $itemMotif,
+                        'valide_par_role' => $actorRole,
+                        'updated_at' => now()
+                    ]);
+                }
             }
+
+            $motifsAppliques = array_values(array_unique($motifsAppliques));
 
             $demande->update(['mise_a_jour' => true]);
             $demande->update(['date_soumission' => null]);
@@ -2290,7 +2367,7 @@ class AdminController extends Controller
                 $demande,
                 $recipientUser,
                 $actorRole,
-                [$motif]
+                $motifsAppliques
             );
 
             // Si c'est la SRTA (admin) qui rejette, la DTA doit également être notifiée.
@@ -2304,7 +2381,7 @@ class AdminController extends Controller
                         $demande,
                         $dta,
                         $actorRole,
-                        [$motif]
+                        $motifsAppliques
                     );
                 }
             }

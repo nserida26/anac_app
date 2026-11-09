@@ -4,7 +4,7 @@
         <div class="modal-content">
             <div class="modal-header bg-warning">
                 <h5 class="modal-title">
-                    <i class="fas fa-undo"></i> @lang('trans.backward_from_directions')
+                    <i class="fas fa-file-import"></i> @lang('trans.backward_from_directions')
                     <small class="d-block" id="retraitDemandeCode"></small>
                 </h5>
                 <button type="button" class="close" data-dismiss="modal">
@@ -50,7 +50,7 @@
                         @lang('trans.cancel')
                     </button>
                     <button type="submit" class="btn btn-warning" id="submitRetraitBtn">
-                        <i class="fas fa-undo"></i> @lang('trans.confirm_removal')
+                        <i class="fas fa-file-import"></i> @lang('trans.confirm_removal')
                     </button>
                 </div>
             </form>

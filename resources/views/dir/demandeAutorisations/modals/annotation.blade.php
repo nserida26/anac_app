@@ -1,58 +1,88 @@
-{{-- resources/views/dir/demandeAutorisations/modals/annotation.blade.php --}}
+{{-- Modale unique de transfert : SRTA (vérification) ou directions (instruction technique). --}}
 <div class="modal fade" id="annotationModal" tabindex="-1" aria-labelledby="annotationModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
+        <div class="modal-content anac-modal">
+            <div class="modal-header">
                 <h5 class="modal-title" id="annotationModalLabel">
-                    <i class="fas fa-share-alt mr-2"></i>@lang('trans.annotation_to_directions')
+                    <i class="fas fa-paper-plane" aria-hidden="true"></i> @lang('trans.transfer_application')
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close" data-dismiss="modal" aria-label="@lang('trans.close')">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
+
             <form id="annotationForm" method="POST">
                 @csrf
+                <input type="hidden" name="id" id="annotationDemandeId">
+                {{-- Renseigné par le JS : dta_annoter (SRTA) ou service_annoter (directions). --}}
+                <input type="hidden" name="action" value="dta_annoter">
+                <input type="hidden" name="is_approved" value="1">
+
                 <div class="modal-body">
-                    <input type="hidden" name="id" id="annotationDemandeId">
-                    <input type="hidden" name="action" value="service_annoter">
-                    <input type="hidden" name="is_approved" value="1">
-                    
-                    <div class="form-group">
-                        <label for="annotationDirections" class="form-label font-weight-bold">
-                            <i class="fas fa-users mr-1"></i> @lang('trans.select_directions')
-                        </label>
-                        <select name="directions[]" id="annotationDirections" 
-                                class="form-control select2-directions" multiple required 
-                                style="width: 100%"
-                                data-placeholder="@lang('trans.select_directions_placeholder')">
-                            <option value="dsv">DSV</option>
-                            <option value="dsad">DSAD</option>
-                            <option value="dsna">DSNA</option>
-                            <option value="dsf">DSF</option>
-                        </select>
-                        <small class="form-text text-muted">
-                            @lang('trans.select_multiple_directions')
-                        </small>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="points" class="form-label font-weight-bold">
-                            <i class="fas fa-list mr-1"></i> @lang('trans.points')
-                        </label>
-                        <textarea name="points" id="points" class="form-control summernote">{{ old('points') }}</textarea>
-                    </div>
-                    
-                    <div class="alert alert-info mt-3">
-                        <i class="fas fa-info-circle mr-2"></i>
-                        @lang('trans.annotation_info')
-                    </div>
+                    <fieldset class="anac-fieldset">
+                        <legend class="anac-fieldset__legend">
+                            <span class="anac-fieldset__step">1</span>
+                            @lang('trans.transfer_destination')
+                        </legend>
+
+                        <div class="anac-choice-grid" role="radiogroup" aria-label="@lang('trans.transfer_destination')">
+                            <label class="anac-choice">
+                                <input type="radio" name="destination_mode" value="srta" class="transfer-mode">
+                                <span class="anac-choice__icon"><i class="fas fa-user-tie" aria-hidden="true"></i></span>
+                                <span class="anac-choice__title">SRTA</span>
+                                <span class="anac-choice__text">@lang('trans.transfer_to_srta_text')</span>
+                            </label>
+
+                            <label class="anac-choice">
+                                <input type="radio" name="destination_mode" value="directions" class="transfer-mode">
+                                <span class="anac-choice__icon"><i class="fas fa-sitemap" aria-hidden="true"></i></span>
+                                <span class="anac-choice__title">@lang('trans.transfer_to_directions_title')</span>
+                                <span class="anac-choice__text">@lang('trans.transfer_to_directions_text')</span>
+                            </label>
+                        </div>
+
+                        <div class="anac-transfer-directions mt-3" id="transferDirectionsPanel" hidden>
+                            <p class="anac-field-hint">@lang('trans.transfer_directions_hint')</p>
+                            <div class="anac-check-chips">
+                                <label class="anac-check-chip">
+                                    <input type="checkbox" class="transfer-direction" value="dsv">
+                                    <span>DSV</span>
+                                </label>
+                                <label class="anac-check-chip">
+                                    <input type="checkbox" class="transfer-direction" value="dsad">
+                                    <span>DSAD</span>
+                                </label>
+                                <label class="anac-check-chip">
+                                    <input type="checkbox" class="transfer-direction" value="dsna">
+                                    <span>DSNA</span>
+                                </label>
+                                <label class="anac-check-chip">
+                                    <input type="checkbox" class="transfer-direction" value="dsf">
+                                    <span>DSF</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <p class="anac-field-error" id="transferError" role="alert" hidden></p>
+                    </fieldset>
+
+                    <fieldset class="anac-fieldset mt-4">
+                        <legend class="anac-fieldset__legend">
+                            <span class="anac-fieldset__step">2</span>
+                            @lang('trans.points')
+                            <span class="anac-fieldset__optional">@lang('trans.optional')</span>
+                        </legend>
+                        <textarea name="points" id="points" class="form-control summernote" aria-describedby="transferPointsHint">{{ old('points') }}</textarea>
+                        <p class="anac-field-hint mb-0" id="transferPointsHint">@lang('trans.transfer_points_hint')</p>
+                    </fieldset>
                 </div>
+
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">
-                        <i class="fas fa-times mr-1"></i> @lang('trans.cancel')
+                        <i class="fas fa-times" aria-hidden="true"></i> @lang('trans.cancel')
                     </button>
-                    <button type="submit" class="btn btn-primary" id="submitAnnotationBtn">
-                        <i class="fas fa-paper-plane mr-1"></i> @lang('trans.send')
+                    <button type="submit" class="btn anac-action anac-action--blue" id="submitAnnotationBtn">
+                        <i class="fas fa-paper-plane" aria-hidden="true"></i> @lang('trans.transfer')
                     </button>
                 </div>
             </form>

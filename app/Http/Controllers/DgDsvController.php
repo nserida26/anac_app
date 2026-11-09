@@ -37,6 +37,7 @@ use App\Models\TypeAvion;
 use App\Models\TypeDocumentApprobation;
 use App\Models\TypeDocumentAutorisation;
 use App\Models\User;
+use App\Services\DemandeAutorisationFilters;
 use App\Services\DtaApplicationNotificationService;
 use App\Services\DtaAutorisationNotificationService;
 use App\Services\LicenseApplicationNotificationService;
@@ -712,33 +713,96 @@ class DgDsvController extends Controller
         return view('dir.demandeApprobations.index', compact('demandeApprobations'));
     }
 
-    public function indexAutorisation()
+    /**
+     * Liste des demandes d'autorisation soumises, filtrée et paginée côté serveur.
+     *
+     * Les filtres (recherche libre, type de demande, type de vol, statut,
+     * période) sont appliqués en base et conservés dans la pagination. Les
+     * liens historiques `?status_filter=...` des tableaux de bord restent
+     * supportés.
+     *
+     * @param  Request                    $request
+     * @param  DemandeAutorisationFilters $filters
+     * @return \Illuminate\View\View
+     */
+    public function indexAutorisation(Request $request, DemandeAutorisationFilters $filters)
     {
-$demandeAutorisations = DemandeAutorisation::with(['type', 'user', 'etatDemande'])
-    ->soumises() // les brouillons (non soumis par la compagnie) ne sont pas visibles côté ANAC
-    ->orderBy('created_at', 'desc')
-    ->get();
-        $demandeAutorisations->map(function ($demande) {
+        $search = trim((string) $request->query('q', ''));
+
+        $query = DemandeAutorisation::query()
+            ->soumises() // les brouillons (non soumis par la compagnie) ne sont pas visibles côté ANAC
+            ->with([
+                'etatDemande', 'type', 'typeVol', 'compagnie', 'user.demandeur',
+                'avions', 'paiement', 'autorisationDelivree',
+                'vols.aeroportDepart', 'vols.aeroportArrivee',
+            ]);
+
+        // Recherche libre : code de la demande, opérateur, type et demandeur.
+        $filters->applySearch($query, $search, ['code'], [
+            'compagnie' => 'nom_entreprise',
+            'type' => 'libelle',
+            'typeVol' => 'nom',
+            'user.demandeur' => 'np',
+        ]);
+
+        $resolved = $filters->resolve($request);
+
+        // Rétro-compatibilité : les cartes des tableaux de bord DG/DTA envoient
+        // `?status_filter=pending` (soumises + en cours) ou un statut unique.
+        if (empty($request->query('status'))) {
+            $legacyStatuses = $this->resolveLegacyStatusFilter($request);
+
+            if ($legacyStatuses !== []) {
+                $resolved['statuses'] = $legacyStatuses;
+            }
+        }
+
+        $filters->applyDemandeFilters($query, $resolved);
+
+        $demandeAutorisations = $filters->paginate($query, $request);
+
+        // Champs formatés utilisés par la modale de détails (page courante).
+        $demandeAutorisations->getCollection()->transform(function ($demande) {
             $demande->created_at_formatted = $demande->created_at
                 ? date('d-m-Y', strtotime($demande->created_at))
                 : 'N/A';
-            $demande->created_at_sort = $demande->created_at
-                ? date('Y-m-d', strtotime($demande->created_at))
-                : '';
 
             $demande->date_soumission_formatted = $demande->date_soumission
                 ? date('d-m-Y', strtotime($demande->date_soumission))
                 : 'N/A';
-            $demande->date_soumission_sort = $demande->date_soumission
-                ? date('Y-m-d', strtotime($demande->date_soumission))
-                : '';
 
             return $demande;
         });
 
-        $paiements = PaiementAutorisation::with('user')->get();
-        return view('dir.demandeAutorisations.index', compact('demandeAutorisations', 'paiements'));
+        return view('dir.demandeAutorisations.index', array_merge([
+            'demandeAutorisations' => $demandeAutorisations,
+            'activeFilterCount' => $filters->countActiveFilters($resolved),
+        ], $filters->filterFormData(DemandeAutorisationFilters::WORKFLOW_STATUSES, 'trans.workflow_status_')));
     }
+
+    /**
+     * Traduit l'ancien paramètre `status_filter` en liste de statuts du workflow.
+     *
+     * @param  Request            $request
+     * @return array<int, string>
+     */
+    private function resolveLegacyStatusFilter(Request $request): array
+    {
+        $status = $request->query('status_filter');
+
+        if (!is_string($status) || $status === '') {
+            return [];
+        }
+
+        if ($status === 'pending') {
+            return ['submitted', 'under_review'];
+        }
+
+        return in_array($status, DemandeAutorisationFilters::WORKFLOW_STATUSES, true)
+            ? [$status]
+            : [];
+    }
+
     /**
      * Show the form for creating a new resource.
      *

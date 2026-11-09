@@ -140,6 +140,8 @@
 @endpush
 
 @section('content')
+
+@include('dir.demandeAutorisations.partials.reset-modal')
     <div class="container-fluid">
         <!-- En-tête de la demande -->
         <div class="info-panel">
@@ -186,6 +188,24 @@
                                 <span class="annotation-badge">{{ strtoupper($direction) }}</span>
                             @endforeach
                         </div>
+                    @endif
+
+                    {{-- Réinitialisation du circuit : proposée tant que la demande est à l'étude. --}}
+                    @if($demandeAutorisation->etat_workflow === 'under_review')
+                    <div class="mt-2">
+                        <form action="{{ route('update-state', $demandeAutorisation->id) }}" method="POST"
+                              class="d-inline" id="resetAdminFicheForm-{{ $demandeAutorisation->id }}">
+                            @csrf
+                            <input type="hidden" name="action" value="reset_to_admin_stage">
+                            <input type="hidden" name="motif" id="resetAdminFicheMotif-{{ $demandeAutorisation->id }}">
+                            <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    onclick="openResetStageModal('resetAdminFicheForm-{{ $demandeAutorisation->id }}', 'resetAdminFicheMotif-{{ $demandeAutorisation->id }}', '@lang('trans.confirm_reset_to_admin_stage')', { code: '{{ $demandeAutorisation->code }}' })"
+                                    title="@lang('trans.reset_to_admin_stage')"
+                                    aria-label="@lang('trans.reset_to_admin_stage')">
+                                <i class="fas fa-undo" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </div>
                     @endif
                 </div>
             </div>

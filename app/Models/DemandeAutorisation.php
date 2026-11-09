@@ -404,7 +404,11 @@ public function isValidatedByAll(): bool
         $state->dta_valider || $state->dg_valider || $state->dta_dg_valider
     ) {
         return 'service_approved';
-    } elseif ($state->dg_annoter || $state->dta_annoter || $state->service_annoter) {
+    } elseif (
+        $state->dg_annoter || $state->dta_dg_annoter ||
+        $state->dta_annoter || $state->service_annoter
+    ) {
+        // `dta_dg_annoter` : la DTA a annoté à la place du DG, la vérification démarre.
         return 'under_review';
     } elseif ($state->compagnie_cree_demande) {
         return 'submitted';

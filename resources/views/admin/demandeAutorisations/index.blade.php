@@ -205,10 +205,12 @@
                                                                 @csrf
                                                                 <input type="hidden" name="action" value="srta_valider">
                                                                 <input type="hidden" name="is_approved" value="1">
+                                                                {{-- Icone dediee a la verification + libelle au survol. --}}
                                                                 <button type="submit" class="btn btn-primary btn-sm"
                                                                         onclick="return confirm('@lang('trans.confirm_srta_validation')')"
-                                                                        title="@lang('trans.validate_service')">
-                                                                    <i class="fas fa-stamp"></i>
+                                                                        title="@lang('trans.confirm_srta_verification')"
+                                                                        aria-label="@lang('trans.confirm_srta_verification')">
+                                                                    <i class="fas fa-clipboard-check"></i>
                                                                 </button>
                                                             </form>
                                                         @endif
@@ -231,15 +233,15 @@
                                                             </a>
                                                         @endif
 
-                                                        @if((optional($demande->etatDemande)->compagnie_cree_demande) &&
-                                                            !(optional($demande->etatDemande)->dg_valider) &&
-                                                            !(optional($demande->etatDemande)->dta_dg_valider))
+                                                        {{-- Réinitialisation proposée tant que la demande est à l'étude. --}}
+                                                        @if(optional($demande->etatDemande)->compagnie_cree_demande
+                                                            && $demande->etat_workflow === 'under_review')
                                                             <form action="{{ route('update-state', $demande->id) }}" method="POST" class="d-inline" id="resetAdminForm-{{ $demande->id }}">
                                                                 @csrf
                                                                 <input type="hidden" name="action" value="reset_to_admin_stage">
                                                                 <input type="hidden" name="motif" id="resetAdminMotif-{{ $demande->id }}">
                                                                 <button type="button" class="btn btn-outline-secondary btn-sm"
-                                                                        onclick="promptResetStage('resetAdminForm-{{ $demande->id }}', 'resetAdminMotif-{{ $demande->id }}', '@lang('trans.confirm_reset_to_admin_stage')')"
+                                                                        onclick="openResetStageModal('resetAdminForm-{{ $demande->id }}', 'resetAdminMotif-{{ $demande->id }}', '@lang('trans.confirm_reset_to_admin_stage')', { code: '{{ $demande->code }}' })"
                                                                         title="@lang('trans.reset_to_admin_stage')">
                                                                     <i class="fas fa-undo"></i>
                                                                 </button>
@@ -284,6 +286,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 @endpush
+
+@include('dir.demandeAutorisations.partials.reset-modal')
 
 @push('custom')
 <script>

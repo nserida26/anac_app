@@ -111,34 +111,39 @@
         }
     </style>
     <style>
-    /* Style pour les tabs */
+    /* Onglets de statistiques alignés sur la charte */
+    .nav-tabs {
+        border-bottom: 1px solid #e9ecef;
+        gap: 0.25rem;
+    }
+
     .nav-tabs .nav-link {
-        border: 1px solid transparent;
-        border-top-left-radius: 0.25rem;
-        border-top-right-radius: 0.25rem;
-        font-weight: 500;
-        transition: all 0.3s ease;
+        border: none;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 0.875rem;
+        padding: 0.65rem 0.9rem;
+        transition: all 0.2s ease;
     }
     
     .nav-tabs .nav-link:hover {
-        border-color: #e9ecef #e9ecef #dee2e6;
+        color: #0d2137;
         background-color: #f8f9fa;
+        border-bottom-color: #ced4da;
     }
     
     .nav-tabs .nav-link.active {
-        color: #495057;
-        background-color: #fff;
-        border-color: #dee2e6 #dee2e6 #fff;
-        border-bottom: 3px solid #17a2b8;
+        color: #0d2137;
+        background-color: transparent;
+        border-bottom-color: #c8a951;
     }
-    
+
     .tab-content {
-        border: 1px solid #dee2e6;
-        border-top: none;
-        padding: 20px;
-        background-color: #fff;
-        border-bottom-left-radius: 0.25rem;
-        border-bottom-right-radius: 0.25rem;
+        border: none;
+        padding: 1.25rem 0 0;
+        background-color: transparent;
     }
     
     /* Style pour les tableaux dans les tabs */
@@ -165,7 +170,7 @@
         }
         
         .tab-content {
-            padding: 15px;
+            padding: 1rem 0 0;
         }
         
         .row > [class*="col-"] {
@@ -178,174 +183,9 @@
 @section('content')
     <div class="container-fluid">
         
-        <!-- ========== SECTION DTA ========== -->
+        {{-- Tableau de bord DTA : contenu extrait dans un partial dédié. --}}
         @if (auth()->user()->hasRole('dta'))
-        <div class="row">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header bg-primary text-white">
-                        <h3 class="card-title">
-                            <i class="fas fa-plane"></i> Tableau de Bord - Direction des Transports Aériens (DTA)
-                        </h3>
-                    </div>
-                    <div class="card-body">
-                        <!-- Statistiques des autorisations -->
-                        <div class="row mb-4">
-                            <div class="col-md-3 col-sm-6">
-                                <div class="small-box bg-info">
-                                    <div class="inner">
-                                        <h3>{{ $autorisations_stats['total'] ?? 0 }}</h3>
-                                        <p>Demandes</p>
-                                    </div>
-                                    <div class="icon">
-                                        <i class="fas fa-file-contract"></i>
-                                    </div>
-                                    <a href="{{ route('dir.demandeAutorisations') }}" class="small-box-footer">
-                                        Voir toutes <i class="fas fa-arrow-circle-right"></i>
-                                    </a>
-                                </div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="small-box bg-success">
-                                    <div class="inner">
-                                        <h3>{{ $autorisations_stats['valides'] ?? 0 }}</h3>
-                                        <p>Demandes validées</p>
-                                    </div>
-                                    <div class="icon">
-                                        <i class="fas fa-check-circle"></i>
-                                    </div>
-                                    <a href="{{ route('dir.demandeAutorisations') }}?status_filter=service_approved" class="small-box-footer">
-                                        Voir détails <i class="fas fa-arrow-circle-right"></i>
-                                    </a>
-                                </div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="small-box bg-warning">
-                                    <div class="inner">
-                                        <h3>{{ $autorisations_stats['en_cours'] ?? 0 }}</h3>
-                                        <p>En cours de traitement</p>
-                                    </div>
-                                    <div class="icon">
-                                        <i class="fas fa-clock"></i>
-                                    </div>
-                                    <a href="{{ route('dir.demandeAutorisations') }}?status_filter=pending" class="small-box-footer">
-                                        Traiter <i class="fas fa-arrow-circle-right"></i>
-                                    </a>
-                                </div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="small-box bg-danger">
-                                    <div class="inner">
-                                        <h3>{{ $autorisations_stats['attente_signature'] ?? 0 }}</h3>
-                                        <p>Autorisations</p>
-                                    </div>
-                                    <div class="icon">
-                                        <i class="fas fa-signature"></i>
-                                    </div>
-                                    <a href="#table-autorisations" class="small-box-footer">
-                                        Voir <i class="fas fa-arrow-circle-right"></i>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Demandes en attente -->
-                        @if(isset($demandes_en_attente) && $demandes_en_attente > 0)
-                            <div class="alert alert-warning">
-                                <h5>
-                                    <i class="fas fa-exclamation-triangle"></i> 
-                                    {{ $demandes_en_attente }} demande(s) en attente de traitement
-                                </h5>
-                                <p>Veuillez traiter ces demandes dans les plus brefs délais.</p>
-                                <a href="{{ route('dir.demandeAutorisations') }}?status_filter=pending" 
-                                   class="btn btn-warning">
-                                    <i class="fas fa-tasks"></i> Voir les demandes en attente
-                                </a>
-                            </div>
-                        @endif
-
-                        <!-- Tableau des autorisations récentes -->
-                        <div class="card" id="table-autorisations">
-                            <div class="card-header bg-secondary text-white">
-                                <h4 class="card-title">
-                                    <i class="fas fa-history"></i> Autorisations
-                                </h4>
-                            </div>
-                            <div class="card-body">
-                                <div class="table-responsive">
-                                    <table class="table table-hover">
-                                        <thead>
-                                            <tr>
-                                                <th>Code</th>
-                                                <th>Demande</th>
-                                                <th>Date délivrance</th>
-                                                <th>Date expiration</th>
-                                                <th>Statut</th>
-                                                <th>Signature</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($recent_autorisations ?? [] as $autorisation)
-                                            <tr>
-                                                <td> @if($autorisation->demande)
-                                                        <a href="{{ route('autorisations.print', $autorisation->id) }}" target="_blank">
-                                                            {{ $autorisation->code_autorisation }}
-                                                        </a>
-                                                        @else
-                                                        <span class="text-muted">N/A</span>
-                                                    @endif
-                                                    
-                                                </td>
-                                                <td>
-                                                    @if($autorisation->demande)
-                                                        <strong>{{ $autorisation->demande->code }}</strong>
-                                                    @else
-                                                        <span class="text-muted">N/A</span>
-                                                    @endif
-                                                </td>
-                                                <td>{{ $autorisation->date_delivrance ? \Carbon\Carbon::parse($autorisation->date_delivrance)->format('d/m/Y') : 'N/A' }}</td>
-                                                <td>
-                                                    @if($autorisation->date_expiration)
-                                                        @if(\Carbon\Carbon::parse($autorisation->date_expiration)->isPast())
-                                                            <span class="badge badge-danger">
-                                                                {{ \Carbon\Carbon::parse($autorisation->date_expiration)->format('d/m/Y') }}
-                                                            </span>
-                                                        @elseif(\Carbon\Carbon::parse($autorisation->date_expiration)->diffInDays(now()) <= 30)
-                                                            <span class="badge badge-warning">
-                                                                {{ \Carbon\Carbon::parse($autorisation->date_expiration)->format('d/m/Y') }}
-                                                            </span>
-                                                        @else
-                                                            <span class="badge badge-success">
-                                                                {{ \Carbon\Carbon::parse($autorisation->date_expiration)->format('d/m/Y') }}
-                                                            </span>
-                                                        @endif
-                                                    @else
-                                                        <span class="text-muted">N/A</span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <span class="badge badge-warning">{{ strtoupper($autorisation->statut) }}</span>
-                                                </td>
-                                                <td>
-                                                    @if($autorisation->signature_dta)
-                                                        <span class="badge badge-success"><i class="fas fa-check"></i> Signée</span>
-                                                    @else
-                                                        <span class="badge badge-warning"><i class="fas fa-times"></i> En attente</span>
-                                                    @endif
-                                                </td>
-                                            </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-
-                    </div>
-                </div>
-            </div>
-        </div>
+            @include('dir.partials.dashboard-dta')
         @endif
 
         <!-- ========== SECTION DG ========== -->
@@ -759,112 +599,127 @@
 @if (auth()->user()->hasRole('dsv') || auth()->user()->hasRole('dg') || auth()->user()->hasRole('dta'))
     <div class="row justify-content-center mt-4">
         <div class="col-md-12">
-            <div class="card">
-                <div class="card-header bg-info text-white">
-                    <h3 class="card-title">
-                        <i class="fas fa-chart-bar"></i> Statistiques globales des demandes
-                    </h3>
+            <div class="card anac-stats">
+                <div class="card-header">
+                    <span class="anac-card-head">
+                        <span class="anac-card-head__icon"><i class="fas fa-chart-bar" aria-hidden="true"></i></span>
+                        <span class="anac-stats__heading">
+                            <span class="anac-card-head__title">Statistiques globales des demandes</span>
+                            <span class="anac-stats__subtitle">Activité des demandes par jour, mois, année et type d'autorisation</span>
+                        </span>
+                    </span>
+                    <span class="anac-stats__total">
+                        <i class="fas fa-users" aria-hidden="true"></i>
+                        <span>@lang('trans.total_applicants')</span>
+                        <strong id="nombreDemandeurs">0</strong>
+                    </span>
                 </div>
                 <div class="card-body">
-                    <!-- Affichage du nombre de demandeurs -->
-                    <div class="alert alert-info">
-                        @lang('trans.total_applicants') : <strong id="nombreDemandeurs">0</strong>
-                    </div>
 
                     <!-- Tabs pour les différents types de graphiques -->
-                    <ul class="nav nav-tabs" id="statisticsTabs" role="tablist">
+                    <ul class="nav nav-tabs anac-stats__tabs" id="statisticsTabs" role="tablist">
                         <li class="nav-item">
                             <a class="nav-link active" id="daily-tab" data-toggle="tab" href="#daily" role="tab">
-                                <i class="fas fa-calendar-day"></i> Par Jour
+                                <i class="fas fa-calendar-day" aria-hidden="true"></i> <span>Par jour</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" id="monthly-tab" data-toggle="tab" href="#monthly" role="tab">
-                                <i class="fas fa-calendar-alt"></i> Par Mois
+                                <i class="fas fa-calendar-alt" aria-hidden="true"></i> <span>Par mois</span>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" id="yearly-tab" data-toggle="tab" href="#yearly" role="tab">
-                                <i class="fas fa-calendar"></i> Par Année
+                                <i class="fas fa-calendar" aria-hidden="true"></i> <span>Par année</span>
                             </a>
                         </li>
                         @if(auth()->user()->hasRole('dta') || auth()->user()->hasRole('dg'))
                         <li class="nav-item">
                             <a class="nav-link" id="type-tab" data-toggle="tab" href="#type" role="tab">
-                                <i class="fas fa-plane"></i> Par Type (DTA)
+                                <i class="fas fa-plane" aria-hidden="true"></i> <span>Par type (DTA)</span>
                             </a>
                         </li>
                         @endif
                         @if(auth()->user()->hasRole('dsv') || auth()->user()->hasRole('dg'))
                         <li class="nav-item">
                             <a class="nav-link" id="licence-tab" data-toggle="tab" href="#licence" role="tab">
-                                <i class="fas fa-id-card"></i> Licences (DSV)
+                                <i class="fas fa-id-card" aria-hidden="true"></i> <span>Licences (DSV)</span>
                             </a>
                         </li>
                         @endif
                     </ul>
 
                     <!-- Contenu des tabs -->
-                    <div class="tab-content mt-3" id="statisticsTabsContent">
+                    <div class="tab-content anac-stats__panes" id="statisticsTabsContent">
                         <!-- Tab Par Jour -->
                         <div class="tab-pane fade show active" id="daily" role="tabpanel">
-                            <canvas id="chartJour" width="400" height="200"></canvas>
-                            <div class="mt-3">
-                                <small class="text-muted">
-                                    <i class="fas fa-info-circle"></i> Statistiques des 7 derniers jours
-                                </small>
+                            <div class="anac-stats__panel">
+                                <div class="anac-stats__chart">
+                                    <canvas id="chartJour" width="400" height="200"></canvas>
+                                </div>
+                                <p class="anac-stats__hint">
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                    <span>Statistiques des 7 derniers jours</span>
+                                </p>
                             </div>
                         </div>
 
                         <!-- Tab Par Mois -->
                         <div class="tab-pane fade" id="monthly" role="tabpanel">
-                            <canvas id="chartMois" width="400" height="200"></canvas>
-                            <div class="mt-3">
-                                <small class="text-muted">
-                                    <i class="fas fa-info-circle"></i> Statistiques de l'année en cours
-                                </small>
+                            <div class="anac-stats__panel">
+                                <div class="anac-stats__chart">
+                                    <canvas id="chartMois" width="400" height="200"></canvas>
+                                </div>
+                                <p class="anac-stats__hint">
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                    <span>Statistiques de l'année en cours</span>
+                                </p>
                             </div>
                         </div>
 
                         <!-- Tab Par Année -->
                         <div class="tab-pane fade" id="yearly" role="tabpanel">
-                            <canvas id="chartAnnee" width="400" height="200"></canvas>
-                            <div class="mt-3">
-                                <small class="text-muted">
-                                    <i class="fas fa-info-circle"></i> Statistiques sur 5 ans
-                                </small>
+                            <div class="anac-stats__panel">
+                                <div class="anac-stats__chart">
+                                    <canvas id="chartAnnee" width="400" height="200"></canvas>
+                                </div>
+                                <p class="anac-stats__hint">
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                    <span>Statistiques sur 5 ans</span>
+                                </p>
                             </div>
                         </div>
 
                         <!-- Tab Par Type (DTA & DG) -->
                         @if(auth()->user()->hasRole('dta') || auth()->user()->hasRole('dg'))
                         <div class="tab-pane fade" id="type" role="tabpanel">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <canvas id="chartTypeAutorisation" height="250"></canvas>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="table-responsive">
-                                        <table class="table table-sm table-hover" id="typeTable">
-                                            <thead>
-                                                <tr>
-                                                    <th>Type d'autorisation</th>
-                                                    <th>Total</th>
-                                                    <th>Valides</th>
-                                                    <th>Taux</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="typeTableBody">
-                                                <!-- Données chargées via JS -->
-                                            </tbody>
-                                        </table>
+                            <div class="anac-stats__panel">
+                                <div class="anac-stats__split">
+                                    <div class="anac-stats__chart">
+                                        <canvas id="chartTypeAutorisation" height="250"></canvas>
+                                    </div>
+                                    <div class="anac-stats__table-wrap">
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-hover anac-stats__table" id="typeTable">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Type d'autorisation</th>
+                                                        <th>Total</th>
+                                                        <th>Valides</th>
+                                                        <th>Taux</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="typeTableBody">
+                                                    <!-- Données chargées via JS -->
+                                                </tbody>
+                                            </table>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="mt-3">
-                                <small class="text-muted">
-                                    <i class="fas fa-info-circle"></i> Répartition des autorisations par type
-                                </small>
+                                <p class="anac-stats__hint">
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                    <span>Répartition des autorisations par type</span>
+                                </p>
                             </div>
                         </div>
                         @endif
@@ -872,63 +727,49 @@
                         <!-- Tab Licences (DSV & DG) -->
                         @if(auth()->user()->hasRole('dsv') || auth()->user()->hasRole('dg'))
                         <div class="tab-pane fade" id="licence" role="tabpanel">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <canvas id="chartLicenceStatus" height="250"></canvas>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="table-responsive">
-                                        <table class="table table-sm table-hover" id="licenceTable">
-                                            <thead>
-                                                <tr>
-                                                    <th>Catégorie</th>
-                                                    <th>Total</th>
-                                                    <th>Valides</th>
-                                                    <th>Expirant</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="licenceTableBody">
-                                                <!-- Données chargées via JS -->
-                                            </tbody>
-                                        </table>
+                            <div class="anac-stats__panel">
+                                <div class="anac-stats__split">
+                                    <div class="anac-stats__chart">
+                                        <canvas id="chartLicenceStatus" height="250"></canvas>
+                                    </div>
+                                    <div class="anac-stats__table-wrap">
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-hover anac-stats__table" id="licenceTable">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Catégorie</th>
+                                                        <th>Total</th>
+                                                        <th>Valides</th>
+                                                        <th>Expirant</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="licenceTableBody">
+                                                    <!-- Données chargées via JS -->
+                                                </tbody>
+                                            </table>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="mt-3">
-                                <small class="text-muted">
-                                    <i class="fas fa-info-circle"></i> Statistiques des licences par catégorie
-                                </small>
+                                <p class="anac-stats__hint">
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                    <span>Statistiques des licences par catégorie</span>
+                                </p>
                             </div>
                         </div>
                         @endif
                     </div>
 
                     <!-- Légende -->
-                    <div class="row mt-4">
-                        <div class="col-12">
-                            <div class="alert alert-light">
-                                <h6><i class="fas fa-key"></i> Légende :</h6>
-                                <div class="row">
-
-                                        @if (auth()->user()->hasRole('dta') || auth()->user()->hasRole('dg'))
-                                            <div class="col-md-3">
-                                                <span class="badge badge-success mr-2">■</span> Demandes/Autorisations traitées/valides
-                                            </div>
-                                            <div class="col-md-3">
-                                                <span class="badge badge-danger mr-2">■</span> Demandes/Autorisations non traitées/expirées
-                                            </div>
-                                            <div class="col-md-3">
-                                                <span class="badge badge-warning mr-2">■</span> Demandes/Autorisations en cours/en attente
-                                            </div>
-                                        @endif
-                                        @if (auth()->user()->hasRole('dsv') || auth()->user()->hasRole('dg'))
-                                            <div class="col-md-3">
-                                                <span class="badge badge-info mr-2">■</span> Licences expirant bientôt
-                                            </div>
-                                        @endif
-                                </div>
-                            </div>
-                        </div>
+                    <div class="anac-legend">
+                        <span class="anac-legend__title"><i class="fas fa-key" aria-hidden="true"></i> Légende</span>
+                        @if (auth()->user()->hasRole('dta') || auth()->user()->hasRole('dg'))
+                            <span class="anac-legend__item"><span class="anac-legend__dot is-success" aria-hidden="true"></span> Traitées / valides</span>
+                            <span class="anac-legend__item"><span class="anac-legend__dot is-danger" aria-hidden="true"></span> Non traitées / expirées</span>
+                            <span class="anac-legend__item"><span class="anac-legend__dot is-warning" aria-hidden="true"></span> En cours / en attente</span>
+                        @endif
+                        @if (auth()->user()->hasRole('dsv') || auth()->user()->hasRole('dg'))
+                            <span class="anac-legend__item"><span class="anac-legend__dot is-info" aria-hidden="true"></span> Licences expirant bientôt</span>
+                        @endif
                     </div>
                 </div>
             </div>

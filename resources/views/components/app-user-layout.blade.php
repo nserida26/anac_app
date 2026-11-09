@@ -1,11 +1,13 @@
 @props([
-    'title',
+    'title' => null,
     'pageTitle' => null,
     'pageIcon' => null,
+    'space' => 'user',
 ])
 
 @php
-    $pageTitle = $pageTitle ?? $title;
+    $isDirSpace = $space === 'dir';
+    $role = auth()->user()->getRoleNames()->first();
     $demandeur = auth()->user()->demandeur;
 
     // Espace demandeur : les liens du header pointent vers l'espace correspondant
@@ -19,21 +21,113 @@
     $facturesUrl = $isAutorisationSpace
         ? route('user.autorisations.factures')
         : route('user.licences.index');
+
+    // Espace /dir : page d'accueil par rôle, avec repli pour les rôles sans
+    // tableau de bord dédié (dsv_verificateur et rôles non mappés).
+    $dirHomeRoutes = [
+        'dg' => 'dg',
+        'dsv' => 'dsv',
+        'dta' => 'dta',
+        'dsna' => 'dsna',
+        'dsad' => 'dsad',
+        'daf' => 'daf',
+    ];
+    $brandUrl = $isDirSpace
+        ? route($dirHomeRoutes[$role] ?? 'dir.demandeAutorisations')
+        : route('user');
+
+    // Liens de navigation de l'espace /dir, adaptés au rôle connecté.
+    $dirNav = [];
+
+    // La DTA accède à son tableau de bord depuis l'entête, en plus de la marque.
+    if ($role === 'dta') {
+        $dirNav[] = [
+            'route' => 'dta',
+            'active' => ['dta'],
+            'icon' => 'fas fa-tachometer-alt',
+            'label' => __('trans.dashboard_dir', ['role' => 'DTA']),
+        ];
+    }
+
+    if (in_array($role, ['dg', 'dsv'], true)) {
+        $dirNav[] = [
+            'route' => 'dir.licences',
+            'active' => ['dir.licences'],
+            'icon' => 'fas fa-id-card',
+            'label' => __('trans.licences'),
+        ];
+        $dirNav[] = [
+            'route' => 'dir.demandeLicences',
+            'active' => ['dir.demandeLicences'],
+            'icon' => 'fas fa-file-alt',
+            'label' => __('trans.license_applications'),
+        ];
+    }
+    $dirNav[] = [
+        'route' => 'dir.demandeAutorisations',
+        'active' => ['dir.demandeAutorisations', 'dg.demandes.show'],
+        'icon' => 'fas fa-file-signature',
+        'label' => __('trans.autorization_applications'),
+    ];
+    $dirNav[] = [
+        'route' => 'dir.demandeApprobations',
+        'active' => ['dir.demandeApprobations', 'dg.approbations.show'],
+        'icon' => 'fas fa-stamp',
+        'label' => __('trans.approbation_applications'),
+    ];
+
+    // Avatar : les comptes internes (/dir) n'ont pas de profil demandeur.
+    $avatarUrl = ($demandeur && !empty($demandeur->photo))
+        ? asset('uploads/' . $demandeur->photo)
+        : asset('assets/admin/imgs/default.png');
+
+    // Titre de page : prop explicite, sinon sections du layout historique
+    // (@extends), ce qui permet aux vues /dir de rester inchangées.
+    $sectionTitle = trim(strip_tags((string) \Illuminate\Support\Facades\View::getSection('contentheader')));
+    if ($sectionTitle === '') {
+        $sectionTitle = trim(strip_tags((string) \Illuminate\Support\Facades\View::getSection('title')));
+    }
+
+    $displayTitle = $pageTitle ?? $title;
+    if ($displayTitle === null || $displayTitle === '') {
+        $displayTitle = $sectionTitle !== '' ? $sectionTitle : 'ANAC';
+    }
+
+    // Icône de page : prop explicite, sinon mapping automatique par route.
+    if ($pageIcon === null) {
+        if (request()->routeIs('dir.licences')) {
+            $pageIcon = 'fas fa-id-card';
+        } elseif (request()->routeIs('dir.demandeLicences')) {
+            $pageIcon = 'fas fa-file-alt';
+        } elseif (request()->routeIs('dir.demandeAutorisations', 'dg.demandes.show')) {
+            $pageIcon = 'fas fa-file-signature';
+        } elseif (request()->routeIs('dir.demandeApprobations', 'dg.approbations.show')) {
+            $pageIcon = 'fas fa-stamp';
+        } elseif (request()->routeIs('dir.sc')) {
+            $pageIcon = 'fas fa-signature';
+        } elseif ($isDirSpace) {
+            $pageIcon = 'fas fa-tachometer-alt';
+        }
+    }
 @endphp
 <!DOCTYPE html>
-<html lang="{{ LaravelLocalization::getCurrentLocale() }}">
+<html lang="{{ LaravelLocalization::getCurrentLocale() }}"
+      dir="{{ LaravelLocalization::getCurrentLocale() == 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $pageTitle }} | ANAC</title>
+    <title>{{ $displayTitle }} | ANAC</title>
 
     <link href="{{ asset('assets/admin/imgs/logo.png') }}" rel="icon" type="image/png">
     <link href="{{ asset('assets/admin/fonts/SansPro/SansPro.min.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/admin/plugins/fontawesome-free/css/all.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/admin/css/bootstrap-4.0.0-dist/css/bootstrap.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/user-app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/custom-design.css') }}">
+    @if ($isDirSpace)
+        @include('dir.partials.modals-theme')
+    @endif
 
     @stack('css')
 </head>
@@ -41,20 +135,29 @@
 
     {{-- ═══ TOPBAR ═══ --}}
     <nav class="anac-topbar">
-        <a href="{{ route('user') }}" class="anac-topbar__brand">
+        <a href="{{ $brandUrl }}" class="anac-topbar__brand">
             <img src="{{ asset('assets/admin/imgs/logo.png') }}" alt="ANAC">
             <span>ANAC</span>
         </a>
 
         <nav class="anac-topbar__nav">
-            <a href="{{ $demandesUrl }}"
-               class="anac-topbar__link {{ request()->routeIs('user.autorisations.index', 'user.licences.index') ? 'is-active' : '' }}">
-                <i class="fas fa-file-alt"></i> @lang('trans.demandes')
-            </a>
-            <a href="{{ $facturesUrl }}"
-               class="anac-topbar__link {{ request()->routeIs('user.autorisations.factures') ? 'is-active' : '' }}">
-                <i class="fas fa-file-invoice"></i> @lang('trans.invoices')
-            </a>
+            @if ($isDirSpace)
+                @foreach ($dirNav as $item)
+                    <a href="{{ route($item['route']) }}"
+                       class="anac-topbar__link {{ request()->routeIs(...$item['active']) ? 'is-active' : '' }}">
+                        <i class="{{ $item['icon'] }}"></i> {{ $item['label'] }}
+                    </a>
+                @endforeach
+            @else
+                <a href="{{ $demandesUrl }}"
+                   class="anac-topbar__link {{ request()->routeIs('user.autorisations.index', 'user.licences.index') ? 'is-active' : '' }}">
+                    <i class="fas fa-file-alt"></i> @lang('trans.demandes')
+                </a>
+                <a href="{{ $facturesUrl }}"
+                   class="anac-topbar__link {{ request()->routeIs('user.autorisations.factures') ? 'is-active' : '' }}">
+                    <i class="fas fa-file-invoice"></i> @lang('trans.invoices')
+                </a>
+            @endif
         </nav>
 
         <div class="anac-topbar__actions">
@@ -83,24 +186,34 @@
             <div class="dropdown anac-user-menu">
                 <button type="button" class="dropdown-toggle" id="userDropdown" data-toggle="dropdown"
                         aria-haspopup="true" aria-expanded="false">
-                    <img src="{{ !empty($demandeur->photo) ? asset('uploads/' . $demandeur->photo) : asset('assets/admin/imgs/default.png') }}"
-                         alt="{{ auth()->user()->name }}">
+                    <img src="{{ $avatarUrl }}" alt="{{ auth()->user()->name }}">
                 </button>
 
                 <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userDropdown">
-                    <a class="dropdown-item" href="{{ url('user/profile') }}">
-                        <i class="fas fa-user"></i>
-                        {{ auth()->user()->user_type === 'licence'
-                            ? __('trans.my_profile')
-                            : __('trans.my_company_profile') }}
-                    </a>
-                    <a class="dropdown-item" href="#" data-toggle="modal" data-target="#passwordUpdateModal"
-                       data-user-id="{{ auth()->user()->id }}">
-                        <i class="fas fa-key"></i>
-                        {{ __('trans.change_password') }}
-                    </a>
+                    @if ($isDirSpace)
+                        {{-- Menus internes : seule la signature est accessible depuis cet espace. --}}
+                        @if (in_array($role, ['dg', 'dsv', 'dta'], true))
+                            <a class="dropdown-item" href="{{ route('dir.sc') }}">
+                                <i class="fas fa-signature"></i>
+                                @lang('trans.signature')
+                            </a>
+                            <div class="dropdown-divider"></div>
+                        @endif
+                    @else
+                        <a class="dropdown-item" href="{{ url('user/profile') }}">
+                            <i class="fas fa-user"></i>
+                            {{ auth()->user()->user_type === 'licence'
+                                ? __('trans.my_profile')
+                                : __('trans.my_company_profile') }}
+                        </a>
+                        <a class="dropdown-item" href="#" data-toggle="modal" data-target="#passwordUpdateModal"
+                           data-user-id="{{ auth()->user()->id }}">
+                            <i class="fas fa-key"></i>
+                            {{ __('trans.change_password') }}
+                        </a>
 
-                    <div class="dropdown-divider"></div>
+                        <div class="dropdown-divider"></div>
+                    @endif
 
                     <a class="dropdown-item text-danger" href="#" data-toggle="modal" data-target="#logoutModal">
                         <i class="fas fa-sign-out-alt"></i>
@@ -119,7 +232,7 @@
                 @if ($pageIcon)
                     <span class="anac-page-header__icon"><i class="{{ $pageIcon }}"></i></span>
                 @endif
-                {{ $pageTitle }}
+                {{ $displayTitle }}
             </h1>
         </div>
 
@@ -135,6 +248,17 @@
         @endif
         @if (session('status'))
             <x-auth-alert type="success" :closable="true">{{ session('status') }}</x-auth-alert>
+        @endif
+
+        {{-- Erreurs de validation : les pages /dir en dépendent (formulaires d'annotation, signature…). --}}
+        @if (isset($errors) && $errors->any())
+            <x-auth-alert type="error">
+                <ul class="mb-0 pl-3">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </x-auth-alert>
         @endif
 
         {{ $slot }}
@@ -203,17 +327,23 @@
                     success: function() {
                         $('#passwordUpdateModal').modal('hide');
                         form.trigger("reset");
-                        toastr.success("{{ trans('trans.password_updated') }}");
+                        if (window.toastr) {
+                            toastr.success("{{ trans('trans.password_updated') }}");
+                        }
                     },
                     error: function(xhr) {
-                        var errors = xhr.responseJSON.errors;
+                        var errors = xhr.responseJSON && xhr.responseJSON.errors;
                         var errorMessages = '';
 
-                        $.each(errors, function(key, value) {
-                            errorMessages += value[0] + '\n';
-                        });
+                        if (errors) {
+                            $.each(errors, function(key, value) {
+                                errorMessages += value[0] + '\n';
+                            });
+                        }
 
-                        toastr.error(errorMessages || "{{ trans('trans.password_mismatch') }}");
+                        if (window.toastr) {
+                            toastr.error(errorMessages || "{{ trans('trans.password_mismatch') }}");
+                        }
                     }
                 });
             });

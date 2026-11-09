@@ -12,20 +12,24 @@
 @endphp
 
 @if($showAnnotationButton)
-    <button type="button" class="btn btn-primary btn-sm mb-1 annotation-btn"
-            data-toggle="modal" 
+    {{-- Un seul bouton : la SRTA est proposée dans la modale, aux côtés des directions. --}}
+    <button type="button" class="btn anac-action anac-action--blue mb-1 annotation-btn"
+            data-toggle="modal"
             data-target="#annotationModal"
             data-demande-id="{{ $demande->id }}"
-            data-demande-code="{{ $demande->code }}">
-        <i class="fas fa-share-alt"></i> @lang('trans.forward_to_directions')
+            data-demande-code="{{ $demande->code }}"
+            title="@lang('trans.dir_transfer')"
+            aria-label="@lang('trans.dir_transfer')">
+        <i class="fas fa-paper-plane" aria-hidden="true"></i>
     </button>
 @endif
 
 @if(!$demande->isValidatedByAll() && $etat->service_annoter && !empty($annotatedDirections))
-    <button type="button" 
-            class="btn btn-warning btn-sm mb-1 btn-retrait"
+    <button type="button"
+            class="btn anac-action anac-action--grey mb-1 btn-retrait"
+            title="@lang('trans.dir_retrieve')" aria-label="@lang('trans.dir_retrieve')"
             onclick="openRetraitModalWithData({{ $demande->id }}, '{{ $demande->code }}', {{ json_encode($annotatedDirections) }})">
-        <i class="fas fa-undo"></i> @lang('trans.backward')
+        <i class="fas fa-file-import" aria-hidden="true"></i>
     </button>
 @endif
 
