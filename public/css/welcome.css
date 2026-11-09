@@ -268,6 +268,50 @@ body {
     background: rgba(255, 255, 255, 0.03);
 }
 
+/* ── Hero Background Globe ── */
+.hero-globe {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(880px, 98vw);
+    height: min(880px, 98vw);
+    transform: translate(-50%, -50%);
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.78;
+    -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+}
+
+@media (max-width: 767.98px) {
+    .hero-globe {
+        opacity: 0.5;
+    }
+}
+
+/* Infobulle des vols : villes de depart et d'arrivee. */
+.hero-globe-tip {
+    position: absolute;
+    z-index: 3;
+    transform: translate(-50%, -165%);
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(8, 20, 34, 0.92);
+    border: 1px solid rgba(200, 169, 81, 0.45);
+    color: var(--anac-white);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+
+.hero-globe-tip.is-visible {
+    opacity: 1;
+}
+
 .hero-content {
     position: relative;
     z-index: 2;
