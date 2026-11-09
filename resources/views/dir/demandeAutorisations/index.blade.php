@@ -230,20 +230,20 @@
                                                 {{-- Synthèse de la demande --}}
                                                 <button type="button" class="btn anac-action anac-action--blue"
                                                         data-toggle="modal" data-target="#detailsModal-{{ $demande->id }}"
-                                                        title="@lang('trans.details')" aria-label="@lang('trans.details')">
+                                                        title="@lang('trans.details_hint')" aria-label="@lang('trans.details_hint')">
                                                     <i class="fas fa-info-circle" aria-hidden="true"></i>
                                                 </button>
 
                                                 <a href="{{ route('dg.demandes.show', $demande->id) }}"
                                                    class="btn anac-action anac-action--grey"
-                                                   title="@lang('trans.view')" aria-label="@lang('trans.view')">
+                                                   title="@lang('trans.view_demande_hint')" aria-label="@lang('trans.view_demande_hint')">
                                                     <i class="fas fa-eye" aria-hidden="true"></i>
                                                 </a>
 
                                                 @if (!empty($demande->paiement))
                                                     <a href="{{ route('daf.invoiceAutorisation', $demande->paiement->id) }}"
                                                        class="btn anac-action anac-action--yellow" target="_blank" rel="noopener"
-                                                       title="@lang('trans.tariffy')" aria-label="@lang('trans.tariffy')">
+                                                       title="@lang('trans.tariffy_hint')" aria-label="@lang('trans.tariffy_hint')">
                                                         <i class="fas fa-file-invoice" aria-hidden="true"></i>
                                                     </a>
                                                 @endif
@@ -254,7 +254,7 @@
                                                 @if ($hasIssues)
                                                     <button type="button" class="btn anac-action anac-action--pink"
                                                             data-toggle="modal" data-target="#issuesModal-{{ $demande->id }}"
-                                                            title="@lang('trans.issues')" aria-label="@lang('trans.issues')">
+                                                            title="@lang('trans.issues_hint')" aria-label="@lang('trans.issues_hint')">
                                                         <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
                                                     </button>
                                                 @endif

@@ -176,7 +176,7 @@
                                                         @if($canView)
                                                             <a href="{{ route('demandeAutorisations.show', $demande->id) }}" 
                                                                class="btn btn-info btn-sm" 
-                                                               title="@lang('trans.view_details')">
+                                                               title="@lang('trans.view_details_hint')" aria-label="@lang('trans.view_details_hint')">
                                                                 <i class="fas fa-eye"></i>
                                                             </a>
                                                         @endif
@@ -186,7 +186,7 @@
                                                                     class="btn btn-warning btn-sm"
                                                                     data-toggle="modal"
                                                                     data-target="#issuesModal-{{ $demande->id }}"
-                                                                    title="@lang('trans.view_issues')">
+                                                                    title="@lang('trans.view_issues_hint')" aria-label="@lang('trans.view_issues_hint')">
                                                                 <i class="fas fa-exclamation-triangle"></i>
                                                             </button>
                                                         @endif
@@ -195,7 +195,7 @@
                                                             <button type="button"
                                                                     class="btn btn-success btn-sm validate-all-btn"
                                                                     data-demande-id="{{ $demande->id }}"
-                                                                    title="@lang('trans.validate_all')">
+                                                                    title="@lang('trans.validate_all_hint')" aria-label="@lang('trans.validate_all_hint')">
                                                                 <i class="fas fa-check-double"></i>
                                                             </button>
                                                         @endif
@@ -208,8 +208,8 @@
                                                                 {{-- Icone dediee a la verification + libelle au survol. --}}
                                                                 <button type="submit" class="btn btn-primary btn-sm"
                                                                         onclick="return confirm('@lang('trans.confirm_srta_validation')')"
-                                                                        title="@lang('trans.confirm_srta_verification')"
-                                                                        aria-label="@lang('trans.confirm_srta_verification')">
+                                                                        title="@lang('trans.confirm_srta_verification_hint')"
+                                                                        aria-label="@lang('trans.confirm_srta_verification_hint')">
                                                                     <i class="fas fa-clipboard-check"></i>
                                                                 </button>
                                                             </form>
@@ -219,7 +219,7 @@
                                                             <a target="_blank" 
                                                                href="{{ route('autorisations.print', $demande->autorisation($demande->id)) }}"
                                                                class="btn btn-primary btn-sm" 
-                                                               title="@lang('trans.print_authorization')">
+                                                               title="@lang('trans.print_authorization_hint')" aria-label="@lang('trans.print_authorization_hint')">
                                                                 <i class="fas fa-print"></i>
                                                             </a>
                                                         @endif
@@ -228,7 +228,7 @@
                                                             <a href="{{ route('daf.invoiceAutorisation', $demande->paiement->id) }}"
                                                                class="btn btn-warning btn-sm"
                                                                target="_blank"
-                                                               title="@lang('trans.view_invoice')">
+                                                               title="@lang('trans.view_invoice_hint')" aria-label="@lang('trans.view_invoice_hint')">
                                                                 <i class="fas fa-file-invoice"></i>
                                                             </a>
                                                         @endif
@@ -242,7 +242,7 @@
                                                                 <input type="hidden" name="motif" id="resetAdminMotif-{{ $demande->id }}">
                                                                 <button type="button" class="btn btn-outline-secondary btn-sm"
                                                                         onclick="openResetStageModal('resetAdminForm-{{ $demande->id }}', 'resetAdminMotif-{{ $demande->id }}', '@lang('trans.confirm_reset_to_admin_stage')', { code: '{{ $demande->code }}' })"
-                                                                        title="@lang('trans.reset_to_admin_stage')">
+                                                                        title="@lang('trans.reset_to_admin_stage_hint')" aria-label="@lang('trans.reset_to_admin_stage_hint')">
                                                                     <i class="fas fa-undo"></i>
                                                                 </button>
                                                             </form>

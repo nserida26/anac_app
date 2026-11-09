@@ -13,10 +13,12 @@
         @if($items->isNotEmpty())
             @unless($hasRejection)
                 <div class="mb-2">
-                    <button type="button" class="btn btn-success btn-sm bulk-approve-btn" data-type="{{ $type }}" data-demande-id="{{ $demandeId }}" disabled>
+                    <button type="button" class="btn btn-success btn-sm bulk-approve-btn" data-type="{{ $type }}" data-demande-id="{{ $demandeId }}" disabled
+                        title="@lang('trans.approve_selected_hint')" aria-label="@lang('trans.approve_selected_hint')">
                         <i class="fas fa-check-double"></i> @lang('trans.approve_selected')
                     </button>
-                    <button type="button" class="btn btn-danger btn-sm bulk-reject-btn" data-type="{{ $type }}" data-demande-id="{{ $demandeId }}" disabled>
+                    <button type="button" class="btn btn-danger btn-sm bulk-reject-btn" data-type="{{ $type }}" data-demande-id="{{ $demandeId }}" disabled
+                        title="@lang('trans.reject_selected_hint')" aria-label="@lang('trans.reject_selected_hint')">
                         <i class="fas fa-times"></i> @lang('trans.reject_selected')
                     </button>
                 </div>
@@ -99,7 +101,8 @@
                                                 @if($path)
                                                     <a href="{{ $fileUrl }}"
                                                        target="_blank"
-                                                       class="btn btn-sm btn-primary">
+                                                       class="btn btn-sm btn-primary"
+                                                       title="@lang('trans.view_document_hint')" aria-label="@lang('trans.view_document_hint')">
                                                         <i class="fas fa-eye"></i>
                                                     </a>
                                                 @else
@@ -155,13 +158,13 @@
                                         <button class="btn btn-success btn-sm me-1"
                                                 {{ $hasRejection ? 'disabled' : '' }}
                                                 onclick="openDecisionModal('{{ $type }}', '{{ $item->id }}', '{{ $demandeId }}', 'approve')"
-                                                title="@lang('trans.approve')">
+                                                title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')">
                                             <i class="fas fa-check"></i>
                                         </button>
                                         <button class="btn btn-danger btn-sm"
                                                 {{ $hasRejection ? 'disabled' : '' }}
                                                 onclick="openDecisionModal('{{ $type }}', '{{ $item->id }}', '{{ $demandeId }}', 'reject')"
-                                                title="@lang('trans.reject')">
+                                                title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')">
                                             <i class="fas fa-times"></i>
                                         </button>
                                     @elseif($item->valider == 1)
@@ -171,7 +174,7 @@
                                         <button class="btn btn-danger btn-sm ms-2"
                                                 {{ $hasRejection ? 'disabled' : '' }}
                                                 onclick="openDecisionModal('{{ $type }}', '{{ $item->id }}', '{{ $demandeId }}', 'reject')"
-                                                title="@lang('trans.reject')">
+                                                title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')">
                                             <i class="fas fa-times"></i>
                                         </button>
                                     @else
@@ -181,7 +184,7 @@
                                         <button class="btn btn-success btn-sm ms-2"
                                                 {{ $hasRejection ? 'disabled' : '' }}
                                                 onclick="openDecisionModal('{{ $type }}', '{{ $item->id }}', '{{ $demandeId }}', 'approve')"
-                                                title="@lang('trans.approve')">
+                                                title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')">
                                             <i class="fas fa-check"></i>
                                         </button>
                                     @endif

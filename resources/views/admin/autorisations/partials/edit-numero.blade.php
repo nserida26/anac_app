@@ -15,7 +15,8 @@
 @if ($canEditNumero && !empty($autorisation) && $autorisation->id)
     @if ($part === 'all' || $part === 'button')
         <button type="button" class="btn btn-outline-primary btn-sm mb-1"
-                data-toggle="modal" data-target="#editNumeroModal-{{ $autorisation->id }}">
+                data-toggle="modal" data-target="#editNumeroModal-{{ $autorisation->id }}"
+                title="@lang('trans.edit_numero_hint')" aria-label="@lang('trans.edit_numero_hint')">
             <i class="fas fa-hashtag"></i> @lang('trans.edit_autorisation_numero')
         </button>
     @endif

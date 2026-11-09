@@ -597,15 +597,15 @@
                             <span class="anac-actions">
                                 <button type="button" class="btn anac-action anac-action--green anac-action--labelled"
                                         id="globalApproveBtn" disabled
-                                        title="@lang('trans.approve_selected')"
-                                        aria-label="@lang('trans.approve_selected')">
+                                        title="@lang('trans.approve_selected_hint')"
+                                        aria-label="@lang('trans.approve_selected_hint')">
                                     <i class="fas fa-check-double" aria-hidden="true"></i>
                                     @lang('trans.approve_selected')
                                 </button>
                                 <button type="button" class="btn anac-action anac-action--red anac-action--labelled"
                                         id="globalRejectBtn" disabled
-                                        title="@lang('trans.reject_selected')"
-                                        aria-label="@lang('trans.reject_selected')">
+                                        title="@lang('trans.reject_selected_hint')"
+                                        aria-label="@lang('trans.reject_selected_hint')">
                                     <i class="fas fa-ban" aria-hidden="true"></i>
                                     @lang('trans.reject_selected')
                                 </button>
@@ -688,7 +688,7 @@
                                                             data-motif="{{ $avionItem->motif }}"
                                                             data-group="@lang('trans.decision_group_aircraft')"
                                                             data-item="{{ $avionItem->immatriculation }}"
-                                                            title="@lang('trans.view_rejection_reason')" aria-label="@lang('trans.view_rejection_reason')">
+                                                            title="@lang('trans.view_rejection_reason_hint')" aria-label="@lang('trans.view_rejection_reason_hint')">
                                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                                         <span>{{ \Illuminate\Support\Str::limit($avionItem->motif, 16, '…') }}</span>
                                                     </button>
@@ -698,13 +698,13 @@
 <td>
 
                                                     <button type="button" class="btn btn-success btn-sm mr-1"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve')" aria-label="@lang('trans.approve')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')"
                                                         onclick="openDecisionModal('avions', '{{ $avionItem->id }}', '{{ $demandeAutorisation->id }}', 'approve')">
                                                         <i class="fas fa-check" aria-hidden="true"></i>
                                                     </button>
 
                                                     <button type="button" class="btn btn-danger btn-sm"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject')" aria-label="@lang('trans.reject')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')"
                                                         onclick="openDecisionModal('avions', '{{ $avionItem->id }}', '{{ $demandeAutorisation->id }}', 'reject')">
                                                         <i class="fas fa-ban" aria-hidden="true"></i>
                                                     </button>
@@ -813,7 +813,7 @@
                                                             data-motif="{{ $volItem->motif }}"
                                                             data-group="@lang('trans.decision_group_flight')"
                                                             data-item="{{ $volItem->numero_vol }}"
-                                                            title="@lang('trans.view_rejection_reason')" aria-label="@lang('trans.view_rejection_reason')">
+                                                            title="@lang('trans.view_rejection_reason_hint')" aria-label="@lang('trans.view_rejection_reason_hint')">
                                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                                         <span>{{ \Illuminate\Support\Str::limit($volItem->motif, 16, '…') }}</span>
                                                     </button>
@@ -823,13 +823,13 @@
 <td>
 
                                                     <button type="button" class="btn btn-success btn-sm mr-1"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve')" aria-label="@lang('trans.approve')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')"
                                                         onclick="openDecisionModal('vols', '{{ $volItem->id }}', '{{ $demandeAutorisation->id }}', 'approve')">
                                                         <i class="fas fa-check" aria-hidden="true"></i>
                                                     </button>
 
                                                     <button type="button" class="btn btn-danger btn-sm"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject')" aria-label="@lang('trans.reject')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')"
                                                         onclick="openDecisionModal('vols', '{{ $volItem->id }}', '{{ $demandeAutorisation->id }}', 'reject')">
                                                         <i class="fas fa-ban" aria-hidden="true"></i>
                                                     </button>
@@ -919,7 +919,7 @@
                                                             data-motif="{{ $membre->motif }}"
                                                             data-group="@lang('trans.decision_group_crew')"
                                                             data-item="{{ strtoupper($membre->fonction) }}{{ $membre->licence_numero ? ' · ' . $membre->licence_numero : '' }}"
-                                                            title="@lang('trans.view_rejection_reason')" aria-label="@lang('trans.view_rejection_reason')">
+                                                            title="@lang('trans.view_rejection_reason_hint')" aria-label="@lang('trans.view_rejection_reason_hint')">
                                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                                         <span>{{ \Illuminate\Support\Str::limit($membre->motif, 16, '…') }}</span>
                                                     </button>
@@ -929,13 +929,13 @@
 <td>
 
                                                     <button type="button" class="btn btn-success btn-sm mr-1"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve')" aria-label="@lang('trans.approve')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')"
                                                         onclick="openDecisionModal('equipe_vols', '{{ $membre->id }}', '{{ $demandeAutorisation->id }}', 'approve')">
                                                         <i class="fas fa-check" aria-hidden="true"></i>
                                                     </button>
 
                                                     <button type="button" class="btn btn-danger btn-sm"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject')" aria-label="@lang('trans.reject')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')"
                                                         onclick="openDecisionModal('equipe_vols', '{{ $membre->id }}', '{{ $demandeAutorisation->id }}', 'reject')">
                                                         <i class="fas fa-ban" aria-hidden="true"></i>
                                                     </button>
@@ -1009,7 +1009,7 @@
                                                             data-motif="{{ $fret->motif }}"
                                                             data-group="@lang('trans.decision_group_freight')"
                                                             data-item="{{ strtoupper($fret->nature) }}"
-                                                            title="@lang('trans.view_rejection_reason')" aria-label="@lang('trans.view_rejection_reason')">
+                                                            title="@lang('trans.view_rejection_reason_hint')" aria-label="@lang('trans.view_rejection_reason_hint')">
                                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                                         <span>{{ \Illuminate\Support\Str::limit($fret->motif, 16, '…') }}</span>
                                                     </button>
@@ -1019,13 +1019,13 @@
 <td>
 
                                                     <button type="button" class="btn btn-success btn-sm mr-1"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve')" aria-label="@lang('trans.approve')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')"
                                                         onclick="openDecisionModal('fret_vols', '{{ $fret->id }}', '{{ $demandeAutorisation->id }}', 'approve')">
                                                         <i class="fas fa-check" aria-hidden="true"></i>
                                                     </button>
 
                                                     <button type="button" class="btn btn-danger btn-sm"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject')" aria-label="@lang('trans.reject')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')"
                                                         onclick="openDecisionModal('fret_vols', '{{ $fret->id }}', '{{ $demandeAutorisation->id }}', 'reject')">
                                                         <i class="fas fa-ban" aria-hidden="true"></i>
                                                     </button>
@@ -1095,20 +1095,20 @@
                                                             data-motif="{{ $personne->motif }}"
                                                             data-group="@lang('trans.decision_group_deceased')"
                                                             data-item="{{ $personne->nom_prenom }}"
-                                                            title="@lang('trans.view_rejection_reason')" aria-label="@lang('trans.view_rejection_reason')">
+                                                            title="@lang('trans.view_rejection_reason_hint')" aria-label="@lang('trans.view_rejection_reason_hint')">
                                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                                         <span>{{ \Illuminate\Support\Str::limit($personne->motif, 16, '…') }}</span>
                                                     </button>
                                                     @endif
 
                                                     <button type="button" class="btn btn-success btn-sm mr-1"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve')" aria-label="@lang('trans.approve')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')"
                                                         onclick="openDecisionModal('personne_deces', '{{ $personne->id }}', '{{ $demandeAutorisation->id }}', 'approve')">
                                                         <i class="fas fa-check" aria-hidden="true"></i>
                                                     </button>
 
                                                     <button type="button" class="btn btn-danger btn-sm"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject')" aria-label="@lang('trans.reject')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')"
                                                         onclick="openDecisionModal('personne_deces', '{{ $personne->id }}', '{{ $demandeAutorisation->id }}', 'reject')">
                                                         <i class="fas fa-ban" aria-hidden="true"></i>
                                                     </button>
@@ -1165,20 +1165,20 @@
                                                             data-motif="{{ $mdn->motif }}"
                                                             data-group="@lang('trans.decision_group_mdn')"
                                                             data-item="{{ $mdn->numero_mdn }}"
-                                                            title="@lang('trans.view_rejection_reason')" aria-label="@lang('trans.view_rejection_reason')">
+                                                            title="@lang('trans.view_rejection_reason_hint')" aria-label="@lang('trans.view_rejection_reason_hint')">
                                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                                         <span>{{ \Illuminate\Support\Str::limit($mdn->motif, 16, '…') }}</span>
                                                     </button>
                                                     @endif
 
                                                     <button type="button" class="btn btn-success btn-sm mr-1"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve')" aria-label="@lang('trans.approve')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')"
                                                         onclick="openDecisionModal('mdns', '{{ $mdn->id }}', '{{ $demandeAutorisation->id }}', 'approve')">
                                                         <i class="fas fa-check" aria-hidden="true"></i>
                                                     </button>
 
                                                     <button type="button" class="btn btn-danger btn-sm"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject')" aria-label="@lang('trans.reject')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')"
                                                         onclick="openDecisionModal('mdns', '{{ $mdn->id }}', '{{ $demandeAutorisation->id }}', 'reject')">
                                                         <i class="fas fa-ban" aria-hidden="true"></i>
                                                     </button>
@@ -1256,7 +1256,7 @@
                                                             data-motif="{{ $party->motif }}"
                                                             data-group="@lang('trans.decision_group_receiving')"
                                                             data-item="{{ $party->nom_contact }}"
-                                                            title="@lang('trans.view_rejection_reason')" aria-label="@lang('trans.view_rejection_reason')">
+                                                            title="@lang('trans.view_rejection_reason_hint')" aria-label="@lang('trans.view_rejection_reason_hint')">
                                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                                         <span>{{ \Illuminate\Support\Str::limit($party->motif, 16, '…') }}</span>
                                                     </button>
@@ -1266,13 +1266,13 @@
 <td>
 
                                                     <button type="button" class="btn btn-success btn-sm mr-1"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve')" aria-label="@lang('trans.approve')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')"
                                                         onclick="openDecisionModal('receiving_parties', '{{ $party->id }}', '{{ $demandeAutorisation->id }}', 'approve')">
                                                         <i class="fas fa-check" aria-hidden="true"></i>
                                                     </button>
 
                                                     <button type="button" class="btn btn-danger btn-sm"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject')" aria-label="@lang('trans.reject')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')"
                                                         onclick="openDecisionModal('receiving_parties', '{{ $party->id }}', '{{ $demandeAutorisation->id }}', 'reject')">
                                                         <i class="fas fa-ban" aria-hidden="true"></i>
                                                     </button>
@@ -1350,7 +1350,7 @@
                                                             data-motif="{{ $document->motif }}"
                                                             data-group="@lang('trans.decision_group_documents')"
                                                             data-item="{{ LaravelLocalization::getCurrentLocale() == 'fr' ? optional($document->typeDocument)->nom_fr : optional($document->typeDocument)->nom_en }}"
-                                                            title="@lang('trans.view_rejection_reason')" aria-label="@lang('trans.view_rejection_reason')">
+                                                            title="@lang('trans.view_rejection_reason_hint')" aria-label="@lang('trans.view_rejection_reason_hint')">
                                                         <i class="fas fa-comment-dots" aria-hidden="true"></i>
                                                         <span>{{ \Illuminate\Support\Str::limit($document->motif, 16, '…') }}</span>
                                                     </button>
@@ -1360,13 +1360,13 @@
 <td>
 
                                                     <button type="button" class="btn btn-success btn-sm mr-1"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve')" aria-label="@lang('trans.approve')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.approve_line_hint')" aria-label="@lang('trans.approve_line_hint')"
                                                         onclick="openDecisionModal('document_autorisations', '{{ $document->id }}', '{{ $demandeAutorisation->id }}', 'approve')">
                                                         <i class="fas fa-check" aria-hidden="true"></i>
                                                     </button>
 
                                                     <button type="button" class="btn btn-danger btn-sm"
-                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject')" aria-label="@lang('trans.reject')"
+                                                        {{ $isLocked ? 'disabled' : '' }} title="@lang('trans.reject_line_hint')" aria-label="@lang('trans.reject_line_hint')"
                                                         onclick="openDecisionModal('document_autorisations', '{{ $document->id }}', '{{ $demandeAutorisation->id }}', 'reject')">
                                                         <i class="fas fa-ban" aria-hidden="true"></i>
                                                     </button>

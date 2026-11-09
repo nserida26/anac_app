@@ -28,7 +28,7 @@
                 data-target="#dgAnnotationModal"
                 data-demande-id="{{ $demande->id }}"
                 data-demande-code="{{ $demande->code }}"
-                title="@lang('trans.dir_annotate_dg')" aria-label="@lang('trans.dir_annotate_dg')">
+                title="@lang('trans.dir_annotate_dg_hint')" aria-label="@lang('trans.dir_annotate_dg_hint')">
             <i class="fas fa-pen" aria-hidden="true"></i> @lang('trans.dir_annotate_dg')
         </button>
 
@@ -42,6 +42,7 @@
                 <input type="hidden" name="type_vol_id" value="{{ $demande->typeVol?->id }}">
 
                 <button type="submit" class="btn anac-action anac-action--green anac-action--labelled mb-1"
+                        title="@lang('trans.dir_validate_dg_hint')" aria-label="@lang('trans.dir_validate_dg_hint')"
                         onclick="return confirm('@lang("trans.confirm_validation")')">
                     <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.dir_validate_dg')
                 </button>
@@ -50,7 +51,7 @@
 
         <button type="button" class="btn anac-action anac-action--red mb-1"
                 onclick="openRejectionModal('demande_autorisations','{{ $demande->id }}','{{ $demande->code }}')"
-                title="@lang('trans.dir_reject')" aria-label="@lang('trans.dir_reject')">
+                title="@lang('trans.dir_reject_hint')" aria-label="@lang('trans.dir_reject_hint')">
             <i class="fas fa-ban" aria-hidden="true"></i>
         </button>
     @endif
@@ -66,6 +67,7 @@
                 <input type="hidden" name="type_vol_id" value="{{ $demande->typeVol?->id }}">
 
                 <button type="submit" class="btn anac-action anac-action--green anac-action--labelled mb-1"
+                        title="@lang('trans.dir_validate_dg_hint')" aria-label="@lang('trans.dir_validate_dg_hint')"
                         onclick="return confirm('@lang("trans.confirm_validation")')">
                     <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.dir_validate_dg')
                 </button>
@@ -87,6 +89,7 @@
                 <input type="hidden" name="type_vol_id" value="{{ $demande->typeVol?->id }}">
 
                 <button type="submit" class="btn anac-action anac-action--green anac-action--labelled mb-1"
+                        title="@lang('trans.dir_validate_dg_hint')" aria-label="@lang('trans.dir_validate_dg_hint')"
                         onclick="return confirm('@lang("trans.confirm_validation")')">
                     <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.dir_validate_dg')
                 </button>
@@ -97,7 +100,7 @@
     @if($hasAutorisation)
         <a target="_blank" rel="noopener" href="{{ route('autorisations.print', $demande->autorisationDelivree) }}"
            class="btn anac-action anac-action--amber mb-1"
-           title="@lang('trans.dir_print')" aria-label="@lang('trans.dir_print')">
+           title="@lang('trans.dir_print_hint')" aria-label="@lang('trans.dir_print_hint')">
             <i class="fas fa-print" aria-hidden="true"></i>
         </a>
     @endif
@@ -108,8 +111,8 @@
         <button type="button" class="btn anac-action anac-action--blue mb-1"
                 data-toggle="modal"
                 data-target="#dtaAnnotateDgModal-{{ $demande->id }}"
-                title="@lang('trans.dir_annotate_for_dg')"
-                aria-label="@lang('trans.dir_annotate_for_dg')">
+                title="@lang('trans.dir_annotate_for_dg_hint')"
+                aria-label="@lang('trans.dir_annotate_for_dg_hint')">
             <i class="fas fa-user-edit" aria-hidden="true"></i>
         </button>
 
@@ -160,9 +163,12 @@
             @csrf
             <input type="hidden" name="action" value="service_valider">
             <input type="hidden" name="is_approved" value="1">
-            <button type="submit" class="btn anac-action anac-action--green anac-action--labelled mb-1"
+            {{-- Libelle descriptif en infobulle : le bouton reste compact dans la barre d'actions. --}}
+            <button type="submit" class="btn anac-action anac-action--green mb-1"
+                    title="@lang('trans.dir_validate_service_hint')"
+                    aria-label="@lang('trans.dir_validate_service_hint')"
                     onclick="return confirm('@lang("trans.confirm_service_validation")')">
-                <i class="fas fa-check-double" aria-hidden="true"></i> @lang('trans.dir_validate_service')
+                <i class="fas fa-check-double" aria-hidden="true"></i>
             </button>
         </form>
     @endif
@@ -171,7 +177,7 @@
         <button type="button" class="btn anac-action anac-action--green mb-1"
                 data-toggle="modal"
                 data-target="#validateDemandeModal-{{ $demande->id }}"
-                title="@lang('trans.dir_validate_all')" aria-label="@lang('trans.dir_validate_all')">
+                title="@lang('trans.dir_validate_all_hint')" aria-label="@lang('trans.dir_validate_all_hint')">
             <i class="fas fa-clipboard-check" aria-hidden="true"></i>
         </button>
 
@@ -224,7 +230,7 @@
             <input type="hidden" name="is_approved" value="1">
             <input type="hidden" name="autorisation_annulee" id="dtaAutorisationAnnulee-{{ $demande->id }}">
             <button type="button" class="btn anac-action anac-action--green anac-action--labelled mb-1"
-                    title="@lang('trans.dir_validate_dta')" aria-label="@lang('trans.dir_validate_dta')"
+                    title="@lang('trans.dir_validate_dta_hint')" aria-label="@lang('trans.dir_validate_dta_hint')"
                     onclick="promptAutorisationAnnulee('dtaValiderForm-{{ $demande->id }}', 'dtaAutorisationAnnulee-{{ $demande->id }}')">
                 <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.dir_validate_dta')
             </button>
@@ -236,7 +242,7 @@
             <input type="hidden" name="action" value="dta_demande_reverif">
             <input type="hidden" name="motif" id="reverifMotif-{{ $demande->id }}">
             <button type="button" class="btn anac-action anac-action--grey mb-1"
-                    title="@lang('trans.dir_request_reverif')" aria-label="@lang('trans.dir_request_reverif')"
+                    title="@lang('trans.dir_request_reverif_hint')" aria-label="@lang('trans.dir_request_reverif_hint')"
                     onclick="promptResetStage('reverifForm-{{ $demande->id }}', 'reverifMotif-{{ $demande->id }}', '@lang('trans.confirm_dta_reverif')')">
                 <i class="fas fa-sync-alt" aria-hidden="true"></i>
             </button>
@@ -265,7 +271,7 @@
 
                 {{-- Libelle en infobulle : le bouton reste compact dans la barre d'actions. --}}
                 <button type="submit" class="btn anac-action anac-action--green mb-1"
-                        title="@lang('trans.dir_validate_final_dg')" aria-label="@lang('trans.dir_validate_final_dg')"
+                        title="@lang('trans.dir_validate_final_dg_hint')" aria-label="@lang('trans.dir_validate_final_dg_hint')"
                         onclick="return confirm('@lang("trans.confirm_dg_validation")')">
                     <i class="fas fa-user-check" aria-hidden="true"></i>
                 </button>
@@ -277,13 +283,13 @@
     @if($hasAutorisation)
         <a target="_blank" rel="noopener" href="{{ route('autorisations.print', $demande->autorisationDelivree) }}"
            class="btn anac-action anac-action--amber mb-1"
-           title="@lang('trans.dir_print')" aria-label="@lang('trans.dir_print')">
+           title="@lang('trans.dir_print_hint')" aria-label="@lang('trans.dir_print_hint')">
             <i class="fas fa-print" aria-hidden="true"></i>
         </a>
         <button type="button" class="btn anac-action anac-action--amber mb-1"
                 data-toggle="modal"
                 data-target="#sendNotificationModal-{{ $demande->id }}"
-                title="@lang('trans.dir_send_notification')" aria-label="@lang('trans.dir_send_notification')">
+                title="@lang('trans.dir_send_notification_hint')" aria-label="@lang('trans.dir_send_notification_hint')">
             <i class="fas fa-bell" aria-hidden="true"></i>
         </button>
     @endif
@@ -294,7 +300,7 @@
             <input type="hidden" name="action" value="dta_notifier">
             <input type="hidden" name="is_approved" value="1">
             <button type="submit" class="btn anac-action anac-action--amber mb-1"
-                    title="@lang('trans.dir_notify_applicant')" aria-label="@lang('trans.dir_notify_applicant')"
+                    title="@lang('trans.dir_notify_applicant_hint')" aria-label="@lang('trans.dir_notify_applicant_hint')"
                     onclick="return confirm('@lang("trans.confirm_notification")')">
                 <i class="fas fa-bell" aria-hidden="true"></i>
             </button>
@@ -309,7 +315,7 @@
         <input type="hidden" name="action" value="reset_to_dta_stage">
         <input type="hidden" name="motif" id="resetDtaMotif-{{ $demande->id }}">
         <button type="button" class="btn anac-action anac-action--grey mb-1"
-                title="@lang('trans.dir_reset_process')" aria-label="@lang('trans.dir_reset_process')"
+                title="@lang('trans.dir_reset_process_hint')" aria-label="@lang('trans.dir_reset_process_hint')"
                 onclick="openResetStageModal('resetDtaForm-{{ $demande->id }}', 'resetDtaMotif-{{ $demande->id }}', '@lang('trans.confirm_reset_to_dta_stage')', { code: '{{ $demande->code }}' })">
             <i class="fas fa-history" aria-hidden="true"></i>
         </button>
@@ -320,7 +326,7 @@
     @if($etat->compagnie_cree_demande && ($etat->dg_annoter || $etat->dta_dg_annoter) && !$etat->dta_annoter && !$etat->dg_rejeter && !$etat->dta_valider)
         <button type="button" class="btn anac-action anac-action--red mb-1"
                 onclick="openRejectionModal('demande_autorisations','{{ $demande->id }}','{{ $demande->code }}')"
-                title="@lang('trans.dir_reject')" aria-label="@lang('trans.dir_reject')">
+                title="@lang('trans.dir_reject_hint')" aria-label="@lang('trans.dir_reject_hint')">
             <i class="fas fa-ban" aria-hidden="true"></i>
         </button>
     @endif
@@ -348,13 +354,14 @@
             <input type="hidden" name="action" value="{{ $validationAction }}">
             <input type="hidden" name="is_approved" value="1">
             <button type="submit" class="btn anac-action anac-action--green anac-action--labelled mb-1"
+                    title="@lang('trans.dir_validate_direction_hint')" aria-label="@lang('trans.dir_validate_direction_hint')"
                     onclick="return confirm('@lang("trans.confirm_validation")')">
                 <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.dir_validate_direction')
             </button>
         </form>
 
         <button type="button" class="btn anac-action anac-action--green anac-action--labelled mb-1"
-                title="@lang('trans.dir_achieve')" aria-label="@lang('trans.dir_achieve')"
+                title="@lang('trans.dir_achieve_hint')" aria-label="@lang('trans.dir_achieve_hint')"
                 onclick="openAchievementModal('demande_autorisations','{{ $demande->id }}')">
             <i class="fas fa-flag-checkered" aria-hidden="true"></i> @lang('trans.dir_achieve')
         </button>

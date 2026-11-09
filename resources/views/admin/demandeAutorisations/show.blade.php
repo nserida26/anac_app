@@ -200,8 +200,8 @@
                             <input type="hidden" name="motif" id="resetAdminFicheMotif-{{ $demandeAutorisation->id }}">
                             <button type="button" class="btn btn-outline-secondary btn-sm"
                                     onclick="openResetStageModal('resetAdminFicheForm-{{ $demandeAutorisation->id }}', 'resetAdminFicheMotif-{{ $demandeAutorisation->id }}', '@lang('trans.confirm_reset_to_admin_stage')', { code: '{{ $demandeAutorisation->code }}' })"
-                                    title="@lang('trans.reset_to_admin_stage')"
-                                    aria-label="@lang('trans.reset_to_admin_stage')">
+                                    title="@lang('trans.reset_to_admin_stage_hint')"
+                                    aria-label="@lang('trans.reset_to_admin_stage_hint')">
                                 <i class="fas fa-undo" aria-hidden="true"></i>
                             </button>
                         </form>
@@ -239,10 +239,12 @@
             <div class="alert alert-secondary d-flex justify-content-between align-items-center" id="globalBulkBar" style="display:none !important;">
                 <span><i class="fas fa-layer-group"></i> <span id="globalBulkCount">0</span> @lang('trans.items_selected_across_sections')</span>
                 <span>
-                    <button type="button" class="btn btn-success btn-sm" id="globalApproveBtn" disabled>
+                    <button type="button" class="btn btn-success btn-sm" id="globalApproveBtn" disabled
+                            title="@lang('trans.approve_selected_hint')" aria-label="@lang('trans.approve_selected_hint')">
                         <i class="fas fa-check-double"></i> @lang('trans.approve_selected')
                     </button>
-                    <button type="button" class="btn btn-danger btn-sm" id="globalRejectBtn" disabled>
+                    <button type="button" class="btn btn-danger btn-sm" id="globalRejectBtn" disabled
+                            title="@lang('trans.reject_selected_hint')" aria-label="@lang('trans.reject_selected_hint')">
                         <i class="fas fa-times"></i> @lang('trans.reject_selected')
                     </button>
                 </span>
@@ -272,7 +274,8 @@
         @elseif(!$demandeAutorisation->isFullyValidated())
             <div class="row mb-4">
                 <div class="col-md-12 text-center">
-                    <button type="button" class="btn btn-success btn-lg" onclick="validateAllItems()">
+                    <button type="button" class="btn btn-success btn-lg" onclick="validateAllItems()"
+                            title="@lang('trans.validate_all_hint')" aria-label="@lang('trans.validate_all_hint')">
                         <i class="fas fa-check-double"></i> @lang('trans.validate_all')
                     </button>
                 </div>

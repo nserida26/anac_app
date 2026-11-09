@@ -18,8 +18,8 @@
             data-target="#annotationModal"
             data-demande-id="{{ $demande->id }}"
             data-demande-code="{{ $demande->code }}"
-            title="@lang('trans.dir_transfer')"
-            aria-label="@lang('trans.dir_transfer')">
+            title="@lang('trans.dir_transfer_hint')"
+            aria-label="@lang('trans.dir_transfer_hint')">
         <i class="fas fa-paper-plane" aria-hidden="true"></i>
     </button>
 @endif
@@ -27,7 +27,7 @@
 @if(!$demande->isValidatedByAll() && $etat->service_annoter && !empty($annotatedDirections))
     <button type="button"
             class="btn anac-action anac-action--grey mb-1 btn-retrait"
-            title="@lang('trans.dir_retrieve')" aria-label="@lang('trans.dir_retrieve')"
+            title="@lang('trans.dir_retrieve_hint')" aria-label="@lang('trans.dir_retrieve_hint')"
             onclick="openRetraitModalWithData({{ $demande->id }}, '{{ $demande->code }}', {{ json_encode($annotatedDirections) }})">
         <i class="fas fa-file-import" aria-hidden="true"></i>
     </button>
