@@ -1,4 +1,8 @@
-{{-- Modale unique de transfert : SRTA (vérification) ou directions (instruction technique). --}}
+{{-- Modale unique de transfert : SRTA (vérification) ou directions (instruction technique).
+     Depuis l'espace DG, les destinations sont la DTA et la SRTA. --}}
+@php
+    $isDgTransfer = auth()->check() && auth()->user()->hasRole('dg');
+@endphp
 <div class="modal fade" id="annotationModal" tabindex="-1" aria-labelledby="annotationModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
         <div class="modal-content anac-modal">
@@ -14,8 +18,8 @@
             <form id="annotationForm" method="POST">
                 @csrf
                 <input type="hidden" name="id" id="annotationDemandeId">
-                {{-- Renseigné par le JS : dta_annoter (SRTA) ou service_annoter (directions). --}}
-                <input type="hidden" name="action" value="dta_annoter">
+                {{-- Renseigné par le JS : dg_annoter/dg_annoter_admin (DG), dta_annoter ou service_annoter. --}}
+                <input type="hidden" name="action" value="{{ $isDgTransfer ? 'dg_annoter' : 'dta_annoter' }}">
                 <input type="hidden" name="is_approved" value="1">
 
                 <div class="modal-body">
@@ -26,42 +30,60 @@
                         </legend>
 
                         <div class="anac-choice-grid" role="radiogroup" aria-label="@lang('trans.transfer_destination')">
-                            <label class="anac-choice">
-                                <input type="radio" name="destination_mode" value="srta" class="transfer-mode">
-                                <span class="anac-choice__icon"><i class="fas fa-user-tie" aria-hidden="true"></i></span>
-                                <span class="anac-choice__title">SRTA</span>
-                                <span class="anac-choice__text">@lang('trans.transfer_to_srta_text')</span>
-                            </label>
+                            @if($isDgTransfer)
+                                <label class="anac-choice">
+                                    <input type="radio" name="destination_mode" value="dta" class="transfer-mode">
+                                    <span class="anac-choice__icon"><i class="fas fa-user-tie" aria-hidden="true"></i></span>
+                                    <span class="anac-choice__title">DTA</span>
+                                    <span class="anac-choice__text">@lang('trans.transfer_to_dta_text')</span>
+                                </label>
 
-                            <label class="anac-choice">
-                                <input type="radio" name="destination_mode" value="directions" class="transfer-mode">
-                                <span class="anac-choice__icon"><i class="fas fa-sitemap" aria-hidden="true"></i></span>
-                                <span class="anac-choice__title">@lang('trans.transfer_to_directions_title')</span>
-                                <span class="anac-choice__text">@lang('trans.transfer_to_directions_text')</span>
-                            </label>
+                                <label class="anac-choice">
+                                    <input type="radio" name="destination_mode" value="srta" class="transfer-mode">
+                                    <span class="anac-choice__icon"><i class="fas fa-user-check" aria-hidden="true"></i></span>
+                                    <span class="anac-choice__title">SRTA</span>
+                                    <span class="anac-choice__text">@lang('trans.transfer_to_srta_text')</span>
+                                </label>
+                            @else
+                                <label class="anac-choice">
+                                    <input type="radio" name="destination_mode" value="srta" class="transfer-mode">
+                                    <span class="anac-choice__icon"><i class="fas fa-user-tie" aria-hidden="true"></i></span>
+                                    <span class="anac-choice__title">SRTA</span>
+                                    <span class="anac-choice__text">@lang('trans.transfer_to_srta_text')</span>
+                                </label>
+
+                                <label class="anac-choice">
+                                    <input type="radio" name="destination_mode" value="directions" class="transfer-mode">
+                                    <span class="anac-choice__icon"><i class="fas fa-sitemap" aria-hidden="true"></i></span>
+                                    <span class="anac-choice__title">@lang('trans.transfer_to_directions_title')</span>
+                                    <span class="anac-choice__text">@lang('trans.transfer_to_directions_text')</span>
+                                </label>
+                            @endif
                         </div>
 
-                        <div class="anac-transfer-directions mt-3" id="transferDirectionsPanel" hidden>
-                            <p class="anac-field-hint">@lang('trans.transfer_directions_hint')</p>
-                            <div class="anac-check-chips">
-                                <label class="anac-check-chip">
-                                    <input type="checkbox" class="transfer-direction" value="dsv">
-                                    <span>DSV</span>
-                                </label>
-                                <label class="anac-check-chip">
-                                    <input type="checkbox" class="transfer-direction" value="dsad">
-                                    <span>DSAD</span>
-                                </label>
-                                <label class="anac-check-chip">
-                                    <input type="checkbox" class="transfer-direction" value="dsna">
-                                    <span>DSNA</span>
-                                </label>
-                                <label class="anac-check-chip">
-                                    <input type="checkbox" class="transfer-direction" value="dsf">
-                                    <span>DSF</span>
-                                </label>
+                        @unless($isDgTransfer)
+                            <div class="anac-transfer-directions mt-3" id="transferDirectionsPanel" hidden>
+                                <p class="anac-field-hint">@lang('trans.transfer_directions_hint')</p>
+                                <div class="anac-check-chips">
+                                    <label class="anac-check-chip">
+                                        <input type="checkbox" class="transfer-direction" value="dsv">
+                                        <span>DSV</span>
+                                    </label>
+                                    <label class="anac-check-chip">
+                                        <input type="checkbox" class="transfer-direction" value="dsad">
+                                        <span>DSAD</span>
+                                    </label>
+                                    <label class="anac-check-chip">
+                                        <input type="checkbox" class="transfer-direction" value="dsna">
+                                        <span>DSNA</span>
+                                    </label>
+                                    <label class="anac-check-chip">
+                                        <input type="checkbox" class="transfer-direction" value="dsf">
+                                        <span>DSF</span>
+                                    </label>
+                                </div>
                             </div>
-                        </div>
+                        @endunless
 
                         <p class="anac-field-error" id="transferError" role="alert" hidden></p>
                     </fieldset>

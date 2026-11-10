@@ -102,13 +102,12 @@ class DgDsvController extends Controller
                 'compagnies' => $compagnies,
                 'role' => 'dsv'
             ]));
-        } elseif ($role === 'dsv_verificateur') {
-            // Profil uniquement dédié à la pré-vérification des demandes d'autorisation :
-            // pas de tableau de bord, accès direct à la liste des demandes.
+        } elseif (in_array($role, ['dsv_verificateur', 'dsna', 'dsad'], true)) {
+            // Rôles sans tableau de bord dédié : accès direct à la liste des demandes.
             return redirect()->route('dir.demandeAutorisations');
         }
 
-        return view('dir.index', $data);
+        return redirect()->route('dir.demandeAutorisations');
     }
 
     /**
@@ -265,7 +264,7 @@ class DgDsvController extends Controller
 
                 ->where('dta_valider', false)
                 ->count(),
-            'attente_signature' => Autorisation::whereNotNull('signature_dg')->count(),
+            'attente_signature' => Autorisation::whereNull('signature_dg')->count(),
         ];
 
         // Autorisations récentes
@@ -1081,34 +1080,45 @@ class DgDsvController extends Controller
         $cachet  =  Auth::user()->cachet;
         return view('dir.signature', compact('signature', 'cachet'));
     }
+    /**
+     * Enregistre le document déposé depuis la page « Signature et cachet ».
+     *
+     * La signature et le cachet sont déposés séparément : le champ « type »
+     * indique le document concerné (« signature » ou « cachet »), et seuls les
+     * champs de ce document sont validés puis enregistrés.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function store_sc(Request $request)
     {
-        //
+        if ($request->input('type') === 'cachet') {
+            $request->validate([
+                'cachet' => 'required|file',
+            ]);
+
+            // Un seul cachet par utilisateur : le dépôt suivant remplace le précédent
+            // (les relations User::cachet() / signature() sont des hasOne).
+            $cachet = Cachet::firstOrNew(['user_id' => auth()->user()->id]);
+            $cachet->cachet = $request->file('cachet')->store('sc', 'public');
+            $cachet->save();
+
+            return redirect()->route('dir.sc')->with('success', __('trans.sc_stamp_saved'));
+        }
+
         $request->validate([
-            'cachet' => 'required|file',
-            'signature'  =>  'required|file'
-        ]);
-        if ($request->hasFile('signature')) {
-            $signaturePath = $request->file('signature')->store('sc', 'public');
-        } else {
-            $signaturePath = null;
-        }
-        if ($request->hasFile('cachet')) {
-            $cachetPath = $request->file('cachet')->store('sc', 'public');
-        } else {
-            $cachetPath = null;
-        }
-        $c = Cachet::create([
-            'user_id' => auth()->user()->id,
-            'cachet' => $cachetPath
-        ]);
-        $s = Signature::create([
-            'user_id' => auth()->user()->id,
-            'nom' => $request->signatory_name,
-            'signature' => $signaturePath
+            'signatory_name' => 'required|string|max:255',
+            'signature' => 'required|file',
         ]);
 
-        return redirect()->route('dsv')->with('success', 'Signature et Cache cree avec succès.');
+        // Un seul enregistrement de signature par utilisateur : un nouveau dépôt
+        // met à jour la ligne existante au lieu d'en créer une seconde.
+        $signature = Signature::firstOrNew(['user_id' => auth()->user()->id]);
+        $signature->nom = $request->signatory_name;
+        $signature->signature = $request->file('signature')->store('sc', 'public');
+        $signature->save();
+
+        return redirect()->route('dir.sc')->with('success', __('trans.sc_signature_saved'));
     }
     /**
      * Remove the specified resource from storage.

@@ -324,7 +324,6 @@
     @include('dir.demandeAutorisations.modals.annotation')
     @include('dir.demandeAutorisations.modals.rejection')
     @include('dir.demandeAutorisations.modals.achievement')
-    @include('dir.demandeAutorisations.modals.dg-annotation')
     @include('dir.demandeAutorisations.modals.retrait-directions')
 @endsection
 

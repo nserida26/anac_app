@@ -13,7 +13,6 @@
     $hasSignature = !empty(optional($signature)->signature);
     $hasCachet = !empty(optional($cachet)->cachet);
     $signataire = optional($signature)->nom;
-    $needsForm = !isset($signature) || !isset($cachet);
 @endphp
 
 @push('css')
@@ -23,7 +22,9 @@
             padding-bottom: 2rem;
         }
 
-        .anac-sc .card {
+        /* Carte standard de la page ; le bandeau d'en-tête (.anac-hero) garde
+           son fond navy et son texte clair, définis par la charte globale. */
+        .anac-sc .card:not(.anac-hero) {
             border: 1px solid var(--anac-gray-200);
             border-radius: var(--anac-radius);
             box-shadow: var(--anac-shadow-sm);
@@ -104,10 +105,15 @@
             color: #b02a37;
         }
 
-        .anac-sc__form-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 1.1rem;
+        .anac-sc__card-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex: 0 0 auto;
+        }
+
+        .anac-sc__field + .anac-sc__field {
+            margin-top: 1rem;
         }
 
         .anac-sc__field label {
@@ -154,22 +160,6 @@
             object-fit: contain;
         }
 
-        .anac-sc__footer {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-            margin-top: 1.25rem;
-            padding-top: 1.1rem;
-            border-top: 1px solid var(--anac-gray-200);
-        }
-
-        .anac-sc__footer-note {
-            margin: 0;
-            color: var(--anac-gray-600);
-            font-size: 0.8rem;
-        }
     </style>
 @endpush
 
@@ -229,13 +219,26 @@
                                 <h3 class="anac-card-head__title">@lang('trans.signature')</h3>
                             </div>
 
-                            @if ($hasSignature)
-                                <button type="button" class="btn anac-action anac-action--red anac-sc__delete"
-                                        data-type="signature" data-id="{{ $signature->id }}"
-                                        title="@lang('trans.delete')" aria-label="@lang('trans.delete')">
-                                    <i class="fas fa-trash" aria-hidden="true"></i>
+                            <div class="anac-sc__card-actions">
+                                @php
+                                    $signatureActionLabel = $hasSignature
+                                        ? __('trans.sc_replace_signature')
+                                        : __('trans.sc_deposit_signature');
+                                @endphp
+                                <button type="button" class="btn anac-action anac-action--blue"
+                                        data-toggle="modal" data-target="#signatureModal"
+                                        title="{{ $signatureActionLabel }}" aria-label="{{ $signatureActionLabel }}">
+                                    <i class="fas fa-upload" aria-hidden="true"></i>
                                 </button>
-                            @endif
+
+                                @if ($hasSignature)
+                                    <button type="button" class="btn anac-action anac-action--red anac-sc__delete"
+                                            data-type="signature" data-id="{{ $signature->id }}"
+                                            title="@lang('trans.delete')" aria-label="@lang('trans.delete')">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                    </button>
+                                @endif
+                            </div>
                         </div>
 
                         <div class="anac-sc__preview">
@@ -273,13 +276,26 @@
                                 <h3 class="anac-card-head__title">@lang('trans.stamp')</h3>
                             </div>
 
-                            @if ($hasCachet)
-                                <button type="button" class="btn anac-action anac-action--red anac-sc__delete"
-                                        data-type="cachet" data-id="{{ $cachet->id }}"
-                                        title="@lang('trans.delete')" aria-label="@lang('trans.delete')">
-                                    <i class="fas fa-trash" aria-hidden="true"></i>
+                            <div class="anac-sc__card-actions">
+                                @php
+                                    $cachetActionLabel = $hasCachet
+                                        ? __('trans.sc_replace_stamp')
+                                        : __('trans.sc_deposit_stamp');
+                                @endphp
+                                <button type="button" class="btn anac-action anac-action--blue"
+                                        data-toggle="modal" data-target="#cachetModal"
+                                        title="{{ $cachetActionLabel }}" aria-label="{{ $cachetActionLabel }}">
+                                    <i class="fas fa-upload" aria-hidden="true"></i>
                                 </button>
-                            @endif
+
+                                @if ($hasCachet)
+                                    <button type="button" class="btn anac-action anac-action--red anac-sc__delete"
+                                            data-type="cachet" data-id="{{ $cachet->id }}"
+                                            title="@lang('trans.delete')" aria-label="@lang('trans.delete')">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                    </button>
+                                @endif
+                            </div>
                         </div>
 
                         <div class="anac-sc__preview">
@@ -308,24 +324,27 @@
             </div>
         </div>
 
-        {{-- Formulaire : affiché tant qu'un des deux documents manque. --}}
-        @if ($needsForm)
-            <div class="card">
-                <div class="card-body">
-                    <div class="anac-sc__card-head mb-3">
-                        <div class="anac-card-head">
-                            <span class="anac-card-head__icon">
-                                <i class="fas fa-file-upload" aria-hidden="true"></i>
-                            </span>
-                            <h3 class="anac-card-head__title">@lang('trans.sc_form_title')</h3>
-                        </div>
+        {{-- Dépôt de la signature : formulaire dédié, indépendant du cachet. --}}
+        <div class="modal fade" id="signatureModal" tabindex="-1" role="dialog"
+             aria-labelledby="signatureModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content anac-modal">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="signatureModalLabel">
+                            <i class="fas fa-pen-nib" aria-hidden="true"></i>
+                            @lang('trans.signature')
+                        </h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="@lang('trans.close')">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
                     </div>
 
                     <form method="POST" action="{{ route('dir.store') }}" autocomplete="off"
                           enctype="multipart/form-data">
                         @csrf
+                        <input type="hidden" name="type" value="signature">
 
-                        <div class="anac-sc__form-grid">
+                        <div class="modal-body">
                             <div class="anac-sc__field">
                                 <label for="signatory_name">
                                     @lang('trans.signatory_name') <span class="text-danger">*</span>
@@ -350,7 +369,42 @@
                                 <img id="signaturePreview" class="anac-sc__form-preview"
                                      alt="{{ __('trans.signature') }}">
                             </div>
+                        </div>
 
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                                @lang('trans.cancel')
+                            </button>
+                            <button type="submit" class="btn anac-action anac-action--green anac-action--labelled">
+                                <i class="fas fa-save" aria-hidden="true"></i> @lang('trans.save')
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {{-- Dépôt du cachet : formulaire dédié, indépendant de la signature. --}}
+        <div class="modal fade" id="cachetModal" tabindex="-1" role="dialog"
+             aria-labelledby="cachetModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content anac-modal">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="cachetModalLabel">
+                            <i class="fas fa-stamp" aria-hidden="true"></i>
+                            @lang('trans.stamp')
+                        </h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="@lang('trans.close')">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+
+                    <form method="POST" action="{{ route('dir.store') }}" autocomplete="off"
+                          enctype="multipart/form-data">
+                        @csrf
+                        <input type="hidden" name="type" value="cachet">
+
+                        <div class="modal-body">
                             <div class="anac-sc__field">
                                 <label for="cachet">
                                     @lang('trans.stamp') <span class="text-danger">*</span>
@@ -365,12 +419,10 @@
                             </div>
                         </div>
 
-                        <div class="anac-sc__footer">
-                            <p class="anac-sc__footer-note">
-                                <i class="fas fa-info-circle" aria-hidden="true"></i>
-                                @lang('trans.sc_form_help')
-                            </p>
-
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                                @lang('trans.cancel')
+                            </button>
                             <button type="submit" class="btn anac-action anac-action--green anac-action--labelled">
                                 <i class="fas fa-save" aria-hidden="true"></i> @lang('trans.save')
                             </button>
@@ -378,7 +430,7 @@
                     </form>
                 </div>
             </div>
-        @endif
+        </div>
     </div>
 @endsection
 
@@ -411,6 +463,13 @@
         $(document).ready(function() {
             var deleteConfirm = @json(__('trans.sc_delete_confirm'));
             var deleteError = @json(__('trans.sc_delete_error'));
+
+            // Après un échec de validation, on rouvre le dépôt concerné pour que
+            // l'utilisateur retrouve son formulaire et le message d'erreur.
+            var failedUpload = @json(old('type'));
+            if (failedUpload === 'signature' || failedUpload === 'cachet') {
+                $('#' + failedUpload + 'Modal').modal('show');
+            }
 
             $('.anac-sc__delete').on('click', function() {
                 var button = $(this);

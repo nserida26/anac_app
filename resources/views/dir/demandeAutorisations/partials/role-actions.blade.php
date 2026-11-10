@@ -23,30 +23,22 @@
 @if($role == 'dg')
     {{-- Actions DG : annoter, valider, puis rejeter en dernier. --}}
     @if($etat->compagnie_cree_demande && !$etat->dg_annoter && !$etat->dg_annoter_admin && !$etat->dta_dg_annoter  && !$etat->dg_rejeter && !$etat->dg_valider && !$etat->dta_dg_valider)
-        <button type="button" class="btn anac-action anac-action--blue anac-action--labelled mb-1 dg-annotation-btn"
+        <button type="button" class="btn anac-action anac-action--blue mb-1"
                 data-toggle="modal"
-                data-target="#dgAnnotationModal"
+                data-target="#annotationModal"
                 data-demande-id="{{ $demande->id }}"
                 data-demande-code="{{ $demande->code }}"
-                title="@lang('trans.dir_annotate_dg_hint')" aria-label="@lang('trans.dir_annotate_dg_hint')">
-            <i class="fas fa-pen" aria-hidden="true"></i> @lang('trans.dir_annotate_dg')
+                title="@lang('trans.dir_transfer_dg_hint')" aria-label="@lang('trans.dir_transfer_dg_hint')">
+            <i class="fas fa-paper-plane" aria-hidden="true"></i>
         </button>
 
         @if($demande->vols->isNotEmpty() && $avionOk)
-            <form action="{{ route('update-state', $demande->id) }}" method="POST" class="d-inline">
-                @csrf
-                <input type="hidden" name="action" value="dg_valider">
-                <input type="hidden" name="is_approved" value="1">
-                <input type="hidden" name="type_autorisation" value="{{ $demande->type->libelle }}">
-                <input type="hidden" name="type_autorisation_id" value="{{ $demande->type->id }}">
-                <input type="hidden" name="type_vol_id" value="{{ $demande->typeVol?->id }}">
-
-                <button type="submit" class="btn anac-action anac-action--green anac-action--labelled mb-1"
-                        title="@lang('trans.dir_validate_dg_hint')" aria-label="@lang('trans.dir_validate_dg_hint')"
-                        onclick="return confirm('@lang("trans.confirm_validation")')">
-                    <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.dir_validate_dg')
-                </button>
-            </form>
+            <button type="button" class="btn anac-action anac-action--green mb-1"
+                    data-toggle="modal"
+                    data-target="#dgValidateModal-{{ $demande->id }}"
+                    title="@lang('trans.dir_validate_dg_hint')" aria-label="@lang('trans.dir_validate_dg_hint')">
+                <i class="fas fa-check" aria-hidden="true"></i>
+            </button>
         @endif
 
         <button type="button" class="btn anac-action anac-action--red mb-1"
@@ -58,20 +50,12 @@
 
     @if($etat->dta_valider && !$etat->dg_valider && !$etat->dta_dg_valider)
         @if($demande->vols->isNotEmpty() && $avionOk)
-            <form action="{{ route('update-state', $demande->id) }}" method="POST" class="d-inline">
-                @csrf
-                <input type="hidden" name="action" value="dg_valider">
-                <input type="hidden" name="is_approved" value="1">
-                <input type="hidden" name="type_autorisation" value="{{ $demande->type->libelle }}">
-                <input type="hidden" name="type_autorisation_id" value="{{ $demande->type->id }}">
-                <input type="hidden" name="type_vol_id" value="{{ $demande->typeVol?->id }}">
-
-                <button type="submit" class="btn anac-action anac-action--green anac-action--labelled mb-1"
-                        title="@lang('trans.dir_validate_dg_hint')" aria-label="@lang('trans.dir_validate_dg_hint')"
-                        onclick="return confirm('@lang("trans.confirm_validation")')">
-                    <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.dir_validate_dg')
-                </button>
-            </form>
+            <button type="button" class="btn anac-action anac-action--green mb-1"
+                    data-toggle="modal"
+                    data-target="#dgValidateModal-{{ $demande->id }}"
+                    title="@lang('trans.dir_validate_dg_hint')" aria-label="@lang('trans.dir_validate_dg_hint')">
+                <i class="fas fa-check" aria-hidden="true"></i>
+            </button>
         @endif
     @endif
 
@@ -80,22 +64,60 @@
          sans intervention de la DTA. --}}
     @if($etat->dg_annoter_admin && $etat->srta_valider && !$etat->dg_valider && !$etat->dta_dg_valider)
         @if($demande->vols->isNotEmpty() && $avionOk)
-            <form action="{{ route('update-state', $demande->id) }}" method="POST" class="d-inline">
-                @csrf
-                <input type="hidden" name="action" value="dg_valider">
-                <input type="hidden" name="is_approved" value="1">
-                <input type="hidden" name="type_autorisation" value="{{ $demande->type->libelle }}">
-                <input type="hidden" name="type_autorisation_id" value="{{ $demande->type->id }}">
-                <input type="hidden" name="type_vol_id" value="{{ $demande->typeVol?->id }}">
-
-                <button type="submit" class="btn anac-action anac-action--green anac-action--labelled mb-1"
-                        title="@lang('trans.dir_validate_dg_hint')" aria-label="@lang('trans.dir_validate_dg_hint')"
-                        onclick="return confirm('@lang("trans.confirm_validation")')">
-                    <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.dir_validate_dg')
-                </button>
-            </form>
+            <button type="button" class="btn anac-action anac-action--green mb-1"
+                    data-toggle="modal"
+                    data-target="#dgValidateModal-{{ $demande->id }}"
+                    title="@lang('trans.dir_validate_dg_hint')" aria-label="@lang('trans.dir_validate_dg_hint')">
+                <i class="fas fa-check" aria-hidden="true"></i>
+            </button>
         @endif
     @endif
+
+    {{-- Confirmation descriptive avant la validation au nom du DG. --}}
+    <div class="modal fade" id="dgValidateModal-{{ $demande->id }}" tabindex="-1" role="dialog"
+         aria-labelledby="dgValidateModalLabel-{{ $demande->id }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content anac-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="dgValidateModalLabel-{{ $demande->id }}">
+                        <i class="fas fa-check" aria-hidden="true"></i>
+                        @lang('trans.dir_validate_dg')
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="@lang('trans.close')">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <p class="mb-2">
+                        {{ __('trans.dir_validate_dg_confirm', ['code' => $demande->code]) }}
+                    </p>
+                    <p class="mb-0 text-muted small">
+                        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                        @lang('trans.dir_validate_dg_warning')
+                    </p>
+                </div>
+
+                <form action="{{ route('update-state', $demande->id) }}" method="POST">
+                    @csrf
+                    <input type="hidden" name="action" value="dg_valider">
+                    <input type="hidden" name="is_approved" value="1">
+                    <input type="hidden" name="type_autorisation" value="{{ $demande->type->libelle }}">
+                    <input type="hidden" name="type_autorisation_id" value="{{ $demande->type->id }}">
+                    <input type="hidden" name="type_vol_id" value="{{ $demande->typeVol?->id }}">
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                            @lang('trans.cancel')
+                        </button>
+                        <button type="submit" class="btn anac-action anac-action--green">
+                            <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.confirm')
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     @if($hasAutorisation)
         <a target="_blank" rel="noopener" href="{{ route('autorisations.print', $demande->autorisationDelivree) }}"

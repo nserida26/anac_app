@@ -39,13 +39,13 @@
     // Liens de navigation de l'espace /dir, adaptés au rôle connecté.
     $dirNav = [];
 
-    // La DTA accède à son tableau de bord depuis l'entête, en plus de la marque.
-    if ($role === 'dta') {
+    // Les rôles dotés d'un tableau de bord y accèdent depuis l'entête, en plus de la marque.
+    if (in_array($role, ['dta', 'dg', 'dsv'], true)) {
         $dirNav[] = [
-            'route' => 'dta',
-            'active' => ['dta'],
+            'route' => $role,
+            'active' => [$role],
             'icon' => 'fas fa-tachometer-alt',
-            'label' => __('trans.dashboard_dir', ['role' => 'DTA']),
+            'label' => __('trans.dashboard_dir', ['role' => strtoupper($role)]),
         ];
     }
 

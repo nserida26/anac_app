@@ -1,35 +1,15 @@
 {{-- Scripts partagés des actions de workflow (liste + fiche). --}}
 <script>
-    $(document).ready(function() {
-        // Les Select2 des modales métier : initialisés une fois, la modale est
-        // déjà dans le DOM (plus de conteneur DataTables à attendre).
-        initSelect2();
+    // Depuis l'espace DG, la modale de transfert envoie le dossier à la DTA ou à la SRTA.
+    const isDgTransfer = {{ auth()->check() && auth()->user()->hasRole('dg') ? 'true' : 'false' }};
 
+    $(document).ready(function() {
         // Gestion des modals d'annotation
         setupAnnotationModals();
 
         // Gestion des soumissions de formulaires
         setupFormSubmissions();
     });
-
-    // Initialiser tous les Select2 des modales métier
-    function initSelect2() {
-        if (!$.fn.select2) {
-            return;
-        }
-
-        $('.select2-dg-options').each(function() {
-            if ($(this).length > 0) {
-                $(this).select2({
-                    theme: 'bootstrap4',
-                    placeholder: $(this).data('placeholder') || "Sélectionnez...",
-                    allowClear: true,
-                    width: '100%',
-                    dropdownParent: $(this).closest('.modal')
-                });
-            }
-        });
-    }
 
     function setupAnnotationModals() {
         // Modal unique de transfert : SRTA ou directions
@@ -40,7 +20,7 @@
             const $form = $('#annotationForm');
 
             $form.find('input.transfer-mode, input.transfer-direction').prop('checked', false);
-            $form.find('input[name="action"]').val('dta_annoter');
+            $form.find('input[name="action"]').val(isDgTransfer ? 'dg_annoter' : 'dta_annoter');
             $form.find('.anac-choice, .anac-check-chip').removeClass('is-selected is-checked');
             $('#transferDirectionsPanel').prop('hidden', true);
             $('#transferError').prop('hidden', true).text('');
@@ -63,27 +43,18 @@
             $(this).closest('.anac-choice').addClass('is-selected');
             $('#transferDirectionsPanel').prop('hidden', !isDirections);
             $('#transferError').prop('hidden', true).text('');
+
+            // DG : DTA (dg_annoter) ou SRTA (dg_annoter_admin).
+            if (isDgTransfer) {
+                $('#annotationForm input[name="action"]').val(
+                    this.value === 'srta' ? 'dg_annoter_admin' : 'dg_annoter'
+                );
+            }
         });
 
         // Retour visuel des pastilles de directions.
         $(document).on('change', '#annotationForm input.transfer-direction', function() {
             $(this).closest('.anac-check-chip').toggleClass('is-checked', this.checked);
-        });
-
-        // Modal d'annotation DG
-        $('#dgAnnotationModal').on('show.bs.modal', function(event) {
-            const button = $(event.relatedTarget);
-            const demandeId = button.data('demande-id');
-            const demandeCode = button.data('demande-code');
-
-            $('#dgAnnotationDemandeId').val(demandeId);
-            if (demandeCode) {
-                $('#dgAnnotationModalLabel').html(
-                    `<i class="fas fa-user-tie mr-2"></i>@lang("trans.dg_annotation") - @lang("trans.application") ${demandeCode}`
-                );
-            }
-
-            resetSelect2('#dgAnnotationOptions');
         });
 
         // Nettoyage des modals à la fermeture
@@ -94,7 +65,6 @@
                 }
             });
 
-            $(this).find('select.select2-dg-options').val(null).trigger('change');
             $(this).find('input.transfer-mode, input.transfer-direction, input[name="destination_mode"]')
                 .prop('checked', false);
             $(this).find('.anac-choice, .anac-check-chip').removeClass('is-selected is-checked');
@@ -120,22 +90,6 @@
         });
     }
 
-    function resetSelect2(selector) {
-        setTimeout(() => {
-            if (!$.fn.select2) {
-                return;
-            }
-
-            $(selector).select2({
-                theme: 'bootstrap4',
-                placeholder: $(selector).data('placeholder') || "@lang('trans.select_options')",
-                allowClear: true,
-                width: '100%',
-                dropdownParent: $(selector).closest('.modal')
-            });
-        }, 100);
-    }
-
     function setupFormSubmissions() {
         // Transfert : SRTA (dta_annoter) ou directions (service_annoter)
         $('#annotationForm').submit(function(e) {
@@ -150,6 +104,16 @@
             if (!mode) {
                 $error.text('@lang("trans.transfer_error_destination")').prop('hidden', false);
                 form.querySelector('input.transfer-mode').focus();
+                return false;
+            }
+
+            // DG : aucune direction à sélectionner, le commentaire reste facultatif.
+            if (isDgTransfer) {
+                $error.prop('hidden', true).text('');
+                form.querySelector('input[name="action"]').value =
+                    mode.value === 'srta' ? 'dg_annoter_admin' : 'dg_annoter';
+
+                submitForm(form, '@lang("trans.dg_annotation_success")', { directions: [] });
                 return false;
             }
 
@@ -168,12 +132,6 @@
                 : '@lang("trans.annotation_success")', {
                 directions: mode.value === 'srta' ? [] : directions
             });
-        });
-
-        // Formulaire d'annotation DG
-        $('#dgAnnotationForm').submit(function(e) {
-            e.preventDefault();
-            submitForm(this, '@lang("trans.dg_annotation_success")');
         });
 
     }
