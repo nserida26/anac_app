@@ -21,4 +21,9 @@ class MedicalExamination extends Model
     {
         return $this->belongsTo(Demande::class);
     }
+
+    public function centreMedical()
+    {
+        return $this->belongsTo(CentreMedical::class, 'centre_medical_id');
+    }
 }

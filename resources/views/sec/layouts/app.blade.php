@@ -63,6 +63,15 @@
                     <span class="brand-text font-weight-light">ANAC</span>
                 </a>
             @endif
+            @if (auth()->user()->hasRole('sma'))
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a href="{{ route('registre.titulaires') }}" class="nav-link {{ request()->routeIs('registre.titulaires*') ? 'active font-weight-bold' : '' }}">
+                        <i class="fas fa-book-medical"></i> @lang('trans.registre_titulaires')
+                    </a>
+                </li>
+            </ul>
+            @endif
             <!-- Right navbar links -->
 
             <ul class="order-1 order-md-3 navbar-nav navbar-no-expand ml-auto">

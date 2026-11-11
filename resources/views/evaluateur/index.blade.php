@@ -33,68 +33,13 @@
         <div class="row">
 
             <div class="col-md-12">
-                <div class="card">
-                    <div class="card-header bg-primary text-white">
-                        @lang('trans.medical_fitness')
+                {{-- Visites des titulaires imputées : détail sur la page dédiée (avec rapports CEMPA/MEA croisés) --}}
+                <div class="callout callout-{{ $visitesATraiter ? 'warning' : 'success' }} d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-1"><i class="fas fa-file-medical"></i> @lang('trans.visites_imputees')</h5>
+                        {{ trans_choice('trans.visites_a_traiter', $visitesATraiter, ['nombre' => $visitesATraiter]) }}
                     </div>
-                    <div class="card-body">
-
-                        @isset($medical_examinations)
-                            <div class="row">
-                                <div class="col-lg-12">
-                                    <table class="table table-striped table-bordered">
-                                        <thead>
-                                            <tr>
-
-                                                <th>@lang('trans.exam_date')</th>
-                                                <th>@lang('trans.validity')</th>
-                                                <th>@lang('trans.medical_center')</th>
-                                                <th> @lang('trans.proof')</th>
-                                                <th>@lang('trans.actions') </th>
-
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach ($medical_examinations as $medical_examination)
-                                                <tr>
-                                                    <td>{{ $medical_examination->date_examen }}</td>
-                                                    <td>{{ $medical_examination->validite }}</td>
-                                                    <td>{{ $medical_examination->centre_medical }}</td>
-                                                    <td>
-                                                        @if ($medical_examination->document)
-                                                            <button class="btn btn-primary"
-                                                                onclick="openPdfModal('{{ asset('/uploads/' . $medical_examination->document) }}')"><i
-                                                                    class="fas fa-eye"></i></button>
-                                                        @endif
-
-                                                    </td>
-                                                    <td>
-                                                        @if (!$medical_examination->valider_evaluateur)
-                                                            <form
-                                                                action="{{ route('evaluateur.valider', ['table' => 'medical_examinations', 'id' => $medical_examination->id]) }}"
-                                                                method="POST" class="d-inline">
-                                                                @csrf
-                                                                @method('PATCH')
-                                                                <button type="submit" class="btn btn-danger btn-sm"
-                                                                    onclick="return confirm('Confirmer la validation de cette  informtion ?')">
-                                                                    @lang('trans.validate')
-                                                                </button>
-                                                            </form>
-                                                        @else
-                                                            @lang('trans.validated')
-                                                        @endif
-
-                                                    </td>
-
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        @endisset
-                    </div>
-
+                    <a href="{{ route('evaluateur.demandes.index') }}" class="btn btn-primary">@lang('trans.voir_tout')</a>
                 </div>
             </div>
         </div>

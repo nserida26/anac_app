@@ -61,6 +61,12 @@ class Demande extends Model
         return $this->hasOne(ImputationDemande::class)->where('active', true)->latestOfMany();
     }
 
+    /** Demandes dont ce compte est l'évaluateur courant (evaluateur_id = id du compte). */
+    public function scopeImputeeA($query, User $evaluateur)
+    {
+        return $query->where('evaluateur_id', $evaluateur->id);
+    }
+
     public function estVisiteMedicale(): bool
     {
         return (int) $this->type_demande_id === self::TYPE_VISITE_MEDICALE;

@@ -32,6 +32,23 @@
                     class="brand-image img-circle elevation-3" style="opacity: .8">
                 <span class="brand-text font-weight-light">ANAC</span>
             </a>
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a href="{{ route('evaluateur') }}" class="nav-link {{ request()->routeIs('evaluateur') ? 'active font-weight-bold' : '' }}">
+                        <i class="fas fa-tachometer-alt"></i> @lang('trans.dashboard')
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('evaluateur.demandes.index') }}" class="nav-link {{ request()->routeIs('evaluateur.demandes.index*') ? 'active font-weight-bold' : '' }}">
+                        <i class="fas fa-file-medical"></i> @lang('trans.visites_imputees')
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('registre.titulaires') }}" class="nav-link {{ request()->routeIs('registre.titulaires*') ? 'active font-weight-bold' : '' }}">
+                        <i class="fas fa-book-medical"></i> @lang('trans.registre_titulaires')
+                    </a>
+                </li>
+            </ul>
             <!-- Right navbar links -->
 
             <ul class="order-1 order-md-3 navbar-nav navbar-no-expand ml-auto">

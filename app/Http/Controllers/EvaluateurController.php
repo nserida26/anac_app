@@ -31,20 +31,17 @@ class EvaluateurController extends Controller
     // Liste des examens
     public function index()
     {
-        $userId = Auth::user()->id;
-
-        $medical_examinations = MedicalExamination::join('demandes', 'demandes.id', 'medical_examinations.demande_id')
-            ->join('centre_medicals', 'centre_medicals.id', 'medical_examinations.centre_medical_id')
-            ->where('demandes.evaluateur_id', $userId)
-            ->select('centre_medicals.libelle as centre_medical', 'medical_examinations.*')
-            ->get();
+        // Visites imputées encore à traiter (détail : page « Visites imputées »).
+        $visitesATraiter = Demande::imputeeA(Auth::user())
+            ->whereDoesntHave('etatDemande', fn ($q) => $q->where('evaluateur_valider', true))
+            ->count();
         // Tableau confidentiel : seuls les rapports transmis par leur auteur arrivent chez l'évaluateur.
         $examens = ExamenMedical::transmis()
             ->with(['demandeur.user', 'demandeur.licences', 'demandeur.compagnie', 'examinateur', 'centreMedical'])
             ->latest()->get();
         [$traites, $aTraiter] = $examens->partition(fn ($examen) => $examen->valider_evaluateur);
 
-        return view('evaluateur.index', compact('examens', 'aTraiter', 'traites', 'medical_examinations'));
+        return view('evaluateur.index', compact('examens', 'aTraiter', 'traites', 'visitesATraiter'));
     }
 
     /** Avis et observations saisis directement dans le tableau confidentiel. */

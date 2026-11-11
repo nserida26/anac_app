@@ -317,7 +317,15 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                 Route::post('/update/{examen}', [App\Http\Controllers\EvaluateurController::class, 'update'])->name('evaluateur.update');
                 Route::post('/avis/{examen}', [App\Http\Controllers\EvaluateurController::class, 'enregistrerAvis'])->name('evaluateur.avis');
                 Route::patch('/valider/{table}/{id}', [App\Http\Controllers\EvaluateurController::class, 'valider'])->name('evaluateur.valider');
+                // Visites des titulaires imputées à l'évaluateur (avec rapports CEMPA/MEA croisés)
+                Route::get('/demandes', [App\Http\Controllers\Evaluateur\DemandeImputeeController::class, 'index'])->name('evaluateur.demandes.index');
+                Route::get('/demandes/{demande}', [App\Http\Controllers\Evaluateur\DemandeImputeeController::class, 'show'])->name('evaluateur.demandes.show');
             });
+
+        // Registre des titulaires : évaluateur médical et SMA (lecture)
+        Route::middleware(['auth:web', 'verified', 'role:evaluateur|sma'])
+            ->get('/registre-titulaires', App\Http\Controllers\Evaluateur\RegistreController::class)
+            ->name('registre.titulaires');
 
         Route::middleware(['auth:web', 'verified', 'role:sma|sla|admin'])
             ->prefix('sec')
