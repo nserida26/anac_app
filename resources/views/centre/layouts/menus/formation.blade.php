@@ -31,6 +31,13 @@
 @endunless
 
 <li class="nav-item">
+    <a href="{{ route('centre.sollicitations.index') }}" class="nav-link {{ request()->routeIs('centre.sollicitations*') ? 'active' : '' }}">
+        <i class="nav-icon fas fa-user-tie"></i>
+        <p>@lang('trans.examinateurs_anac')</p>
+    </a>
+</li>
+
+<li class="nav-item">
     <a href="{{ route('centre.dispositifs') }}" class="nav-link {{ request()->routeIs('centre.dispositifs*') ? 'active' : '' }}">
         <i class="nav-icon fas fa-microchip"></i>
         <p>@lang('trans.training_devices')</p>

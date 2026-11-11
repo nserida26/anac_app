@@ -365,9 +365,9 @@
         </nav>
 
         <div class="anac-topbar__actions">
-            @if ($demandeur && $demandeur->estExaminateurDesigne())
-                <a href="{{ route('demandeur.dashboard') }}" class="anac-topbar__link">
-                    @lang('trans.examinateur_dashboard')
+            @if ($demandeur && $demandeur->estExaminateurAnac())
+                <a href="{{ route('examinateur_anac.index') }}" class="anac-topbar__link">
+                    @lang('trans.espace_examinateur_anac')
                 </a>
             @endif
             {{-- Instructeur agréé : son espace a les fonctionnalités d'un centre de formation --}}

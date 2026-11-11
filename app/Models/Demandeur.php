@@ -111,9 +111,13 @@ class Demandeur extends Model
      */
     public function estExaminateurDesigne($date = null, ?int $typeLicenceId = null): bool
     {
-        return $this->designationsExaminateur()->enVigueur($date)
-            ->when($typeLicenceId, fn ($q) => $q->whereHas('typesLicence', fn ($t) => $t->where('type_licences.id', $typeLicenceId)))
-            ->exists();
+        return $this->designationsExaminateur()->enVigueur($date)->couvrant($typeLicenceId)->exists();
+    }
+
+    /** Examinateur ANAC : le rôle « examinateur_anac » ouvre son espace (lecture seule si l'autorisation a expiré). */
+    public function estExaminateurAnac(): bool
+    {
+        return (bool) optional($this->user)->hasRole('examinateur_anac');
     }
 
     /** Instructeur agréé par l'ANAC : le rôle « instructeur » fait foi (la case is_instructeur n'est plus lue). */

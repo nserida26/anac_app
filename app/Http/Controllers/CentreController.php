@@ -21,20 +21,13 @@ use App\Models\LicenceDemandeur;
 use App\Models\Simulateur;
 class CentreController extends Controller
 {
+    use Concerns\CentreFormationConnecte;
 
-    /** Centre de formation du compte connecté ; refuse l'accès si le compte n'en a pas. */
+
     /** Un instructeur (personne physique) n'a ni instructeurs ni examinateurs rattachés. */
     private function exigerPersonnelRattachable(): void
     {
         abort_if($this->centreConnecte()->estInstructeur(), 404);
-    }
-
-    private function centreConnecte(): CentreFormation
-    {
-        $centre = CentreFormation::where('user_id', Auth::id())->first();
-        abort_unless($centre, 403, __('trans.create_centre_first'));
-
-        return $centre;
     }
 
 public function index(Request $request)

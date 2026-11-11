@@ -586,8 +586,11 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                 Route::post('/demandeurs/update/{demandeur}', [App\Http\Controllers\AdminController::class, 'updateDemandeur'])->name('demandeurs.update');
                 Route::patch('/demandeurs/{demandeur}/toggle-status', [App\Http\Controllers\AdminController::class, 'toggleStatus'])->name('demandeurs.toggle-status');
                 // Désignation d'examinateur par l'ANAC (types de licence + période)
-                Route::post('/demandeurs/{demandeur}/designations', [App\Http\Controllers\AdminController::class, 'designerExaminateur'])->name('demandeurs.designations.store');
-                Route::delete('/designations-examinateur/{designation}', [App\Http\Controllers\AdminController::class, 'retirerDesignation'])->name('demandeurs.designations.retirer');
+                // Examinateurs ANAC : autorisations enregistrées par l'ANAC
+                Route::get('/examinateurs-anac', [App\Http\Controllers\Admin\ExaminateurAnacController::class, 'index'])->name('examinateurs_anac.index');
+                Route::post('/demandeurs/{demandeur}/designations', [App\Http\Controllers\Admin\ExaminateurAnacController::class, 'store'])->name('demandeurs.designations.store');
+                Route::delete('/designations-examinateur/{designation}', [App\Http\Controllers\Admin\ExaminateurAnacController::class, 'retirer'])->name('demandeurs.designations.retirer');
+                Route::get('/designations-examinateur/{designation}/document', [App\Http\Controllers\Admin\ExaminateurAnacController::class, 'document'])->name('demandeurs.designations.document');
 
 
                 Route::get('/demandes', [App\Http\Controllers\AdminController::class, 'index'])->name('demandes');
@@ -725,6 +728,22 @@ Route::middleware(['auth:web', 'verified', 'role:centre|instructeur'])->prefix('
     Route::get('/search/demandeurs', [CentreController::class, 'searchDemandeurs'])->name('search.demandeurs');
     Route::get('/search/by-licence', [CentreController::class, 'searchByLicence'])->name('search.by.licence');
     Route::get('/demandeur/details', [CentreController::class, 'getDemandeurDetails'])->name('demandeur.details');
+    // Sollicitation d'un Examinateur ANAC (demande → acceptation ou refus → rapport)
+    Route::get('/sollicitations', [App\Http\Controllers\SollicitationExaminateurController::class, 'index'])->name('sollicitations.index');
+    Route::get('/sollicitations/create', [App\Http\Controllers\SollicitationExaminateurController::class, 'create'])->name('sollicitations.create');
+    Route::post('/sollicitations', [App\Http\Controllers\SollicitationExaminateurController::class, 'store'])->name('sollicitations.store');
+    Route::patch('/sollicitations/{sollicitation}/annuler', [App\Http\Controllers\SollicitationExaminateurController::class, 'annuler'])->name('sollicitations.annuler');
+});
+
+// Espace de l'Examinateur ANAC (rôle donné par l'autorisation ANAC ; actions selon sa validité)
+Route::middleware(['auth:web', 'verified', 'role:examinateur_anac'])->prefix('examinateur-anac')->name('examinateur_anac.')->group(function () {
+    Route::get('/', [App\Http\Controllers\EspaceExaminateurAnacController::class, 'index'])->name('index');
+    Route::get('/sollicitations', [App\Http\Controllers\EspaceExaminateurAnacController::class, 'sollicitations'])->name('sollicitations');
+    Route::get('/examens', [App\Http\Controllers\EspaceExaminateurAnacController::class, 'examens'])->name('examens');
+    Route::patch('/sollicitations/{sollicitation}/accepter', [App\Http\Controllers\EspaceExaminateurAnacController::class, 'accepter'])->name('sollicitations.accepter');
+    Route::patch('/sollicitations/{sollicitation}/refuser', [App\Http\Controllers\EspaceExaminateurAnacController::class, 'refuser'])->name('sollicitations.refuser');
+    Route::post('/sollicitations/{sollicitation}/rapport', [App\Http\Controllers\EspaceExaminateurAnacController::class, 'rapport'])->name('sollicitations.rapport');
+    Route::get('/autorisations/{designation}/document', [App\Http\Controllers\EspaceExaminateurAnacController::class, 'document'])->name('autorisations.document');
 });
 
 // Routes pour l'ANAC (validation des examinateurs)

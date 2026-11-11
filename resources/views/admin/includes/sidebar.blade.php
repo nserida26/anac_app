@@ -170,6 +170,13 @@
                                             <p>@lang('trans.examinateurs_centres_formation')</p>
                                         </a>
                                     </li>
+
+                                    <li class="nav-item">
+                                        <a href="{{ route('examinateurs_anac.index') }}" class="nav-link ">
+                                            <i class="fas fa-user-tie nav-icon"></i>
+                                            <p>@lang('trans.examinateurs_anac')</p>
+                                        </a>
+                                    </li>
                                 </ul>
                             </li>
 

@@ -60,9 +60,9 @@
             <div class="collapse navbar-collapse order-3" id="navbarCollapse">
                 <!-- Left navbar links -->
                 <ul class="navbar-nav">
-@if(auth()->user()->demandeur && auth()->user()->demandeur->estExaminateurDesigne())
+@if(auth()->user()->demandeur && auth()->user()->demandeur->estExaminateurAnac())
     <li class="nav-item">
-        <a href="{{ route('demandeur.dashboard') }}" class="nav-link">@lang('trans.examinateur_dashboard')</a>
+        <a href="{{ route('examinateur_anac.index') }}" class="nav-link">@lang('trans.espace_examinateur_anac')</a>
     </li>
 
 @endif
