@@ -8,11 +8,13 @@ use Illuminate\Http\Request;
 use App\Models\ExamenMedical;
 use App\Models\MedicalExamination;
 use App\Models\EtatDemande;
+use App\Models\Evaluateur;
 use App\Models\User;
 use App\Services\LicenseApplicationNotificationService;
 use App\Services\RapportMedicalService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class EvaluateurController extends Controller
 {
@@ -48,7 +50,9 @@ class EvaluateurController extends Controller
     /** Avis et observations saisis directement dans le tableau confidentiel. */
     public function enregistrerAvis(Request $request, ExamenMedical $examen)
     {
-        $this->authorize('evaluer', $examen);
+        if ($refus = $this->refusSiNonEvaluable($examen)) {
+            return $refus;
+        }
         $request->validate($this->reglesAvis());
 
         $this->appliquerAvis($examen, [
@@ -73,7 +77,9 @@ class EvaluateurController extends Controller
     // Formulaire d'avis
     public function edit(ExamenMedical $examen)
     {
-        $this->authorize('evaluer', $examen);
+        if ($refus = $this->refusSiNonEvaluable($examen)) {
+            return $refus;
+        }
 
         return view('evaluateur.edit', compact('examen'));
     }
@@ -84,7 +90,9 @@ class EvaluateurController extends Controller
      */
     public function update(Request $request, ExamenMedical $examen, RapportMedicalService $rapports)
     {
-        $this->authorize('evaluer', $examen);
+        if ($refus = $this->refusSiNonEvaluable($examen)) {
+            return $refus;
+        }
 
         $request->validate($this->reglesAvis() + [
             'validite_evaluateur' => 'required|integer|min:1|max:' . (int) $examen->validite,
@@ -116,13 +124,30 @@ class EvaluateurController extends Controller
         ];
     }
 
-    /** Enregistre l'avis au nom de l'évaluateur connecté (qui doit avoir une fiche évaluateur). */
+    /**
+     * Enregistre l'avis au nom de l'évaluateur connecté. Sa fiche évaluateur est créée
+     * au besoin : un compte sans fiche ne pouvait plus valider (page d'erreur 403).
+     */
     private function appliquerAvis(ExamenMedical $examen, array $donnees): void
     {
-        $evaluateur = Auth::user()->evaluateur;
-        abort_unless($evaluateur, 403, __('trans.fiche_evaluateur_absente'));
+        $evaluateur = Evaluateur::pourCompte(Auth::user());
 
         $examen->update($donnees + ['evaluateur_id' => $evaluateur->id]);
+    }
+
+    /**
+     * Null si l'évaluateur peut agir sur ce rapport. Un rapport déjà traité (double clic,
+     * onglet resté ouvert) renvoie un message au lieu d'une page d'erreur ; un rapport
+     * qu'il ne peut pas voir (non transmis) reste refusé.
+     */
+    private function refusSiNonEvaluable(ExamenMedical $examen)
+    {
+        if (Gate::allows('evaluer', $examen)) {
+            return null;
+        }
+        abort_unless(Gate::allows('view', $examen), 403);
+
+        return redirect()->route('evaluateur')->with('error', __('trans.rapport_deja_traite'));
     }
 
 
@@ -145,7 +170,9 @@ class EvaluateurController extends Controller
         // Un rapport médical ne se valide qu'une fois l'avis de l'évaluateur donné.
         if ($table === 'examens_medicaux') {
             $examen = ExamenMedical::findOrFail($id);
-            $this->authorize('evaluer', $examen);
+            if ($refus = $this->refusSiNonEvaluable($examen)) {
+                return $refus;
+            }
             if (!$examen->avis_evaluateur) {
                 return redirect()->back()->with('error', __('trans.avis_evaluateur_requis'));
             }

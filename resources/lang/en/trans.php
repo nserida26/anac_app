@@ -1438,6 +1438,7 @@ return [
     'transmettre_sma' => 'Validate and send to the SMA',
     'confirmer_transmission_sma' => 'Validate this opinion and send the report to the SMA?',
     'fiche_evaluateur_absente' => 'Your account has no evaluator record: contact the administrator.',
+    'rapport_deja_traite' => 'This medical report has already been processed: it can no longer be changed.',
     'relance_envoyee' => 'Reminder sent to :nombre evaluator(s).',
     'relance_aucun_evaluateur_joignable' => 'No evaluator has a WhatsApp number: the reminder could not be sent.',
     // ANAC-designated examiner and practical exams

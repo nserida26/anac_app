@@ -1290,6 +1290,7 @@ return [
     'transmettre_sma' => 'Valider et transmettre à la SMA',
     'confirmer_transmission_sma' => 'Valider cet avis et transmettre le rapport à la SMA ?',
     'fiche_evaluateur_absente' => 'Votre compte n\'a pas de fiche évaluateur : contactez l\'administrateur.',
+    'rapport_deja_traite' => 'Ce rapport médical a déjà été traité : il n\'est plus modifiable.',
     'relance_envoyee' => 'Relance envoyée à :nombre évaluateur(s).',
     'relance_aucun_evaluateur_joignable' => 'Aucun évaluateur n\'a de numéro WhatsApp : la relance n\'a pu être envoyée.',
     // Examinateur désigné par l'ANAC et examens pratiques
