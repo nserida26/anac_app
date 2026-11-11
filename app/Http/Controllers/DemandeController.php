@@ -1290,10 +1290,7 @@ class DemandeController extends Controller
                 ->whereHas('signature', fn($q) => $q->whereNotNull('signature'))
                 ->latest()->first();
 
-            $pel = User::role('admin')
-                ->whereHas('permissions', fn($q) => $q->where('name', 'menage-dsv'))
-                ->whereHas('signature', fn($q) => $q->whereNotNull('signature'))
-                ->latest()->first();
+            $pel = User::pelSignataire();
 
             $daf = User::role('daf')->latest()->first();
             $sma = User::role('sma')->latest()->first();

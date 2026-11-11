@@ -194,10 +194,7 @@ class EvaluateurController extends Controller
                 'evaluateur_valider' => 1
             ]);
             $sma = User::role('sma')->latest()->first();
-            $pel = User::role('admin')
-                ->whereHas('permissions', fn($q) => $q->where('name', 'menage-dsv'))
-                ->whereHas('signature', fn($q) => $q->whereNotNull('signature'))
-                ->latest()->first();
+            $pel = User::pelSignataire();
             $activity = Activity::log('evaluateur_valider',$demande->id);
             if ($sma && !empty($sma->whatsapp)) {
                         $this->notificationService->sendValidationConfirmation(

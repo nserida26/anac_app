@@ -63,6 +63,26 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(Signature::class, 'user_id');
     }
 
+    /** Permission du chef de service PEL (un compte admin). */
+    public const PERMISSION_PEL = 'manage-dsv';
+
+    /** Comptes du chef de service PEL. */
+    public function scopePel($query)
+    {
+        return $query->role('admin')->whereHas('permissions', fn ($q) => $q->where('name', self::PERMISSION_PEL));
+    }
+
+    /** Le PEL signataire (le plus récent ayant une signature) : destinataire des notifications. */
+    public static function pelSignataire(): ?self
+    {
+        return static::pel()->whereHas('signature', fn ($q) => $q->whereNotNull('signature'))->latest()->first();
+    }
+
+    public function estPel(): bool
+    {
+        return $this->hasRole('admin') && $this->permissions->contains('name', self::PERMISSION_PEL);
+    }
+
     public function cachet(): HasOne
     {
         return $this->hasOne(Cachet::class, 'user_id');

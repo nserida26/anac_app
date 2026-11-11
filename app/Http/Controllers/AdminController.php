@@ -92,7 +92,7 @@ class AdminController extends Controller
     public function index()
     {
         //
-        $demandes = Demande::with('demandeur')->where('status', '<>', 'En attente')->get();
+        $demandes = Demande::with(['demandeur', 'etatDemande', 'imputationActive'])->where('status', '<>', 'En attente')->get();
         $typesDemandes = TypeDemande::all();
         $typesLicences = TypeLicence::orderBy('id')->get();
         return view('admin.demandeLicences.index', compact('demandes', 'typesDemandes', 'typesLicences'));
@@ -1061,14 +1061,7 @@ class AdminController extends Controller
             ]
         );
         $activity = Activity::log('pel_dsv_signer', $demande->id);
-        $pel = User::role('admin')
-            ->whereHas('permissions', function ($q) {
-                $q->where('name', 'menage-dsv');
-            })
-            ->whereHas('signature', function ($q) {
-                $q->whereNotNull('signature');
-            })
-            ->latest()->first();
+        $pel = User::pelSignataire();
         if (!empty($pel->whatsapp)) {
             $this->dsvNotificationService->sendApplicationActionRequired(
                 demandeNumber: $demande->code,
@@ -1214,15 +1207,8 @@ class AdminController extends Controller
             })
             ->latest()->first();
 
-        // Get first admin user with 'menage-dsv' permission and non-null signature
-        $pel = User::role('admin')
-            ->whereHas('permissions', function ($q) {
-                $q->where('name', 'menage-dsv');
-            })
-            ->whereHas('signature', function ($q) {
-                $q->whereNotNull('signature');
-            })
-            ->latest()->first();
+        // Chef de service PEL signataire
+        $pel = User::pelSignataire();
         if (in_array($demande->typeDemande->id, array(1, 3, 10))) {
             // Règle d'unicité : un demandeur ne peut détenir qu'une seule licence
             // par type. Le garde-fou ne s'applique qu'à la délivrance initiale (1) :

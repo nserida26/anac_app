@@ -325,7 +325,8 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                 Route::get('/sma', [App\Http\Controllers\SmaSlaController::class, 'index'])->name('sma');
                 Route::get('/sma/show/{id}', [App\Http\Controllers\SmaSlaController::class, 'show'])->name('sma.show');
                 Route::patch('/sma/valider/{id}', [App\Http\Controllers\SmaSlaController::class, 'validerSma'])->name('sma.valider');
-                Route::patch('/sma/annoter', [App\Http\Controllers\SmaSlaController::class, 'annoter'])->name('sma.annoter');
+                // Imputation d'une demande (SMA → évaluateur ; PEL → évaluateur, SMA ou lui-même pour une visite médicale)
+                Route::post('/demandes/{demande}/imputer', [App\Http\Controllers\ImputationDemandeController::class, 'store'])->name('demandes.imputer');
                 Route::patch('/sma/relaunch/{examen}', [App\Http\Controllers\SmaSlaController::class, 'relaunch'])->name('sma.relaunch');
                 Route::get('/sma/examens/{examen}', [App\Http\Controllers\SmaSlaController::class, 'showExamen'])->name('sma.examen.show');
 

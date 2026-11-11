@@ -44,8 +44,8 @@ class SmaSlaController extends Controller
     public function index()
     {
         //
-        $evaluateurs = Evaluateur::all();
-        $demandes = Demande::with('demandeur')->where('status', '<>', 'En attente')->get();
+        $evaluateurs = app(\App\Services\ImputationDemandeService::class)->evaluateurs();
+        $demandes = Demande::with(['demandeur', 'etatDemande', 'imputationActive'])->where('status', '<>', 'En attente')->get();
         // Les rapports médicaux ne sont visibles que de la SMA (pas de la SLA ni de l'admin).
         $examens = Auth::user()->hasRole('sma')
             ? ExamenMedical::transmis()->with(['demandeur', 'examinateur', 'evaluateur', 'centreMedical'])->latest()->get()
@@ -200,34 +200,6 @@ class SmaSlaController extends Controller
         }
 
         return back()->with('success', __('trans.relance_envoyee', ['nombre' => $destinataires->count()]));
-    }
-
-    function annoter(Request $request)
-    {
-
-        $id = $request->input('demande_id');
-        $demande = Demande::find($id);
-        $d = $demande->update([
-            'evaluateur_id' => $request->evaluateur_id
-        ]);
-        $etat_demande = $demande->etatDemande->update(
-            [
-
-                'evaluateur_annoter' => true,
-            ]
-        );
-        $activity = Activity::log('evaluateur_annoter',$demande->id);
-        if (!empty($demande->evaluateur->user->whatsapp)) {
-            $this->notificationService->sendApplicationActionRequired(
-                demandeNumber: $demande->code,
-                demandeType: $demande->typeDemande->nom_en . ' ' . $demande->typeDemande->nom_fr,
-                recipientRole: 'ÉVALUATEUR',
-                recipientPhone: $demande->evaluateur->user->whatsapp,
-                actionType: 'annotation',
-                applicantName: $demande->demandeur->np,
-            );
-        }
-        return back()->with('success', 'Demande annotée avec succès.');
     }
 
     /**

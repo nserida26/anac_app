@@ -104,7 +104,7 @@
                                                         <a href="{{ route('sma.show', $demande->id) }}"
                                                             class="btn btn-info btn-sm">@lang('trans.view')</a>
                                                     @endif
-                                                    @if ($isSMA && optional($demande->etatDemande)->pel_annoter && !optional($demande->etatDemande)->sm_valider)
+                                                    @if ($isSMA && optional($demande->etatDemande)->pel_annoter && !optional($demande->etatDemande)->sm_valider && $demande->valideurMedical() === 'sma')
                                                         <form action="{{ route('update-state-licence', $demande->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <input type="hidden" name="action" value="sm_valider">
@@ -115,16 +115,8 @@
                                                             </button>
                                                         </form>
                                                     @endif
-                                                    @if (
-                                                        $isSMA &&
-                                                            optional($demande->etatDemande)->pel_annoter &&
-                                                            !optional($demande->etatDemande)->sm_valider &&
-                                                            !optional($demande->etatDemande)->evaluateur_annoter &&
-                                                            $demande->demandeur->examens->isEmpty())
-                                                        <button type="button" class="btn btn-warning btn-sm"
-                                                            onclick="openModal('{{ $demande->id }}')">
-                                                            @lang('trans.annotate')
-                                                        </button>
+                                                    @if ($isSMA)
+                                                        @include('imputations.bouton', ['demande' => $demande])
                                                     @endif
                                                 @endif
                                             </td>
@@ -253,39 +245,7 @@
             </div>
         @endif
     </div>
-    <div class="modal fade" id="annotationModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <form action="{{ route('sma.annoter') }}" method="POST">
-                    @csrf
-                    @method('PATCH')
-
-                    <div class="modal-header">
-                        <h5 class="modal-title">@lang('trans.annotate_to_evaluator')</h5>
-                        <button type="button" class="btn-close" data-dismiss="modal" aria-label="Close"></button>
-                    </div>
-
-                    <div class="modal-body">
-                        <input type="hidden" name="demande_id" id="demande_id">
-                        <div class="form-group mb-3">
-                            <label for="evaluateur_id" class="form-label">@lang('trans.select_evaluator')</label>
-                            <select class="form-control" id="evaluateur_id" name="evaluateur_id" required>
-                                <option value="">@lang('trans.choose')</option>
-                                @foreach ($evaluateurs as $evaluateur)
-                                    <option value="{{ $evaluateur->user_id }}">{{ $evaluateur->np }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">@lang('trans.cancel')</button>
-                        <button type="submit" class="btn btn-primary">@lang('trans.annotate')</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+    @include('imputations.modal')
 @endsection
 @push('script')
     <script src="{{ asset('assets/admin/plugins/datatables/jquery.dataTables.min.js') }}"></script>
@@ -295,10 +255,6 @@
 @endpush
 @push('custom')
     <script>
-        function openModal(demande_id) {
-            document.getElementById('demande_id').value = demande_id;
-            new bootstrap.Modal(document.getElementById('annotationModal')).show();
-        }
         $(function() {
 
             $('#exams').DataTable({

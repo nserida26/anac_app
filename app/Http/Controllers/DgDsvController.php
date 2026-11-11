@@ -1215,14 +1215,7 @@ class DgDsvController extends Controller
             ]
         );
         $activity = Activity::log('dsv_annoter',$demande->id);
-        $pel = User::role('admin')
-            ->whereHas('permissions', function ($q) {
-                $q->where('name', 'menage-dsv');
-            })
-            ->whereHas('signature', function ($q) {
-                $q->whereNotNull('signature');
-            })
-            ->latest()->first();
+        $pel = User::pelSignataire();
         if (!empty($pel->whatsapp)) {
 
             $this->dsvNotificationService->sendApplicationActionRequired(
@@ -1659,14 +1652,7 @@ class DgDsvController extends Controller
             ]
         );
         $activity = Activity::log('dsv_signer',$demande->id);
-        $pel = User::role('admin')
-            ->whereHas('permissions', function ($q) {
-                $q->where('name', 'menage-dsv');
-            })
-            ->whereHas('signature', function ($q) {
-                $q->whereNotNull('signature');
-            })
-            ->latest()->first();
+        $pel = User::pelSignataire();
         if (!empty($pel->whatsapp)) {
             $this->dsvNotificationService->sendApplicationActionRequired(
                 demandeNumber: $demande->code,

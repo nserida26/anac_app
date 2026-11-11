@@ -35,9 +35,44 @@ class Demande extends Model
         return $this->belongsTo(Demandeur::class, 'demandeur_id');
     }
 
+    /** Type « renouvellement ou prorogation d'une visite médicale ». */
+    public const TYPE_VISITE_MEDICALE = 5;
+
+    /** Fiche de l'évaluateur courant : evaluateur_id contient l'id de son COMPTE utilisateur. */
     public function evaluateur()
     {
-        return $this->belongsTo(Evaluateur::class, 'evaluateur_id');
+        return $this->belongsTo(Evaluateur::class, 'evaluateur_id', 'user_id');
+    }
+
+    /** Compte de l'évaluateur courant. */
+    public function evaluateurCompte()
+    {
+        return $this->belongsTo(User::class, 'evaluateur_id');
+    }
+
+    /** Historique des imputations (la plus récente d'abord). */
+    public function imputations()
+    {
+        return $this->hasMany(ImputationDemande::class)->latest('id');
+    }
+
+    public function imputationActive()
+    {
+        return $this->hasOne(ImputationDemande::class)->where('active', true)->latestOfMany();
+    }
+
+    public function estVisiteMedicale(): bool
+    {
+        return (int) $this->type_demande_id === self::TYPE_VISITE_MEDICALE;
+    }
+
+    /**
+     * Qui valide l'étape médicale : « sma » par défaut (circuit historique),
+     * « pel » si le PEL a gardé la demande ou l'a lui-même imputée à un évaluateur.
+     */
+    public function valideurMedical(): string
+    {
+        return optional($this->imputationActive)->valideur() ?? ImputationDemande::ROLE_SMA;
     }
 
     public function etatDemande()

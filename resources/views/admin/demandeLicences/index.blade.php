@@ -222,7 +222,10 @@
                                                     !optional($demande->etatDemande)->pel_annoter;
                                             @endphp
 
-                                            @if (($isSMA && $canAnnotate) || ($isSLA && $canAnnotate))
+                                            @if ($demande->estVisiteMedicale())
+                                                {{-- Visite médicale : le PEL impute (évaluateur, SMA) ou la traite lui-même ; réimputation possible --}}
+                                                @include('imputations.bouton', ['demande' => $demande])
+                                            @elseif (($isSMA && $canAnnotate) || ($isSLA && $canAnnotate))
                                                 {{-- PEL Annote --}}
                                                 <form action="{{ route('update-state-licence', $demande->id) }}" method="POST" class="d-inline">
                                                     @csrf
@@ -462,6 +465,7 @@
         </div>
     </div>
 
+    @include('imputations.modal')
 @endsection
 
 @push('script')

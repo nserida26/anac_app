@@ -35,6 +35,8 @@
 @section('content')
 
     <div class="container-fluid">
+        {{-- Lot 3 : historique des imputations (qui, quoi, à qui, quand) --}}
+        @include('imputations.historique', ['demande' => $demande])
         <h1></h1>
         <div class="row">
             <!-- left column -->
