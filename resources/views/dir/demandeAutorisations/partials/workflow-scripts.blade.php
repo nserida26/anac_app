@@ -19,9 +19,14 @@
             const demandeCode = button.data('demande-code');
             const $form = $('#annotationForm');
 
-            $form.find('input.transfer-mode, input.transfer-direction').prop('checked', false);
+            $form.find('input.transfer-mode').prop('checked', false);
             $form.find('input[name="action"]').val(isDgTransfer ? 'dg_annoter' : 'dta_annoter');
-            $form.find('.anac-choice, .anac-check-chip').removeClass('is-selected is-checked');
+            $form.find('.anac-choice').removeClass('is-selected');
+            resetTransferDirections($form);
+            // Les directions déjà destinataires restent visibles, cochées et figées.
+            lockTransferredDirections($form, button.data('directions') || []);
+            // SRTA déjà annotée : destination figée, seules les directions restent disponibles.
+            lockAlreadyAnnotatedSrta($form, Number(button.data('srta-annotated')) === 1);
             $('#transferDirectionsPanel').prop('hidden', true);
             $('#transferError').prop('hidden', true).text('');
 
@@ -65,10 +70,55 @@
                 }
             });
 
-            $(this).find('input.transfer-mode, input.transfer-direction, input[name="destination_mode"]')
+            $(this).find('input.transfer-mode, input[name="destination_mode"]')
                 .prop('checked', false);
-            $(this).find('.anac-choice, .anac-check-chip').removeClass('is-selected is-checked');
+            $(this).find('.anac-choice').removeClass('is-selected');
+            lockAlreadyAnnotatedSrta($(this), false);
+            resetTransferDirections($(this));
             $(this).find('#transferDirectionsPanel').prop('hidden', true);
+        });
+    }
+
+    /**
+     * Remet les pastilles de directions dans leur état sélectionnable.
+     *
+     * @param {jQuery} $form Formulaire de transfert.
+     */
+    function resetTransferDirections($form) {
+        $form.find('input.transfer-direction').prop({ checked: false, disabled: false });
+        $form.find('.anac-check-chip').removeClass('is-checked is-locked');
+        $form.find('.anac-check-chip__badge').prop('hidden', true);
+    }
+
+    /**
+     * Fige le choix SRTA lorsque la DTA a déjà annoté le dossier à la SRTA.
+     *
+     * @param {jQuery} $scope      Modale ou formulaire de transfert.
+     * @param {boolean} isAnnotated Vrai si la SRTA est déjà destinataire.
+     */
+    function lockAlreadyAnnotatedSrta($scope, isAnnotated) {
+        const $input = $scope.find('input.transfer-mode[value="srta"]');
+        const $choice = $input.closest('.anac-choice');
+
+        $input.prop('disabled', isAnnotated);
+        $choice.toggleClass('is-locked', isAnnotated)
+            .find('.anac-choice__badge').prop('hidden', !isAnnotated);
+    }
+
+    /**
+     * Affiche les directions déjà destinataires : cochées, désactivées et badgées.
+     *
+     * @param {jQuery} $form      Formulaire de transfert.
+     * @param {string[]} directions Directions déjà annotées sur la demande.
+     */
+    function lockTransferredDirections($form, directions) {
+        directions.forEach(function(direction) {
+            const $chip = $form.find('input.transfer-direction[value="' + direction + '"]')
+                .prop({ checked: true, disabled: true })
+                .closest('.anac-check-chip');
+
+            $chip.addClass('is-checked is-locked')
+                .find('.anac-check-chip__badge').prop('hidden', false);
         });
     }
 
@@ -97,7 +147,9 @@
 
             const form = this;
             const mode = form.querySelector('input.transfer-mode:checked');
-            const directions = Array.from(form.querySelectorAll('input.transfer-direction:checked'))
+            // Seules les nouvelles directions sont transmises : celles déjà
+            // destinataires sont cochées mais désactivées, donc non soumises.
+            const directions = Array.from(form.querySelectorAll('input.transfer-direction:checked:not(:disabled)'))
                 .map(input => input.value);
             const $error = $('#transferError');
 
@@ -118,8 +170,12 @@
             }
 
             if (mode.value === 'directions' && directions.length === 0) {
-                $error.text('@lang("trans.transfer_error_direction")').prop('hidden', false);
-                form.querySelector('input.transfer-direction').focus();
+                // Toutes les pastilles disponibles sont déjà destinataires.
+                $error.text('@lang("trans.transfer_error_no_new_direction")').prop('hidden', false);
+                const available = form.querySelector('input.transfer-direction:not(:disabled)');
+                if (available) {
+                    available.focus();
+                }
                 return false;
             }
 
@@ -248,48 +304,70 @@
         $('#rejectionModal').modal('show');
     };
 
-    window.openRetraitModalWithData = function(demandeId, code, directions) {
-        $('#retraitDemandeId').val(demandeId);
-        $('#retraitDemandeCode').text(code);
+    /**
+     * Construit une pastille de retrait (même rendu que les chips de transfert).
+     *
+     * @param {string} value Code du destinataire ('srta', 'dsv', ...).
+     * @param {string} label Libellé affiché.
+     * @returns {string} Markup de la pastille.
+     */
+    function retraitChip(value, label) {
+        return `
+            <label class="anac-check-chip">
+                <input type="checkbox" class="retrait-target" name="directions_to_remove[]" value="${value}">
+                <span>${label}</span>
+            </label>
+        `;
+    }
 
-        let directionsHtml = '';
-        directions.forEach(function(direction) {
-            directionsHtml += `
-                <div class="form-check mb-2">
-                    <input class="form-check-input"
-                           type="checkbox"
-                           name="directions_to_remove[]"
-                           value="${direction}"
-                           id="dir-${direction}">
-                    <label class="form-check-label" for="dir-${direction}">
-                        <span class="badge badge--info p-2">
-                            ${direction.toUpperCase()}
-                        </span>
-                    </label>
-                </div>
-            `;
+    window.openRetraitModalWithData = function(demandeId, code, directions, srtaAnnotated) {
+        $('#retraitDemandeId').val(demandeId);
+        $('#retraitDemandeCode').text(code ? ' - ' + code : '');
+        $('#retraitError').prop('hidden', true).text('');
+
+        // Seuls les destinataires actuels du dossier sont proposés au retrait :
+        // la SRTA si elle est annotée, puis les directions réellement annotées.
+        const knownDirections = ['dsv', 'dsna', 'dsad', 'dsf'];
+        const holders = srtaAnnotated ? ['srta'] : [];
+        (directions || []).forEach(function(direction) {
+            if (knownDirections.indexOf(direction) !== -1 && holders.indexOf(direction) === -1) {
+                holders.push(direction);
+            }
         });
 
-        $('#retraitDirectionsList').html(directionsHtml);
+        let chipsHtml = '';
+        holders.forEach(function(holder) {
+            chipsHtml += retraitChip(holder, holder.toUpperCase());
+        });
+
+        $('#retraitDirectionsList').html(chipsHtml);
         $('#retraitDirectionsModal').modal('show');
     };
+
+    // Retour visuel des pastilles de retrait.
+    $(document).on('change', '#retraitDirectionsForm .retrait-target', function() {
+        $(this).closest('.anac-check-chip').toggleClass('is-checked', this.checked);
+    });
 
     // Gestion de la soumission du formulaire de retrait
     $('#retraitDirectionsForm').submit(function(e) {
         e.preventDefault();
 
-        const checkedBoxes = $(this).find('input[name="directions_to_remove[]"]:checked');
+        const $form = $(this);
+        const $error = $('#retraitError');
+        const checkedBoxes = $form.find('.retrait-target:checked');
 
         if (checkedBoxes.length === 0) {
-            toastr.error('@lang("trans.select_at_least_one_direction")');
+            $error.text('@lang("trans.retrait_error_no_selection")').prop('hidden', false);
             return false;
         }
 
-        if (!confirm('@lang("trans.confirm_directions_removal")')) {
+        if (!confirm('@lang("trans.retrait_confirm")')) {
             return false;
         }
 
-        const $form = $(this);
+        $error.prop('hidden', true).text('');
+
         const $submitBtn = $('#submitRetraitBtn');
         const demandeId = $('#retraitDemandeId').val();
         const url = "{{ route('update-state', ':id') }}".replace(':id', demandeId);
@@ -301,7 +379,7 @@
             type: 'POST',
             data: $form.serialize(),
             success: function(response) {
-                toastr.success('@lang("trans.directions_removed_success")');
+                toastr.success('@lang("trans.retrait_success")');
                 $('#retraitDirectionsModal').modal('hide');
                 setTimeout(() => window.location.reload(), 1000);
             },
@@ -314,8 +392,10 @@
 
     // Nettoyer le modal à la fermeture
     $('#retraitDirectionsModal').on('hidden.bs.modal', function() {
-        $(this).find('input[name="directions_to_remove[]"]').prop('checked', false);
+        $(this).find('.retrait-target').prop('checked', false);
+        $(this).find('.anac-check-chip').removeClass('is-checked');
         $(this).find('#motif_retrait').val('');
+        $(this).find('#retraitError').prop('hidden', true).text('');
     });
 
     window.submitAchievementForm = function() {

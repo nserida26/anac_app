@@ -389,55 +389,6 @@
         word-break: break-word;
     }
 
-    .anac-transferred {
-        display: flex;
-        gap: 0.75rem;
-        align-items: flex-start;
-        margin-bottom: 1rem;
-        padding: 0.75rem 1rem;
-        border: 1px solid #d7e5f5;
-        border-left: 3px solid var(--anac-primary);
-        border-radius: var(--anac-radius-sm);
-        background: #f4f8fd;
-    }
-
-    .anac-transferred__icon {
-        color: var(--anac-primary);
-        opacity: 0.7;
-    }
-
-    .anac-transferred__body {
-        min-width: 0;
-    }
-
-    .anac-transferred__title {
-        margin: 0 0 0.25rem;
-        color: var(--anac-primary);
-        font-size: 0.78rem;
-        font-weight: 700;
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
-    }
-
-    .anac-transferred__list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.35rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .anac-transferred__recipient {
-        padding: 1px 8px;
-        border: 1px solid #cddef0;
-        border-radius: 10px;
-        background: #ffffff;
-        color: var(--anac-primary);
-        font-size: 0.78rem;
-        font-weight: 600;
-    }
-
     @keyframes pulse {
         0% {
             transform: scale(1);
@@ -456,6 +407,12 @@
 
 @section('content')
 <div class="container-fluid anac-show">
+
+    @php
+        // SRTA (vérification technique) puis directions annotées : le calcul est
+        // centralisé dans le modèle pour rester identique à la modale de détail.
+        $destinataires = $demandeAutorisation->recipients();
+    @endphp
 
     {{-- Bandeau de synthèse : mêmes codes visuels que la liste et les modales ANAC. --}}
     <div class="card anac-hero">
@@ -517,44 +474,17 @@
                     <span class="anac-hero__label">@lang('trans.status')</span>
                     {{ __('trans.workflow_status_' . ($demandeAutorisation->autorisationDelivree ? 'issued' : $demandeAutorisation->etat_workflow)) }}
                 </span>
+                @if (!empty($destinataires))
+                    {{-- Traçabilité du transfert : même pastille que les autres informations. --}}
+                    <span class="anac-hero__chip">
+                        <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                        <span class="anac-hero__label">@lang('trans.transferred_to')</span>
+                        {{ implode(' · ', array_map('strtoupper', $destinataires)) }}
+                    </span>
+                @endif
             </div>
         </div>
     </div>
-
-    @php
-        // Destinataires du dossier : directions annotées par la DTA, sinon la SRTA
-        // (transmission pour vérification). La liste suit les ratures éventuelles.
-        // directions_annotees est stocké en JSON, mais on tolère aussi un tableau
-        // déjà casté et les valeurs vides.
-        $directionsAnnotees = $demandeAutorisation->directions_annotees;
-        $destinataires = is_array($directionsAnnotees)
-            ? $directionsAnnotees
-            : (json_decode((string) $directionsAnnotees, true) ?? []);
-        $destinataires = array_values(array_filter($destinataires, function ($direction) {
-            return is_string($direction) && $direction !== '';
-        }));
-
-        if (empty($destinataires) && !empty(optional($demandeAutorisation->etatDemande)->dta_annoter)) {
-            $destinataires = ['srta'];
-        }
-    @endphp
-
-    @if (!empty($destinataires))
-        {{-- Traçabilité du transfert : qui a reçu la demande. --}}
-        <div class="anac-transferred">
-            <span class="anac-transferred__icon">
-                <i class="fas fa-paper-plane" aria-hidden="true"></i>
-            </span>
-            <div class="anac-transferred__body">
-                <p class="anac-transferred__title" id="transferredToTitle">@lang('trans.transferred_to')</p>
-                <ul class="anac-transferred__list" aria-labelledby="transferredToTitle">
-                    @foreach ($destinataires as $destinataire)
-                        <li class="anac-transferred__recipient">{{ strtoupper($destinataire) }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        </div>
-    @endif
 
     <div class="row">
         <div class="col-md-12">

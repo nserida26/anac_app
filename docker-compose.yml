@@ -1,16 +1,17 @@
-version: '3.8'
-
+# Composition Docker de développement.
+# À lancer depuis la racine du projet : docker compose up -d
+# Les fichiers de build et de configuration restent dans ./docker/.
 services:
   # --- Application Laravel (Apache) ---
   app:
     build:
-      context: ./php
+      context: ./docker/php
       dockerfile: Dockerfile
-    container_name: anac-application
+    container_name: anac_application
     restart: unless-stopped
     working_dir: /var/www/html
     volumes:
-      - ../:/var/www/html
+      - ./:/var/www/html
     ports:
       - "8000:80"
     environment:
@@ -29,21 +30,21 @@ services:
     networks:
       - anac-network
 
-  # --- MySQL ---
+  # --- MariaDB (même version que la production : MariaDB 10.11) ---
   db:
-    image: mysql:8.0
-    container_name: anac-database
+    image: mariadb:10.11
+    container_name: anac_database
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-secret}
-      MYSQL_DATABASE: ${DB_DATABASE:-laravel}
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD:-secret}
+      MARIADB_DATABASE: ${DB_DATABASE:-laravel}
     ports:
       - "3306:3306"
     volumes:
-      - mysql-data:/var/lib/mysql
-      - ./mysql/my.cnf:/etc/mysql/conf.d/custom.cnf
+      - mariadb-data:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/custom.cnf:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -53,7 +54,7 @@ services:
   # --- phpMyAdmin ---
   phpmyadmin:
     image: phpmyadmin:latest
-    container_name: anac-phpmyadmin
+    container_name: anac_phpmyadmin
     restart: unless-stopped
     environment:
       PMA_HOST: db
@@ -62,7 +63,7 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./phpmyadmin/config.user.inc.php:/etc/phpmyadmin/config.user.inc.php
+      - ./docker/phpmyadmin/config.user.inc.php:/etc/phpmyadmin/config.user.inc.php
     depends_on:
       db:
         condition: service_healthy
@@ -72,7 +73,7 @@ services:
   # --- Mailpit ---
   mailpit:
     image: axllent/mailpit:latest
-    container_name: anac-mail-server
+    container_name: anac_mailpit
     restart: unless-stopped
     ports:
       - "8025:8025"
@@ -80,7 +81,7 @@ services:
       - anac-network
 
 volumes:
-  mysql-data:
+  mariadb-data:
 
 networks:
   anac-network:

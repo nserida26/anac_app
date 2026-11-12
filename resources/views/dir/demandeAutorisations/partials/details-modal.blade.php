@@ -92,19 +92,9 @@
                     </div>
 
                     @php
-                        // Destinataires du dossier : directions annotées par la DTA, sinon la
-                        // SRTA (transmission pour vérification).
-                        $directionsAnnotees = $demande->directions_annotees;
-                        $destinataires = is_array($directionsAnnotees)
-                            ? $directionsAnnotees
-                            : (json_decode((string) $directionsAnnotees, true) ?? []);
-                        $destinataires = array_values(array_filter($destinataires, function ($direction) {
-                            return is_string($direction) && $direction !== '';
-                        }));
-
-                        if (empty($destinataires) && !empty(optional($demande->etatDemande)->dta_annoter)) {
-                            $destinataires = ['srta'];
-                        }
+                        // SRTA (vérification technique) puis directions annotées : même
+                        // calcul que la carte d'en-tête de la page de détail.
+                        $destinataires = $demande->recipients();
                     @endphp
 
                     @if (!empty($destinataires))

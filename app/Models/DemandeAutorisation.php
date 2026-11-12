@@ -97,6 +97,36 @@ class DemandeAutorisation extends Model
     {
         return !empty($this->directions_annotees);
     }
+
+    /**
+     * Destinataires actuels du dossier, dans l'ordre d'affichage.
+     *
+     * La SRTA (vérification technique) précède les directions annotées par la
+     * DTA : son drapeau `dta_annoter` n'étant réinitialisé qu'en cas de rejet,
+     * de redépôt ou de reset de stade, la mention persiste après sa validation.
+     * `directions_annotees` est stocké en JSON, mais un tableau déjà casté et
+     * les entrées vides sont tolérés.
+     *
+     * @return string[] Codes en minuscules : 'srta', 'dsv', 'dsad', 'dsna', 'dsf'.
+     */
+    public function recipients(): array
+    {
+        $directions = $this->directions_annotees;
+        $directions = is_array($directions)
+            ? $directions
+            : (json_decode((string) $directions, true) ?? []);
+
+        $directions = array_values(array_filter($directions, function ($direction) {
+            return is_string($direction) && $direction !== '';
+        }));
+
+        if (!empty(optional($this->etatDemande)->dta_annoter)) {
+            array_unshift($directions, 'srta');
+        }
+
+        return array_values(array_unique($directions));
+    }
+
     public function hasDocuments()
     {
         return $this->documents()->exists();

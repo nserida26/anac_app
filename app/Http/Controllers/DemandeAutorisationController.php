@@ -1068,16 +1068,28 @@ class DemandeAutorisationController extends Controller
                         'points' => 'nullable|string',
                     ]);
 
-                    $demande->directions_annotees = json_encode($request->directions);
+                    // Les directions déjà destinataires sont conservées : un transfert
+                    // ultérieur ajoute les nouvelles directions sans retirer les
+                    // précédentes (le retrait reste réservé à `service_raturer`).
+                    $existingDirections = json_decode((string) $demande->directions_annotees, true) ?: [];
+                    $newDirections = array_values(array_diff(
+                        array_unique((array) $request->directions),
+                        $existingDirections
+                    ));
+
+                    $demande->directions_annotees = json_encode(
+                        array_values(array_unique(array_merge($existingDirections, $newDirections)))
+                    );
                     $demande->points = $request->points;
                     $demande->save();
 
-                    // Notification aux directions concernées
+                    // Notification aux seules nouvelles directions : les autres
+                    // instruisent déjà le dossier depuis le transfert précédent.
                     $directionsUsers = [];
-                    if (in_array('dsv', $request->directions) && $dsv) $directionsUsers['dsv'] = $dsv;
-                    if (in_array('dsna', $request->directions) && $dsna) $directionsUsers['dsna'] = $dsna;
-                    if (in_array('dsad', $request->directions) && $dsad) $directionsUsers['dsad'] = $dsad;
-                    if (in_array('dsf', $request->directions) && $dsf) $directionsUsers['dsf'] = $dsf;
+                    if (in_array('dsv', $newDirections) && $dsv) $directionsUsers['dsv'] = $dsv;
+                    if (in_array('dsna', $newDirections) && $dsna) $directionsUsers['dsna'] = $dsna;
+                    if (in_array('dsad', $newDirections) && $dsad) $directionsUsers['dsad'] = $dsad;
+                    if (in_array('dsf', $newDirections) && $dsf) $directionsUsers['dsf'] = $dsf;
 
                     if (!empty($directionsUsers)) {
                         $notificationService->sendDTATransmitToDirectionsNotification($demande, $directionsUsers);
@@ -1086,23 +1098,40 @@ class DemandeAutorisationController extends Controller
 
                 case 'service_raturer':
                     $request->validate([
-                        'directions_to_remove' => 'required|array',
-                        'directions_to_remove.*' => 'in:dsv,dsna,dsad,dsf',
+                        'directions_to_remove' => 'nullable|array',
+                        'directions_to_remove.*' => 'in:srta,dsv,dsna,dsad,dsf',
                         'motif_retrait' => 'nullable|string'
                     ]);
 
-                    $annotatedDirections = json_decode($demande->directions_annotees) ?? [];
-                    $directionsToRemove = $request->directions_to_remove;
+                    $annotatedDirections = json_decode((string) $demande->directions_annotees, true) ?: [];
+                    $targets = (array) $request->directions_to_remove;
+                    $removeSrta = in_array('srta', $targets, true);
+                    // Seules les directions réellement destinataires peuvent être retirées.
+                    $directionsToRemove = array_values(array_intersect($annotatedDirections, $targets));
                     $motifRetrait = $request->motif_retrait;
 
+                    if (empty($directionsToRemove) && !$removeSrta) {
+                        throw new \Exception(__('trans.retrait_error_no_selection'));
+                    }
+
+                    // Retrait de l'annotation SRTA : le dossier cesse de lui être transmis.
+                    if ($removeSrta && $demande->etatDemande) {
+                        $demande->etatDemande->dta_annoter = false;
+                        $demande->etatDemande->save();
+                    }
+
                     // Filtrer pour ne garder que les directions qui ne sont pas retirées
-                    $remainingDirections = array_diff($annotatedDirections, $directionsToRemove);
+                    $remainingDirections = array_values(array_diff($annotatedDirections, $directionsToRemove));
 
                     // Mettre à jour les directions annotées
                     if (empty($remainingDirections)) {
                         // Plus aucune direction annotée
                         $demande->directions_annotees = null;
-                        $demande->points = null;
+                        // Les instructions du transfert ne sont effacées que si plus
+                        // aucun destinataire ne reste (la SRTA peut encore instruire).
+                        if ($removeSrta) {
+                            $demande->points = null;
+                        }
 
                         // Réinitialiser l'état service_annoter
                         if ($demande->etatDemande) {
@@ -1131,6 +1160,11 @@ class DemandeAutorisationController extends Controller
 
                     $demande->save();
 
+                    // Le retrait de la SRTA peut faire changer le statut global du dossier.
+                    if ($removeSrta) {
+                        EtatDemandeAutorisation::updateGlobalStatus($demande->id);
+                    }
+
                     // Notifications aux directions retirées
                     $directionsUsers = [];
                     $users = [
@@ -1152,7 +1186,8 @@ class DemandeAutorisationController extends Controller
 
                     // Notification à la DTA que certaines directions ont été retirées
                     if ($dta && !empty($dta->whatsapp)) {
-                        $removedDirectionsList = implode(', ', array_map('strtoupper', $directionsToRemove));
+                        $removedLabels = $removeSrta ? array_merge(['srta'], $directionsToRemove) : $directionsToRemove;
+                        $removedDirectionsList = implode(', ', array_map('strtoupper', $removedLabels));
                         $message = "Les directions suivantes ont été retirées de la demande {$demande->code} : {$removedDirectionsList}";
                         if ($motifRetrait) {
                             $message .= "\nMotif : {$motifRetrait}";
@@ -1533,6 +1568,9 @@ class DemandeAutorisationController extends Controller
 
                     $demande->update([
                         'statut' => 'in_progress',
+                        // Remise au stade DTA : plus aucun destinataire (SRTA, directions).
+                        'directions_annotees' => null,
+                        'points' => null,
                         'dsv_motif' => null,
                         'dsna_motif' => null,
                         'dsad_motif' => null,
@@ -1584,6 +1622,9 @@ class DemandeAutorisationController extends Controller
                     ]);
 
                     $demande->update([
+                        // Remise au stade Admin : plus aucun destinataire (SRTA, directions).
+                        'directions_annotees' => null,
+                        'points' => null,
                         'dsv_motif' => null,
                         'dsna_motif' => null,
                         'dsad_motif' => null,

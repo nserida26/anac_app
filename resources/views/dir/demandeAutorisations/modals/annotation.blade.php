@@ -45,10 +45,15 @@
                                     <span class="anac-choice__text">@lang('trans.transfer_to_srta_text')</span>
                                 </label>
                             @else
+                                {{-- Si la SRTA a déjà été annotée, le script désactive ce choix
+                                     et affiche le badge « déjà annotée ». --}}
                                 <label class="anac-choice">
                                     <input type="radio" name="destination_mode" value="srta" class="transfer-mode">
                                     <span class="anac-choice__icon"><i class="fas fa-user-tie" aria-hidden="true"></i></span>
-                                    <span class="anac-choice__title">SRTA</span>
+                                    <span class="anac-choice__title">
+                                        SRTA
+                                        <span class="anac-choice__badge" hidden>@lang('trans.transfer_srta_already')</span>
+                                    </span>
                                     <span class="anac-choice__text">@lang('trans.transfer_to_srta_text')</span>
                                 </label>
 
@@ -64,22 +69,30 @@
                         @unless($isDgTransfer)
                             <div class="anac-transfer-directions mt-3" id="transferDirectionsPanel" hidden>
                                 <p class="anac-field-hint">@lang('trans.transfer_directions_hint')</p>
+                                {{-- Les directions déjà destinataires sont cochées et
+                                     désactivées par le script : elles restent visibles
+                                     mais ne peuvent plus être retirées ici (le retrait
+                                     passe par l'action dédiée). --}}
                                 <div class="anac-check-chips">
                                     <label class="anac-check-chip">
                                         <input type="checkbox" class="transfer-direction" value="dsv">
                                         <span>DSV</span>
+                                        <span class="anac-check-chip__badge" hidden>@lang('trans.transfer_direction_already')</span>
                                     </label>
                                     <label class="anac-check-chip">
                                         <input type="checkbox" class="transfer-direction" value="dsad">
                                         <span>DSAD</span>
+                                        <span class="anac-check-chip__badge" hidden>@lang('trans.transfer_direction_already')</span>
                                     </label>
                                     <label class="anac-check-chip">
                                         <input type="checkbox" class="transfer-direction" value="dsna">
                                         <span>DSNA</span>
+                                        <span class="anac-check-chip__badge" hidden>@lang('trans.transfer_direction_already')</span>
                                     </label>
                                     <label class="anac-check-chip">
                                         <input type="checkbox" class="transfer-direction" value="dsf">
                                         <span>DSF</span>
+                                        <span class="anac-check-chip__badge" hidden>@lang('trans.transfer_direction_already')</span>
                                     </label>
                                 </div>
                             </div>

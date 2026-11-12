@@ -21,6 +21,26 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Démarrage Docker (développement)
+
+Le fichier `docker-compose.yml` est à la **racine** du projet : toutes les commandes se lancent depuis la racine (et non plus depuis `docker/`).
+
+```bash
+docker compose up -d          # démarre app, db, phpMyAdmin et Mailpit
+docker compose ps             # état des services
+docker compose logs -f app    # journaux de l'application
+docker compose down           # arrêt (les données restent dans le volume)
+```
+
+| Service | Accès |
+|---|---|
+| Application | http://localhost:8000 |
+| phpMyAdmin | http://localhost:8080 |
+| Mailpit | http://localhost:8025 |
+
+Les identifiants de la base sont lus dans le `.env` racine (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`), avec repli `laravel` / `root` / `secret`.
+Les commandes Artisan s'exécutent dans le conteneur : `docker compose exec app php artisan migrate`.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.

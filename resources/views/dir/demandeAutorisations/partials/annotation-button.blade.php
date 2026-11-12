@@ -7,8 +7,9 @@
                           !$etat->service_tout_valider &&
                           !$etat->dg_rejeter;
     
-    // R�cup�rer les directions actuellement annot�es
-    $annotatedDirections = json_decode($demande->directions_annotees) ?? [];
+    // Directions déjà destinataires : transmises à la modale pour y apparaître
+    // cochées et non modifiables lors d'un transfert ultérieur.
+    $annotatedDirections = json_decode($demande->directions_annotees ?? '[]') ?? [];
 @endphp
 
 @if($showAnnotationButton)
@@ -18,17 +19,20 @@
             data-target="#annotationModal"
             data-demande-id="{{ $demande->id }}"
             data-demande-code="{{ $demande->code }}"
+            data-directions="{{ json_encode($annotatedDirections) }}"
+            data-srta-annotated="{{ $etat->dta_annoter ? '1' : '0' }}"
             title="@lang('trans.dir_transfer_hint')"
             aria-label="@lang('trans.dir_transfer_hint')">
         <i class="fas fa-paper-plane" aria-hidden="true"></i>
     </button>
 @endif
 
-@if(!$demande->isValidatedByAll() && $etat->service_annoter && !empty($annotatedDirections))
+{{-- Retrait possible dès qu'un destinataire existe : la SRTA et/ou des directions. --}}
+@if(!$demande->isValidatedByAll() && (($etat->service_annoter && !empty($annotatedDirections)) || $etat->dta_annoter))
     <button type="button"
             class="btn anac-action anac-action--grey mb-1 btn-retrait"
             title="@lang('trans.dir_retrieve_hint')" aria-label="@lang('trans.dir_retrieve_hint')"
-            onclick="openRetraitModalWithData({{ $demande->id }}, '{{ $demande->code }}', {{ json_encode($annotatedDirections) }})">
+            onclick="openRetraitModalWithData({{ $demande->id }}, '{{ $demande->code }}', {{ json_encode($annotatedDirections) }}, {{ $etat->dta_annoter ? 'true' : 'false' }})">
         <i class="fas fa-file-import" aria-hidden="true"></i>
     </button>
 @endif
