@@ -291,10 +291,9 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
             ->group(function () {
 
                 Route::get('/', [App\Http\Controllers\ExaminateurController::class, 'index'])->name('examinateur');
-                Route::get('/search-licence', [App\Http\Controllers\ExaminateurController::class, 'searchLicenceForm'])->name('examinateur.search-licence');
-                 Route::post('/search-by-licence', [App\Http\Controllers\ExaminateurController::class, 'searchByLicence'])->name('examinateur.search-by-licence');
                      Route::get('/search', [App\Http\Controllers\ExaminateurController::class, 'searchForm'])->name('examinateur.search');
-    Route::get('/search-autocomplete', [App\Http\Controllers\ExaminateurController::class, 'searchAutocomplete'])->name('examinateur.search-autocomplete');
+                // Recherche rapide commune (nom ou n° de licence, 2 caractères)
+                Route::get('/search-autocomplete', App\Http\Controllers\RechercheTitulaireController::class)->name('examinateur.search-autocomplete');
     Route::get('/advanced-search', [App\Http\Controllers\ExaminateurController::class, 'advancedSearch'])->name('examinateur.advanced-search');
                 Route::get('/create/{demandeur}', [App\Http\Controllers\ExaminateurController::class, 'create'])->name('examinateur.create');
                 
@@ -600,6 +599,11 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                 Route::post('/demandeurs/{demandeur}/designations', [App\Http\Controllers\Admin\ExaminateurAnacController::class, 'store'])->name('demandeurs.designations.store');
                 Route::delete('/designations-examinateur/{designation}', [App\Http\Controllers\Admin\ExaminateurAnacController::class, 'retirer'])->name('demandeurs.designations.retirer');
                 Route::get('/designations-examinateur/{designation}/document', [App\Http\Controllers\Admin\ExaminateurAnacController::class, 'document'])->name('demandeurs.designations.document');
+                // Déclarations de formation des centres : décision du PEL par participant
+                Route::get('/declarations-formation', [App\Http\Controllers\Admin\DeclarationFormationController::class, 'index'])->name('declarations_formation.index');
+                Route::get('/declarations-formation/{declaration}', [App\Http\Controllers\Admin\DeclarationFormationController::class, 'show'])->name('declarations_formation.show');
+                Route::patch('/declarations-formation/{declaration}/tout-valider', [App\Http\Controllers\Admin\DeclarationFormationController::class, 'toutValider'])->name('declarations_formation.tout_valider');
+                Route::patch('/participants-declaration/{participant}/decision', [App\Http\Controllers\Admin\DeclarationFormationController::class, 'decider'])->name('declarations_formation.decider');
 
 
                 Route::get('/demandes', [App\Http\Controllers\AdminController::class, 'index'])->name('demandes');
@@ -714,8 +718,13 @@ Route::get('aeroports/export', [AeroportController::class, 'export'])->name('aer
 // Espace centre de formation, partagé avec les instructeurs agréés (personnes physiques)
 Route::middleware(['auth:web', 'verified', 'role:centre|instructeur'])->prefix('centre')->name('centre.')->group(function () {
     Route::get('/', [CentreController::class, 'index'])->name('index');
-    Route::get('/create', [CentreController::class, 'create'])->name('create');
-    Route::post('/store', [CentreController::class, 'store'])->name('store');
+    // Déclaration de formation (un ou plusieurs participants), transmise au PEL ; remplace l'ajout direct.
+    Route::get('/create', [App\Http\Controllers\DeclarationFormationController::class, 'create'])->name('create');
+    Route::post('/store', [App\Http\Controllers\DeclarationFormationController::class, 'store'])->name('store');
+    Route::get('/declarations', [App\Http\Controllers\DeclarationFormationController::class, 'index'])->name('declarations.index');
+    Route::get('/declarations/{declaration}', [App\Http\Controllers\DeclarationFormationController::class, 'show'])->name('declarations.show');
+    // Recherche rapide d'un titulaire (nom ou n° de licence, 2 caractères)
+    Route::get('/recherche-titulaires', App\Http\Controllers\RechercheTitulaireController::class)->name('recherche.titulaires');
     Route::get('/formation/{id}', [CentreController::class, 'show'])->name('show');
     // Gestion des instructeurs
     Route::get('/instructeurs', [CentreController::class, 'instructeurs'])->name('instructeurs');
@@ -794,6 +803,11 @@ Route::middleware(['auth:web', 'verified'])
     ->get('/examens-medicaux/{examen}/documents/{document}', App\Http\Controllers\DocumentExamenMedicalController::class)
     ->where('document', 'rapport|attestation|rapport_evaluateur')
     ->name('examens-medicaux.document');
+
+// Rapport d'examen d'une déclaration de formation (disque privé) : droits vérifiés par DeclarationFormationPolicy
+Route::middleware(['auth:web', 'verified'])
+    ->get('/declarations-formation/{declaration}/rapport', [App\Http\Controllers\Admin\DeclarationFormationController::class, 'rapport'])
+    ->name('declarations_formation.rapport');
 
 // Rapport d'examen d'une formation (disque privé) : droits vérifiés par FormationPolicy
 Route::middleware(['auth:web', 'verified'])

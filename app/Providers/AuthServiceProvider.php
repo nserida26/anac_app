@@ -18,6 +18,7 @@ class AuthServiceProvider extends ServiceProvider
         \App\Models\ExamenMedical::class => \App\Policies\ExamenMedicalPolicy::class,
         \App\Models\Formation::class => \App\Policies\FormationPolicy::class,
         \App\Models\SollicitationExaminateur::class => \App\Policies\SollicitationExaminateurPolicy::class,
+        \App\Models\DeclarationFormation::class => \App\Policies\DeclarationFormationPolicy::class,
     ];
 
     /**

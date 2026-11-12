@@ -9,7 +9,14 @@
 <li class="nav-item">
     <a href="{{ route('centre.create') }}" class="nav-link {{ request()->routeIs('centre.create') ? 'active' : '' }}">
         <i class="nav-icon fas fa-plus-circle"></i>
-        <p>@lang('trans.add_training')</p>
+        <p>@lang('trans.declarer_formation')</p>
+    </a>
+</li>
+
+<li class="nav-item">
+    <a href="{{ route('centre.declarations.index') }}" class="nav-link {{ request()->routeIs('centre.declarations.*') ? 'active' : '' }}">
+        <i class="nav-icon fas fa-paper-plane"></i>
+        <p>@lang('trans.mes_declarations')</p>
     </a>
 </li>
 

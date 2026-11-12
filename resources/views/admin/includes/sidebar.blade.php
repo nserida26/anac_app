@@ -150,6 +150,13 @@
                             </li>
 
                             <li class="nav-item">
+                                <a href="{{ route('declarations_formation.index') }}" class="nav-link ">
+                                    <i class="fas fa-paper-plane nav-icon"></i>
+                                    <p>@lang('trans.declarations_formation')</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
                                 <a href="#" class="nav-link ">
                                     <i class="fas fa-user-md nav-icon"></i>
                                     <p>@lang('trans.examiners_management') <i class="fas fa-angle-left right"></i></p>

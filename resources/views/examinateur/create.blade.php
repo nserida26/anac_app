@@ -35,7 +35,7 @@
                         @include('examens_medicaux.partials.formulaire', [
                             'action' => route('examinateur.store'),
                             'demandeur' => $demandeur,
-                            'annulation' => route('examinateur.search-licence'),
+                            'annulation' => route('examinateur.search'),
                         ])
                     </div>
                 </div>

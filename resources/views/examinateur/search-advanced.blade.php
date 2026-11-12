@@ -22,38 +22,9 @@
                 </div>
                 <div class="card-body">
                     
-                    <!-- Barre de recherche principale avec autocomplete -->
-                    <div class="form-group mb-4">
-                        <label class="font-weight-bold">Recherche rapide</label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text">
-                                    <i class="fa fa-search"></i>
-                                </span>
-                            </div>
-                            <input type="text" 
-                                   id="quick_search" 
-                                   class="form-control form-control-lg" 
-                                   placeholder="Rechercher par numéro de licence (ex: ATC-2024) ou par nom/prénom..."
-                                   autocomplete="off">
-                            <div class="input-group-append">
-                                <select id="search_type" class="form-control" style="width: auto;">
-                                    <option value="all">Tous</option>
-                                    <option value="licence">Licence uniquement</option>
-                                    <option value="name">Nom uniquement</option>
-                                </select>
-                            </div>
-                        </div>
-                        <small class="form-text text-muted">
-                            Tapez au moins 2 caractères - Suggestions en temps réel
-                        </small>
-                    </div>
-                    
-                    <!-- Résultats de recherche rapide -->
-                    <div id="quick_results" style="display: none;">
-                        <div id="quick_results_list" class="row"></div>
-                    </div>
-                    
+                    {{-- Recherche rapide commune : nom ou n° de licence, 2 caractères --}}
+                    <x-recherche-titulaire :url="route('examinateur.search-autocomplete')" id="rechercheExamen" label="Recherche rapide" />
+
                     <hr class="my-4">
                     
                     <!-- Filtres avancés -->
@@ -115,114 +86,22 @@
 @push('custom')
 <script>
 $(document).ready(function() {
-    let searchTimeout;
-    
-    // Recherche avec autocomplete
-    $('#quick_search').on('input', function() {
-        clearTimeout(searchTimeout);
-        const query = $(this).val().trim();
-        const searchType = $('#search_type').val();
-        
-        if (query.length < 2) {
-            $('#quick_results').hide();
-            $('#quick_results_list').empty();
-            return;
-        }
-        
-        searchTimeout = setTimeout(function() {
-            performQuickSearch(query, searchType);
-        }, 300);
-    });
-    
-    $('#search_type').on('change', function() {
-        const query = $('#quick_search').val().trim();
-        if (query.length >= 2) {
-            performQuickSearch(query, $(this).val());
-        }
-    });
-    
-    function performQuickSearch(query, type) {
-        $('#quick_results').show();
-        $('#quick_results_list').html('<div class="col-12 text-center"><div class="spinner-border text-primary"></div></div>');
-        
-        $.ajax({
-            url: '{{ route("examinateur.search-autocomplete") }}',
-            method: 'GET',
-            data: {
-                q: query,
-                type: type
-            },
-            success: function(results) {
-                if (results.length === 0) {
-                    $('#quick_results_list').html(`
-                        <div class="col-12">
-                            <div class="alert alert-info">
-                                <i class="fa fa-info-circle"></i> Aucun résultat trouvé pour "${query}"
-                            </div>
-                        </div>
-                    `);
-                    return;
-                }
-                
-                let html = '';
-                results.forEach(function(result) {
-                    const photoUrl = result.photo ? '/uploads/' + result.photo : '/images/default-avatar.png';
-                    const badgeClass = result.type === 'licence' ? 'badge-info' : 'badge-success';
-                    const icon = result.type === 'licence' ? '🔑' : '👤';
-                    
-                    html += `
-                        <div class="col-md-6 mb-3">
-                            <div class="card result-card hover-shadow">
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col-md-3 text-center">
-                                            <img src="${photoUrl}" class="rounded-circle" width="70" height="70" style="object-fit: cover;">
-                                        </div>
-                                        <div class="col-md-9">
-                                            <h6 class="mb-1">
-                                                ${icon} ${result.np}
-                                                <span class="badge ${badgeClass} ml-2">${result.type === 'licence' ? 'Licence' : 'Demandeur'}</span>
-                                            </h6>
-                                            <p class="mb-1 small">
-                                                <strong>🔑 Licence:</strong> ${result.licence_number}<br>
-                                                <strong>📋 Type:</strong> ${result.licence_type || 'N/A'}<br>
-                                                <strong>📅 Naissance:</strong> ${result.date_naissance || 'N/A'}
-                                            </p>
-                                            <button class="btn btn-sm btn-success select-demandeur" 
-                                                    data-id="${result.id}" 
-                                                    data-licence="${result.licence_number}"
-                                                    data-name="${result.np}">
-                                                <i class="fa fa-stethoscope"></i> Attribuer examen
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-                
-                $('#quick_results_list').html(html);
-                
-                // Attacher les événements aux boutons
-                $('.select-demandeur').on('click', function() {
-                    const demandeurId = $(this).data('id');
-                    const licenceNumber = $(this).data('licence');
-                    window.location.href = '{{ url("examinateur/create") }}/' + demandeurId + '?licence=' + encodeURIComponent(licenceNumber);
-                });
-            },
-            error: function() {
-                $('#quick_results_list').html(`
-                    <div class="col-12">
-                        <div class="alert alert-danger">
-                            <i class="fa fa-exclamation-triangle"></i> Une erreur est survenue lors de la recherche
-                        </div>
-                    </div>
-                `);
-            }
-        });
+    // Lien « attribuer un examen » d'un titulaire (n° de licence en paramètre)
+    var urlCreation = @json(url('examinateur/create'));
+    function lienExamen(id, licence) {
+        return urlCreation + '/' + encodeURIComponent(id) + '?licence=' + encodeURIComponent(licence || '');
     }
-    
+    // Échappement HTML des données affichées
+    function esc(texte) {
+        return $('<div>').text(texte == null ? '' : texte).html();
+    }
+
+    $(document).on('titulaire:choisi', function (e, titulaire, composant) {
+        if (composant === 'rechercheExamen') {
+            window.location.href = lienExamen(titulaire.id, titulaire.licence_number);
+        }
+    });
+
     // Recherche avancée
     $('#advanced_search_form').on('submit', function(e) {
         e.preventDefault();
@@ -257,12 +136,12 @@ $(document).ready(function() {
                     
                     html += `<tr>
                         <td class="text-center"><img src="${photoUrl}" width="50" height="50" class="rounded-circle" style="object-fit: cover;"></td>
-                        <td><strong>${demandeur.np}</strong></td>
-                        <td>${demandeur.date_naissance || 'N/A'}</td>
-                        <td><code>${licenceNumber}</code></td>
-                        <td><span class="badge badge-info">${licenceType}</span></td>
+                        <td><strong>${esc(demandeur.np)}</strong></td>
+                        <td>${esc(demandeur.date_naissance || 'N/A')}</td>
+                        <td><code>${esc(licenceNumber)}</code></td>
+                        <td><span class="badge badge-info">${esc(licenceType)}</span></td>
                         <td>
-                            <a href="/examinateur/create/${demandeur.id}?licence=${encodeURIComponent(licenceNumber)}" 
+                            <a href="${lienExamen(demandeur.id, licenceNumber)}" 
                                class="btn btn-sm btn-success">
                                 <i class="fa fa-stethoscope"></i> Attribuer examen
                             </a>
@@ -306,9 +185,6 @@ $(document).ready(function() {
 }
 .result-card:hover {
     background-color: #f8f9fa;
-}
-#quick_search {
-    border-radius: 8px 0 0 8px;
 }
 </style>
 @endpush

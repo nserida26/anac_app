@@ -53,10 +53,11 @@
                 </div>
             </div>
 
-            <div class="form-group">
-                <label for="demandeur_id">@lang('trans.stagiaire') <span class="text-danger">*</span></label>
-                <select name="demandeur_id" id="demandeur_id" class="form-control" required style="width: 100%"></select>
-                <small class="form-text text-muted">@lang('trans.recherche_stagiaire_aide')</small>
+            {{-- Stagiaire : recherche rapide commune (nom ou n° de licence, 2 caractères) --}}
+            <x-recherche-titulaire :url="route('centre.recherche.titulaires')" id="rechercheStagiaire" :label="__('trans.stagiaire') . ' *'" />
+            <input type="hidden" name="demandeur_id" id="demandeur_id" value="{{ old('demandeur_id') }}">
+            <div class="alert alert-light border py-2" id="stagiaireChoisi" style="display: none;">
+                <i class="fas fa-user-check text-success"></i> <span></span>
             </div>
 
             <div class="row">
@@ -109,22 +110,20 @@
         $('#type_licence_id').on('change', filtrerExaminateurs);
         filtrerExaminateurs();
 
-        // Recherche du stagiaire par nom ou numéro de licence
-        $('#demandeur_id').select2({
-            placeholder: @json(__('trans.recherche_stagiaire_aide')),
-            minimumInputLength: 3,
-            ajax: {
-                url: @json(route('centre.search.by.licence')),
-                dataType: 'json',
-                delay: 300,
-                data: function (params) { return { licence_number: params.term }; },
-                processResults: function (reponse) {
-                    return {
-                        results: (reponse.demandeurs || []).map(function (d) {
-                            return { id: d.id, text: d.np + (d.licence_number ? ' – ' + d.licence_number : '') };
-                        })
-                    };
-                }
+        // Stagiaire choisi dans la recherche rapide
+        $(document).on('titulaire:choisi', function (e, titulaire, composant) {
+            if (composant !== 'rechercheStagiaire') {
+                return;
+            }
+            $('#demandeur_id').val(titulaire.id);
+            $('#stagiaireChoisi').show().find('span').text(titulaire.np + (titulaire.licence_number ? ' – ' + titulaire.licence_number : ''));
+        });
+
+        // Le stagiaire est obligatoire
+        $('form').on('submit', function (e) {
+            if (!$('#demandeur_id').val()) {
+                e.preventDefault();
+                toastr.error(@json(__('trans.stagiaire_requis')));
             }
         });
     });

@@ -3,14 +3,11 @@
 namespace App\Services;
 
 use App\Models\CentreFormation;
-use App\Models\Demandeur;
 use App\Models\DesignationExaminateur;
-use App\Models\Formation;
 use App\Models\SollicitationExaminateur;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Cycle d'une sollicitation d'Examinateur ANAC par un centre de formation :
@@ -21,8 +18,10 @@ use Illuminate\Support\Facades\Storage;
  */
 class SollicitationExaminateurService
 {
-    public function __construct(private DesignationExaminateurService $autorisations)
-    {
+    public function __construct(
+        private DesignationExaminateurService $autorisations,
+        private FormationService $formations,
+    ) {
     }
 
     /**
@@ -97,32 +96,21 @@ class SollicitationExaminateurService
             return $refus;
         }
 
-        $cheminRapport = $rapport->store('formations/rapports', Formation::DISQUE_RAPPORT);
-        $cheminAttestation = $attestation->store('formations/attestations', 'public');
+        DB::transaction(function () use ($sollicitation, $examinateur, $rapport, $attestation) {
+            $formation = $this->formations->enregistrer([
+                'demandeur_id' => $sollicitation->demandeur_id,
+                'centre_formation_id' => $sollicitation->centre_formation_id,
+                'type_formation_id' => $sollicitation->type_formation_id,
+                'type_licence_id' => $sollicitation->type_licence_id,
+                'date_formation' => $sollicitation->date_examen,
+                'lieu' => $sollicitation->lieu,
+                'formateur_demandeur_id' => $examinateur->id,
+                'qualite_formateur' => 'examinateur',
+                'status' => 'terminee',
+            ], $attestation, $rapport);
 
-        try {
-            DB::transaction(function () use ($sollicitation, $examinateur, $cheminRapport, $cheminAttestation) {
-                $formation = Formation::create([
-                    'demandeur_id' => $sollicitation->demandeur_id,
-                    'centre_formation_id' => $sollicitation->centre_formation_id,
-                    'type_formation_id' => $sollicitation->type_formation_id,
-                    'type_licence_id' => $sollicitation->type_licence_id,
-                    'date_formation' => $sollicitation->date_examen,
-                    'lieu' => $sollicitation->lieu,
-                    'rapport' => $cheminRapport,
-                    'attestation' => $cheminAttestation,
-                    'formateur_demandeur_id' => $examinateur->id,
-                    'qualite_formateur' => 'examinateur',
-                    'status' => 'terminee',
-                ]);
-
-                $sollicitation->update(['statut' => SollicitationExaminateur::REALISEE, 'formation_id' => $formation->id]);
-            });
-        } catch (\Throwable $e) {
-            Storage::disk(Formation::DISQUE_RAPPORT)->delete($cheminRapport);
-            Storage::disk('public')->delete($cheminAttestation);
-            throw $e;
-        }
+            $sollicitation->update(['statut' => SollicitationExaminateur::REALISEE, 'formation_id' => $formation->id]);
+        });
 
         return null;
     }

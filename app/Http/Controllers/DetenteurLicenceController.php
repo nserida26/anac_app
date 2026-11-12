@@ -10,9 +10,9 @@ use App\Models\TypeLicence;
 use App\Models\DispositifFormation;
 use App\Models\CentreFormation;
 use App\Services\DesignationExaminateurService;
+use App\Services\FormationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class DetenteurLicenceController extends Controller
@@ -214,7 +214,7 @@ class DetenteurLicenceController extends Controller
     /**
      * Enregistrer la formation attribuée
      */
-    public function storeFormation(Request $request, DesignationExaminateurService $designations)
+    public function storeFormation(Request $request, DesignationExaminateurService $designations, FormationService $formations)
     {
         $request->validate([
             'demandeur_id' => 'required|exists:demandeurs,id',
@@ -244,15 +244,9 @@ class DetenteurLicenceController extends Controller
             return redirect()->back()->withInput()->with('error', $refus);
         }
 
-        DB::beginTransaction();
-
         try {
-            // Upload de l'attestation (et du rapport d'examen)
-            $attestationPath = $request->file('attestation')->store('attestations_formation', 'public');
-            $rapportPath = $request->hasFile('rapport') ? $request->file('rapport')->store('formations/rapports', Formation::DISQUE_RAPPORT) : null;
-
-            // Créer la formation
-            $formation = Formation::create([
+            // Attestation (et rapport d'examen) stockés par le service commun
+            $formation = $formations->enregistrer([
                 'demandeur_id' => $request->demandeur_id, // Le stagiaire
                 'type_formation_id' => $request->type_formation_id,
                 'type_licence_id' => $request->type_licence_id,
@@ -260,24 +254,19 @@ class DetenteurLicenceController extends Controller
                 'date_formation' => $request->date_formation,
                 'lieu' => $request->lieu,
                 'dispositif_formation_id' => $request->dispositif_formation_id,
-                'attestation' => $attestationPath,
-                'rapport' => $rapportPath,
                 'formateur_demandeur_id' => $formateurDemandeur->id,
                 'qualite_formateur' => $request->qualite_formateur,
                 'centre_formation_id' => $request->centre_formation_id,
                 'status' => 'planifiee',
-            ]);
-            
-            DB::commit();
-            
+            ], $request->file('attestation'), $request->file('rapport'));
+
             // Optionnel: Envoyer une notification WhatsApp
             $this->sendTrainingNotification($formation);
-            
+
             return redirect()->route('demandeur.formations.list')
                 ->with('success', trans('trans.training_assigned_successfully') . ' #' . $formation->id);
-                
+
         } catch (\Exception $e) {
-            DB::rollBack();
             Log::error('Erreur lors de la création de la formation: ' . $e->getMessage());
             
             return redirect()->back()
