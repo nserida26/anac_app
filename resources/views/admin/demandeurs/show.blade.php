@@ -93,10 +93,10 @@
                                                    type="checkbox" 
                                                    id="is_instructeur"
                                                    data-demandeur-id="{{ $demandeur->id }}"
-                                                   {{ $demandeur->is_instructeur ? 'checked' : '' }}>
+                                                   {{ $demandeur->estInstructeur() ? 'checked' : '' }}>
                                         </div>
-                                        <span class="badge bg-{{ $demandeur->is_instructeur ? 'success' : 'secondary' }}">
-                                            {{ $demandeur->is_instructeur ? 'Instructeur' : 'Non Instructeur' }}
+                                        <span class="badge bg-{{ $demandeur->estInstructeur() ? 'success' : 'secondary' }}">
+                                            {{ $demandeur->estInstructeur() ? 'Instructeur' : 'Non Instructeur' }}
                                         </span>
                                     </div>
                                 </div>
@@ -160,7 +160,7 @@ $(document).ready(function() {
                 toggleElement.prop('checked', !isActive);
                 
                 // Show error message
-                showAlert('Erreur lors de la mise � jour du statut', 'error');
+                showAlert((xhr.responseJSON && xhr.responseJSON.message) || 'Erreur lors de la mise � jour du statut', 'error');
                 
                 console.error('Error:', xhr.responseText);
             },

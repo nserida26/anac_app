@@ -369,9 +369,11 @@
                 <a href="{{ route('demandeur.dashboard') }}" class="anac-topbar__link">
                     @lang('trans.examinateur_dashboard')
                 </a>
-            @elseif ($demandeur && $demandeur->is_instructeur)
-                <a href="{{ route('demandeur.dashboard') }}" class="anac-topbar__link">
-                    @lang('trans.instructor_dashboard')
+            @endif
+            {{-- Instructeur agréé : son espace a les fonctionnalités d'un centre de formation --}}
+            @if ($demandeur && $demandeur->estInstructeur())
+                <a href="{{ route('centre.index') }}" class="anac-topbar__link">
+                    @lang('trans.espace_instructeur')
                 </a>
             @endif
 

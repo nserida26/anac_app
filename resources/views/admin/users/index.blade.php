@@ -133,6 +133,7 @@
                     </div>
                 </div>
 
+<<<<<<< HEAD
                 @if ($users->hasPages())
                     <div class="card-footer anac-pagination-bar">
                         {{ $users->links() }}
@@ -141,6 +142,23 @@
             </div>
         </div>
     </div>
+=======
+                                            <td>{{ $user->email }}</td>
+                                            <td>{{ \App\Support\Roles::libelles($user->roles->pluck('name')) }}</td>
+                                            <td>
+                                                <a href="{{ route('users.edit', $user) }}" class="btn btn-warning">Edit</a>
+                                                <form action="{{ route('users.destroy', $user) }}" method="POST"
+                                                    style="display:inline;">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+>>>>>>> 76af81b (✨ feat(roles): rôle instructeur, libellés métier des rôles et catégories d'examinateurs)
 
     {{-- Modale des filtres : sélection des rôles. --}}
     <div class="modal fade" id="userFiltersModal" tabindex="-1" role="dialog"

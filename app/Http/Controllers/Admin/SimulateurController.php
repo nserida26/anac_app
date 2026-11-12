@@ -19,7 +19,7 @@ class SimulateurController extends Controller
     public function create()
     {
         $simulateur = new Simulateur();
-        $centres = CentreFormation::pluck('libelle', 'id');
+        $centres = CentreFormation::centres()->pluck('libelle', 'id');
         $typeAvions = TypeAvion::orderBy('code')->get();
         $compagnies = ['Global', 'MAI', 'CLASS AVIATION'];
         return view('admin.simulateurs.create', compact('simulateur', 'centres', 'typeAvions', 'compagnies'));
@@ -51,7 +51,7 @@ class SimulateurController extends Controller
     {
         $typeAvions = TypeAvion::orderBy('code')->get();
         $compagnies = ['Global', 'MAI', 'CLASS AVIATION'];
-        $centres = CentreFormation::pluck('libelle', 'id');
+        $centres = CentreFormation::centres()->pluck('libelle', 'id');
         return view('admin.simulateurs.edit', compact('centres', 'simulateur', 'typeAvions', 'compagnies'));
     }
 

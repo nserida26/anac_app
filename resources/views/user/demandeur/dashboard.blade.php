@@ -10,7 +10,7 @@
 <div class="container-fluid">
     <div class="row">
         <div class="col-md-12">
-            @if($demandeur->is_instructeur)
+            @if($demandeur->estInstructeur())
                 <div class="alert alert-info">
                     <i class="fas fa-chalkboard-teacher"></i>
                     @lang('trans.you_are_instructor')

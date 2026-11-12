@@ -1440,6 +1440,7 @@ return [
     'transmettre_sma' => 'Validate and send to the SMA',
     'confirmer_transmission_sma' => 'Validate this opinion and send the report to the SMA?',
     'fiche_evaluateur_absente' => 'Your account has no evaluator record: contact the administrator.',
+    'rapport_deja_traite' => 'This medical report has already been processed: it can no longer be changed.',
     'relance_envoyee' => 'Reminder sent to :nombre evaluator(s).',
     'relance_aucun_evaluateur_joignable' => 'No evaluator has a WhatsApp number: the reminder could not be sent.',
     // ANAC-designated examiner and practical exams
@@ -1710,6 +1711,7 @@ return [
     'registration_placeholder' => 'Type a registration and press Enter',
     'seats' => 'seats',
     'unit_kg' => 'kg',
+<<<<<<< HEAD
     'sc_subtitle' => "These items are automatically applied to the authorisations and documents you approve.",
     'sc_registered' => "Uploaded",
     'sc_missing' => "Missing",
@@ -1797,4 +1799,11 @@ return [
     'admin_dash_pending' => 'Applications awaiting processing',
     'admin_dash_view' => 'View',
     'delete_user_confirmation' => 'This will permanently delete this account and its accesses. Do you confirm the deletion?',
+=======
+    // Lot 1 : rôles instructeur / examinateurs
+    'examinateurs_centres_formation' => 'Training centre examiners',
+    'espace_instructeur' => 'Instructor area',
+    'instructeur_sans_compte' => 'This holder has no user account: they cannot be approved as an instructor.',
+    'instructeur_compte_centre' => 'This account already manages a training centre: it cannot be approved as an instructor.',
+>>>>>>> 76af81b (✨ feat(roles): rôle instructeur, libellés métier des rôles et catégories d'examinateurs)
 ];

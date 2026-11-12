@@ -3,7 +3,9 @@
 @php
     $espace = $espace ?? 'formation';
     $accueilEspace = $espace === 'medical' ? route('centre_medical.index') : route('centre.index');
-    $titreEspace = __($espace === 'medical' ? 'trans.medical_expertise_centre' : 'trans.training_center');
+    $titreEspace = __($espace === 'medical'
+        ? 'trans.medical_expertise_centre'
+        : (optional(auth()->user()->centreFormation)->estInstructeur() ? 'trans.espace_instructeur' : 'trans.training_center'));
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">

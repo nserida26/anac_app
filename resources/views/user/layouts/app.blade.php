@@ -65,9 +65,11 @@
         <a href="{{ route('demandeur.dashboard') }}" class="nav-link">@lang('trans.examinateur_dashboard')</a>
     </li>
 
-@elseif(auth()->user()->demandeur && auth()->user()->demandeur->is_instructeur)
+@endif
+{{-- Instructeur agréé : son espace a les fonctionnalités d'un centre de formation --}}
+@if(auth()->user()->demandeur && auth()->user()->demandeur->estInstructeur())
     <li class="nav-item">
-        <a href="{{ route('demandeur.dashboard') }}" class="nav-link">@lang('trans.instructor_dashboard')</a>
+        <a href="{{ route('centre.index') }}" class="nav-link">@lang('trans.espace_instructeur')</a>
     </li>
 @endif
 

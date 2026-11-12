@@ -13,6 +13,8 @@
     </a>
 </li>
 
+{{-- Un instructeur (personne physique) n'a ni instructeurs ni examinateurs rattachés --}}
+@unless (optional(auth()->user()->centreFormation)->estInstructeur())
 <li class="nav-item">
     <a href="{{ route('centre.instructeurs') }}" class="nav-link {{ request()->routeIs('centre.instructeurs*') ? 'active' : '' }}">
         <i class="nav-icon fas fa-chalkboard-teacher"></i>
@@ -26,6 +28,7 @@
         <p>@lang('trans.examiners')</p>
     </a>
 </li>
+@endunless
 
 <li class="nav-item">
     <a href="{{ route('centre.dispositifs') }}" class="nav-link {{ request()->routeIs('centre.dispositifs*') ? 'active' : '' }}">

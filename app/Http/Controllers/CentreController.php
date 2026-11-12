@@ -23,6 +23,12 @@ class CentreController extends Controller
 {
 
     /** Centre de formation du compte connecté ; refuse l'accès si le compte n'en a pas. */
+    /** Un instructeur (personne physique) n'a ni instructeurs ni examinateurs rattachés. */
+    private function exigerPersonnelRattachable(): void
+    {
+        abort_if($this->centreConnecte()->estInstructeur(), 404);
+    }
+
     private function centreConnecte(): CentreFormation
     {
         $centre = CentreFormation::where('user_id', Auth::id())->first();
@@ -176,6 +182,7 @@ public function store(Request $request)
     // Gestion des instructeurs
     public function instructeurs()
     {
+        $this->exigerPersonnelRattachable();
         $user = Auth::user();
         $centre = $this->centreConnecte();
         
@@ -188,6 +195,7 @@ public function store(Request $request)
     
     public function storeInstructeur(Request $request)
     {
+        $this->exigerPersonnelRattachable();
         $request->validate([
             'nom' => 'required|string|max:255',
             'prenom' => 'required|string|max:255',
@@ -236,6 +244,7 @@ public function store(Request $request)
     // Gestion des examinateurs
     public function examinateurs()
     {
+        $this->exigerPersonnelRattachable();
         $user = Auth::user();
         $centre = $this->centreConnecte();
         
@@ -248,6 +257,7 @@ public function store(Request $request)
     
     public function storeExaminateur(Request $request)
     {
+        $this->exigerPersonnelRattachable();
         $request->validate(ExaminateurCentre::reglesDeclaration());
 
         try {

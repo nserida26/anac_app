@@ -33,9 +33,17 @@
                                 class="form-control form-control-sm mr-2 mb-2" placeholder="@lang('trans.search')"
                                 aria-label="@lang('trans.search')">
 
+<<<<<<< HEAD
                             <button type="submit" class="btn btn-sm btn-primary mr-2 mb-2">
                                 <i class="fas fa-search" aria-hidden="true"></i> @lang('trans.search')
                             </button>
+=======
+                    <ul>
+                        @foreach ($roles as $role)
+                            <li>
+                                {{ \App\Support\Roles::libelle($role->name) }}
+                                <small class="text-muted">({{ $role->name }})</small>
+>>>>>>> 76af81b (✨ feat(roles): rôle instructeur, libellés métier des rôles et catégories d'examinateurs)
 
                             <button type="button" class="btn btn-sm anac-filter-btn mr-2 mb-2" data-toggle="modal"
                                 data-target="#roleFiltersModal">

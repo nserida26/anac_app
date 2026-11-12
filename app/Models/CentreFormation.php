@@ -37,7 +37,23 @@ class CentreFormation extends Model
      *
      * @var array
      */
-    protected $fillable = ['libelle', 'user_id'];
+    /** Centre de formation (personne morale) ou espace d'un instructeur agréé (personne physique). */
+    public const TYPE_CENTRE = 'centre';
+    public const TYPE_INSTRUCTEUR = 'instructeur';
+
+    protected $fillable = ['libelle', 'type', 'user_id'];
+
+    /** Un instructeur n'a ni instructeurs ni examinateurs rattachés. */
+    public function estInstructeur(): bool
+    {
+        return $this->type === self::TYPE_INSTRUCTEUR;
+    }
+
+    /** Centres de formation proprement dits (hors espaces d'instructeurs). */
+    public function scopeCentres($query)
+    {
+        return $query->where('type', self::TYPE_CENTRE);
+    }
 
 
     /**
