@@ -1899,6 +1899,49 @@ body.anac-app .anac-footer {
     font-size: 0.85rem;
 }
 
+/* Libellé en infobulle au survol : l'action reste une icône au repos, ce qui évite
+   d'élargir la colonne Actions, tout en nommant l'action de façon explicite. */
+.anac-app .anac-actions .anac-action--hint {
+    position: relative;
+}
+
+.anac-app .anac-actions .anac-action--hint span {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 8px);
+    z-index: 10;
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    background-color: #1f2328;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-50%) translateX(4px);
+    transition: var(--anac-transition);
+}
+
+.anac-app .anac-actions .anac-action--hint span::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    border: 4px solid transparent;
+    border-left-color: #1f2328;
+    transform: translateY(-50%);
+}
+
+.anac-app .anac-actions .anac-action--hint:hover span,
+.anac-app .anac-actions .anac-action--hint:focus-visible span {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0);
+}
+
 /* Période de validité */
 .anac-app .anac-dates {
     display: inline-flex;

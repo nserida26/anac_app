@@ -493,7 +493,7 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                     ->name('user.destroy_interruptions');
                 Route::post('/store_maintenances', [App\Http\Controllers\DemandeController::class, 'storeMaintenances'])->name('user.store_maintenances');
 
-                Route::put('/update_maintenances', [App\Http\Controllers\DemandeController::class, 'storeMaintenances'])->name('user.update_maintenances');
+                Route::put('/update_maintenances/{experience_maintenance_demandeur}', [App\Http\Controllers\DemandeController::class, 'updateMaintenances'])->name('user.update_maintenances');
 
                 Route::delete('/destroy_maintenances/{experience_maintenance_demandeur}', [App\Http\Controllers\DemandeController::class, 'destroyMaintenances'])
                     ->name('user.destroy_maintenances');

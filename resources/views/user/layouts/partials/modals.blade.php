@@ -41,9 +41,24 @@
 </div>
 
 {{-- PDF Preview Modal --}}
+<style>
+    /* Aperçu PDF : modale un peu plus large que modal-xl pour lire le document. */
+    #pdfModal .modal-dialog {
+        max-width: 95vw;
+        width: 95vw;
+        margin: 1.75rem auto;
+    }
+
+    @media (min-width: 1600px) {
+        #pdfModal .modal-dialog {
+            max-width: 1500px;
+            width: 1500px;
+        }
+    }
+</style>
 <div class="modal fade" id="pdfModal" tabindex="-1" role="dialog" aria-labelledby="pdfModalLabel"
     aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="pdfModalLabel">{{ trans('trans.pdf_preview') }}</h5>
@@ -51,8 +66,9 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <div class="modal-body">
-                <iframe id="pdfViewer" src="" width="100%" height="500px"></iframe>
+            <div class="modal-body p-2">
+                <iframe id="pdfViewer" src=""
+                    style="width: 100%; height: 80vh; border: 0; border-radius: 8px; background: #f1f3f6;"></iframe>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary"

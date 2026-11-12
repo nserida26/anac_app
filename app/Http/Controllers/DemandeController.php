@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DemandeLicenceFilters;
 use App\Services\LicenceExpirationService;
 use App\Services\ModificationDemandeService;
 use App\Http\Requests\UpdateTypeDemandeRequest;
@@ -52,20 +53,71 @@ class DemandeController extends Controller
 
     public function __construct(
         LicenseApplicationNotificationService $notificationService,
-        LicenseApplicationNotificationService $dsvNotificationService
+        LicenseApplicationNotificationService $dsvNotificationService,
+        DemandeLicenceFilters $filters
     ) {
         $this->notificationService = $notificationService;
         $this->dsvNotificationService = $dsvNotificationService;
-    }    /**
+        $this->filters = $filters;
+    }
+
+    /** Filtres, recherche et pagination de la liste des demandes de licence. */
+    protected DemandeLicenceFilters $filters;
+
+    /**
      * Tableau de bord des demandes de LICENCES de l'utilisateur connecté.
      * (Les demandes d'AUTORISATIONS ont leur propre page : user.autorisations.index)
+     *
+     * Liste paginée et filtrable côté serveur : les filtres sont appliqués en
+     * base et restent actifs dans la pagination, seules les lignes de la page
+     * courante étant chargées.
+     *
+     * @param  Request $request
+     * @return \Illuminate\View\View
      */
-    public function index()
+    public function index(Request $request, ModificationDemandeService $modification)
     {
         $user = Auth::user();
-        $demandes = empty($user->demandeur->demandes) ? [] : $user->demandeur->demandes;
+        $search = trim((string) $request->query('q', ''));
 
-        return view('user.licences.index', compact('demandes'));
+        // Un utilisateur sans profil demandeur n'a aucune demande : la requête
+        // est neutralisée plutôt que de provoquer une erreur sur une relation nulle.
+        $query = $user->demandeur
+            ? $user->demandeur->demandes()->getQuery()
+            : Demande::query()->whereRaw('1 = 0');
+
+        // Relations préchargées : la vue et sa modale « problèmes » inspectent
+        // les composants de chaque demande et ne doivent pas déclencher une
+        // requête par ligne.
+        $query->with([
+            'demandeur', 'typeDemande', 'typeLicence', 'etatDemande', 'paiement',
+            'facture', 'licence', 'validation',
+            'licences', 'documents', 'medicalExaminations', 'qualifications',
+            'trainings', 'experiences', 'competences',
+        ]);
+
+        $this->filters->applySearch($query, $search, ['code'], [
+            'typeLicence' => 'nom',
+            'typeDemande' => 'nom_fr',
+        ]);
+
+        $filters = $this->filters->resolve($request);
+
+        $this->filters->applyLicenceFilters($query, $filters);
+
+        $demandes = $this->filters->paginate($query, $request);
+
+        // La liste permet de changer le type d'une demande encore modifiable :
+        // mêmes listes que la fiche, fournies par le service de modification.
+        $typesDemandeModifiables = $modification->typesDemandePourUtilisateur();
+        $typesLicenceModifiables = TypeLicence::orderBy('id')->get();
+
+        return view('user.licences.index', array_merge([
+            'demandes' => $demandes,
+            'activeFilterCount' => $this->filters->countActiveFilters($filters),
+            'typesDemandeModifiables' => $typesDemandeModifiables,
+            'typesLicenceModifiables' => $typesLicenceModifiables,
+        ], $this->filters->filterFormData()));
     }
     public function create()
     {
@@ -101,7 +153,14 @@ class DemandeController extends Controller
         if ((int) $request->type_demande_id === 1) {
             $typeLicence = TypeLicence::find($request->type_licence_id);
             if ($typeLicence && $demandeur->detientLicenceDeType($typeLicence->nom)) {
-                return back()->withInput()->with('error', "Vous détenez déjà une licence de type {$typeLicence->nom}.");
+                $message = "Vous détenez déjà une licence de type {$typeLicence->nom}.";
+
+                // La modale de création affiche le refus sans quitter la page.
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => $message], 422);
+                }
+
+                return back()->withInput()->with('error', $message);
             }
         }
 
@@ -111,7 +170,19 @@ class DemandeController extends Controller
             'demande_id' => $demande->id,
             'user_id' => auth()->id(),
         ]);
-        return redirect()->route('user.licences.index')->with('success', 'Demande créée avec succès.');
+        $editUrl = route('user.licences.edit', $demande->id);
+
+        // Le demandeur poursuit directement sur le formulaire de sa nouvelle
+        // demande (vols, documents, expériences…), comme pour une autorisation.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => __('trans.license_application_created'),
+                'redirect_url' => $editUrl,
+            ]);
+        }
+
+        return redirect()->to($editUrl)->with('success', __('trans.license_application_created'));
     }
 
     public function updateType(UpdateTypeDemandeRequest $request, ModificationDemandeService $modification, $id)
@@ -402,13 +473,14 @@ class DemandeController extends Controller
             'num_licence' => 'required'
         ]);
         // Créer l Licence demande
+        // Le justificatif existant est conservé tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
+
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
-        } else {
-            $documentPath = null;
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         }
 
-        $licence_demandeur = $licence_demandeur->update(array_merge($request->all(), ['document' => $documentPath]));
+        $licence_demandeur = $licence_demandeur->update($donnees);
 
         return response()->json([
             'success' => 'Licence mis a jour avec succès.',
@@ -443,6 +515,8 @@ class DemandeController extends Controller
 
         $formation_demandeur = FormationDemandeur::create(array_merge($request->all(), ['document' => $documentPath]));
 
+        session()->flash('formation_success', 'Formation créée avec succès.');
+
         return response()->json([
             'success' => 'Formation créée avec succès.',
             'formation' => $formation_demandeur
@@ -456,13 +530,16 @@ class DemandeController extends Controller
             'centre_formation_id' => 'required',
         ]);
 
+        // Le justificatif existant est conservé tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
+
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
-        } else {
-            $documentPath = null;
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         }
 
-        $formation_demandeur = $formation->update(array_merge($request->all(), ['document' => $documentPath]));
+        $formation_demandeur = $formation->update($donnees);
+
+        session()->flash('formation_success', 'Formation mise à jour avec succès.');
 
         return response()->json([
             'success' => 'Formation mis a jour avec succès.',
@@ -474,7 +551,7 @@ class DemandeController extends Controller
         // Supprimer l'enregistrement
         $formation->delete();
 
-        // Redirection avec un message de succès
+        session()->flash('formation_success', 'Formation supprimée avec succès.');
 
         return response()->json(['success' => 'Formation supprimé avec succès.']);
     }
@@ -507,6 +584,8 @@ class DemandeController extends Controller
         $qualification_demandeur = QualificationDemandeur::create(array_merge($request->all(), ['document' => $documentPath]));
 
 
+        session()->flash('qualification_success', 'Qualification créée avec succès.');
+
         return response()->json([
             'success' => 'Qualification créée avec succès.',
             'qualification' => $qualification_demandeur
@@ -515,8 +594,6 @@ class DemandeController extends Controller
 
     public function updateQualifications(Request $request, QualificationDemandeur $qualification_demandeur)
     {
-        $qualification_demandeur->delete();
-
         $request->validate([
             'qualification_id' => 'required',
             //'type_avion_id' => 'required',
@@ -524,13 +601,22 @@ class DemandeController extends Controller
             'lieu' => 'required',
             'centre_formation_id' => 'required',
         ]);
-        // Créer l Qualifications demande
+
+        // La mise à jour remplace l'enregistrement : le justificatif existant est repris
+        // tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
+
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         } else {
-            $documentPath = null;
+            $donnees['document'] = $qualification_demandeur->document;
         }
-        $qd = QualificationDemandeur::create(array_merge($request->all(), ['document' => $documentPath]));
+
+        $qualification_demandeur->delete();
+
+        $qd = QualificationDemandeur::create($donnees);
+
+        session()->flash('qualification_success', 'Qualification mise à jour avec succès.');
 
         return response()->json([
             'success' => 'Qualification mis a jour avec succès.',
@@ -542,7 +628,7 @@ class DemandeController extends Controller
         // Supprimer l'enregistrement
         $qualification_demandeur->delete();
 
-        // Redirection avec un message de succès
+        session()->flash('qualification_success', 'Qualification supprimée avec succès.');
 
         return response()->json(['success' => 'Qualification supprimé avec succès.']);
     }
@@ -567,6 +653,7 @@ class DemandeController extends Controller
 
         $medical_examination = MedicalExamination::create(array_merge($request->all(), ['document' => $documentPath]));
 
+        session()->flash('aptitude_success', 'Aptitude médicale créée avec succès.');
 
         return response()->json([
             'success' => 'Aptitude créée avec succès.',
@@ -582,12 +669,15 @@ class DemandeController extends Controller
             'centre_medical_id' => 'required',
         ]);
         // Créer l Aptitude demande
+        // Le justificatif existant est conservé tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
+
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
-        } else {
-            $documentPath = null;
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         }
-        $md = $medical_examination->update(array_merge($request->all(), ['document' => $documentPath]));
+        $md = $medical_examination->update($donnees);
+
+        session()->flash('aptitude_success', 'Aptitude médicale mise à jour avec succès.');
 
         return response()->json([
             'success' => 'Aptitude mis a jour avec succès.',
@@ -599,7 +689,7 @@ class DemandeController extends Controller
         // Supprimer l'enregistrement
         $medical_examination->delete();
 
-        // Redirection avec un message de succès
+        session()->flash('aptitude_success', 'Aptitude médicale supprimée avec succès.');
 
         return response()->json([
             'success' => 'Aptitude supprimée avec succès.',
@@ -623,6 +713,9 @@ class DemandeController extends Controller
             $documentPath = null;
         }
         $experience_demandeur = ExperienceDemandeur::create(array_merge($request->all(), ['document' => $documentPath]));
+
+        session()->flash('experience_success', 'Expérience de vol créée avec succès.');
+
         return response()->json([
             'success' => 'Experience créée avec succès.',
             'experience' => $experience_demandeur
@@ -638,12 +731,16 @@ class DemandeController extends Controller
             'trois_mois' => 'required',
         ]);
 
+        // Le justificatif existant est conservé tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
+
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
-        } else {
-            $documentPath = null;
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         }
-        $ed = $experience_demandeur->update(array_merge($request->all(), ['document' => $documentPath]));
+        $ed = $experience_demandeur->update($donnees);
+
+        session()->flash('experience_success', 'Expérience de vol mise à jour avec succès.');
+
         return response()->json([
             'success' => 'Experience mis a jour avec succès.',
             'experience' => $ed
@@ -655,7 +752,8 @@ class DemandeController extends Controller
         // Supprimer l'enregistrement
         $experience_demandeur->delete();
 
-        // Redirection avec un message de succès
+        session()->flash('experience_success', 'Expérience de vol supprimée avec succès.');
+
         return response()->json([
             'success' => 'Experience supprimée avec succès.'
         ]);
@@ -678,6 +776,8 @@ class DemandeController extends Controller
             $documentPath = null;
         }
         $competence_demandeur = CompetenceDemandeur::create(array_merge($request->all(), ['document' => $documentPath]));
+        session()->flash('competence_success', 'Compétence créée avec succès.');
+
         return response()->json([
             'success' => 'Competence créée avec succès.',
             'competence' => $competence_demandeur
@@ -694,12 +794,15 @@ class DemandeController extends Controller
             //'validite' => 'required',
             'centre_formation_id' => 'required',
         ]);
+        // Le justificatif existant est conservé tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
+
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
-        } else {
-            $documentPath = null;
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         }
-        $cd = $competence_demandeur->update(array_merge($request->all(), ['document' => $documentPath]));
+        $cd = $competence_demandeur->update($donnees);
+
+        session()->flash('competence_success', 'Compétence mise à jour avec succès.');
 
         return response()->json([
             'success' => 'Competence mis a jour avec succès.',
@@ -713,6 +816,8 @@ class DemandeController extends Controller
         $competence_demandeur->delete();
 
         // Redirection avec un message de succès
+
+        session()->flash('competence_success', 'Compétence supprimée avec succès.');
 
         return response()->json([
             'success' => 'Competence supprimée avec succès.'
@@ -735,6 +840,8 @@ class DemandeController extends Controller
         }
         $training_demandeur = TrainingDemandeur::create(array_merge($request->all(), ['document' => $documentPath]));
 
+        session()->flash('entrainement_success', 'Contrôle périodique créé avec succès.');
+
         return response()->json([
             'success' => 'Entrainement créée avec succès.',
             'entrainement' => $training_demandeur
@@ -750,12 +857,15 @@ class DemandeController extends Controller
             'centre_formation_id' => 'required',
         ]);
         // Créer l Aptitude demande
+        // Le justificatif existant est conservé tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
+
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
-        } else {
-            $documentPath = null;
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         }
-        $training_demandeur = $training_demandeur->update(array_merge($request->all(), ['document' => $documentPath]));
+        $training_demandeur = $training_demandeur->update($donnees);
+
+        session()->flash('entrainement_success', 'Contrôle périodique mis à jour avec succès.');
 
         return response()->json([
             'success' => 'Entrainement mis a jour avec succès.',
@@ -770,6 +880,8 @@ class DemandeController extends Controller
         $entrainement_demandeur->delete();
 
         // Redirection avec un message de succès
+        session()->flash('entrainement_success', 'Contrôle périodique supprimé avec succès.');
+
         return response()->json([
             'success' => 'Entrainement supprimée avec succès.',
 
@@ -784,13 +896,21 @@ class DemandeController extends Controller
             'type_document_id' => 'required|array', // Assurez-vous que c'est un tableau
             'type_document_id.*' => 'required|exists:type_documents,id', // Valider chaque élément du tableau
             'pieces' => 'required|array', // Assurez-vous que c'est un tableau
-            'pieces.*' => 'required|mimes:pdf', // Valider chaque fichier
+            // Un champ fichier laissé vide arrive en `null` : seules les pièces réellement envoyées sont validées.
+            'pieces.*' => 'nullable|file|mimes:pdf', // Valider chaque fichier
         ]);
         $demandeId = $request->input('demande_id');
         $documents = [];
 
-        foreach ($request->file('pieces') as $index => $file) {
-            $typeDocumentId = $request->input('type_document_id')[$index];
+        $pieces = $request->file('pieces') ?: [];
+
+        foreach ($pieces as $index => $file) {
+            if (! $file instanceof \Illuminate\Http\UploadedFile) {
+                continue;
+            }
+
+            // Les deux tableaux sont indexés par le numéro de la pièce : l'association type/fichier reste juste.
+            $typeDocumentId = $request->input('type_document_id.' . $index);
 
             $fileName = 'document_' . $demandeId . '_' . $typeDocumentId . '_' . time() . '.' . $file->getClientOriginalExtension();
 
@@ -804,6 +924,14 @@ class DemandeController extends Controller
 
             $documents[] = $document;
         }
+
+        if (empty($documents)) {
+            return response()->json([
+                'message' => 'Aucun fichier PDF reçu.',
+                'errors' => ['pieces' => ['Aucun fichier PDF reçu.']],
+            ], 422);
+        }
+
         return response()->json([
             'success' => 'Document ajouté avec succès',
             'documents' => $documents
@@ -859,6 +987,8 @@ class DemandeController extends Controller
         }
 
         $interruptionDemandeur = InterruptionDemandeur::create(array_merge($request->all(), ['document' => $documentPath]));
+        session()->flash('interruption_success', 'Interruption créée avec succès.');
+
         return response()->json([
             'success' => 'Interruption créée avec succès.',
             'interruption' => $interruptionDemandeur
@@ -874,13 +1004,16 @@ class DemandeController extends Controller
             'raison' => 'required'
         ]);
 
+        // Le justificatif existant est conservé tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
+
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
-        } else {
-            $documentPath = null;
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         }
 
-        $interruptionDemandeur = $interruptionDemandeur->update(array_merge($request->all(), ['document' => $documentPath]));
+        $interruptionDemandeur = $interruptionDemandeur->update($donnees);
+        session()->flash('interruption_success', 'Interruption mise à jour avec succès.');
+
         return response()->json([
             'success' => 'Interruption mis a jour avec succès.',
             'interruption' => $interruptionDemandeur
@@ -892,6 +1025,8 @@ class DemandeController extends Controller
         $interruptionDemandeur->delete();
 
         // Redirection avec un message de succès
+        session()->flash('interruption_success', 'Interruption supprimée avec succès.');
+
         return response()->json([
             'success' => 'Interruption supprimée avec succès.',
 
@@ -914,6 +1049,8 @@ class DemandeController extends Controller
             $documentPath = null;
         }
         $experience_maintenance_demandeur = ExperienceMaintenanceDemandeur::create(array_merge($request->all(), ['document' => $documentPath]));
+        session()->flash('maintenance_success', 'Expérience de maintenance créée avec succès.');
+
         return response()->json([
             'success' => 'Experience Maintenance créée avec succès.',
             'maintenance' => $experience_maintenance_demandeur
@@ -926,14 +1063,17 @@ class DemandeController extends Controller
             'date_fin' => 'required|date',
             'description_maintenance' => 'required',
         ]);
-        // Créer l Maintenance demande
+
+        // Le justificatif existant est conservé tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
 
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
-        } else {
-            $documentPath = null;
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         }
-        $experience_maintenance_demandeur = $experience_maintenance_demandeur->update(array_merge($request->all(), ['document' => $documentPath]));
+
+        $experience_maintenance_demandeur = $experience_maintenance_demandeur->update($donnees);
+
+        session()->flash('maintenance_success', 'Expérience de maintenance mise à jour avec succès.');
 
         return response()->json([
             'success' => 'Experience Maintenance mis a jour avec succès.',
@@ -946,6 +1086,8 @@ class DemandeController extends Controller
         $experience_maintenance_demandeur->delete();
 
         // Redirection avec un message de succès
+        session()->flash('maintenance_success', 'Expérience de maintenance supprimée avec succès.');
+
         return response()->json([
             'success' => 'Experience Maintenance supprimée avec succès.',
 
@@ -968,6 +1110,8 @@ class DemandeController extends Controller
             $documentPath = null;
         }
         $employeurDemandeur = EmployeurDemandeur::create(array_merge($request->all(), ['document' => $documentPath]));
+        session()->flash('employeur_success', 'Employeur créé avec succès.');
+
         return response()->json([
             'success' => 'Employeur créée avec succès.',
             'employeur' => $employeurDemandeur
@@ -982,12 +1126,15 @@ class DemandeController extends Controller
             'employeur' => 'required',
         ]);
         // Créer l Employeur demande
+        // Le justificatif existant est conservé tant qu'aucun nouveau fichier n'est envoyé.
+        $donnees = $request->except('document');
+
         if ($request->hasFile('document')) {
-            $documentPath = $request->file('document')->store('documents', 'public');
-        } else {
-            $documentPath = null;
+            $donnees['document'] = $request->file('document')->store('documents', 'public');
         }
-        $employeurDemandeur = $employeur_demandeur->update(array_merge($request->all(), ['document' => $documentPath]));
+        $employeurDemandeur = $employeur_demandeur->update($donnees);
+
+        session()->flash('employeur_success', 'Employeur mis à jour avec succès.');
 
         return response()->json([
             'success' => 'Employeur mis a jour avec succès.',
@@ -1000,6 +1147,8 @@ class DemandeController extends Controller
         $employeurDemandeur->delete();
 
         // Redirection avec un message de succès
+
+        session()->flash('employeur_success', 'Employeur supprimé avec succès.');
 
         return response()->json([
             'success' => 'Employeur supprimée avec succès.',

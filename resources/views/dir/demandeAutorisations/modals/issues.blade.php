@@ -1,4 +1,14 @@
 {{-- resources/views/dir/demandeAutorisations/modals/issues.blade.php --}}
+@php
+    // $editUrl (optionnel) : URL du bouton « Corriger ».
+    //   - non fourni : comportement historique de l'espace autorisations (route de
+    //     modification des autorisations, si l'utilisateur en a le droit) ;
+    //   - false : aucun bouton de correction (liste sans action de correction) ;
+    //   - chaîne : cette URL.
+    $issuesEditUrl = $editUrl ?? (auth()->user()->can('edit-demandes')
+        ? route('user.autorisations.edit', $demande->id)
+        : null);
+@endphp
 <div class="modal fade" id="issuesModal-{{ $demande->id }}" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
         <div class="modal-content anac-modal anac-modal--danger">
@@ -20,8 +30,8 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">@lang('trans.close')</button>
-                @if (auth()->user()->can('edit-demandes'))
-                    <a href="{{ route('user.autorisations.edit', $demande->id) }}" class="btn btn-primary">
+                @if ($issuesEditUrl)
+                    <a href="{{ $issuesEditUrl }}" class="btn btn-primary">
                         <i class="fas fa-tools"></i> @lang('trans.correct_issues')
                     </a>
                 @endif

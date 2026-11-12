@@ -22,11 +22,19 @@
         </a>
     @endif
 
-    {{-- Action principale de la page, si la vue hôte l'active ($showCreate). --}}
+    {{-- Action principale de la page, si la vue hôte l'active ($showCreate).
+         Un lien classique est utilisé dès qu'une URL est fournie ($createUrl),
+         sinon la page ouvre sa modale de création (#applicationModal). --}}
     @if (!empty($showCreate) && auth()->user()->demandeur)
-        <button type="button" class="btn btn-sm btn-primary ml-auto mb-2" data-toggle="modal"
-                data-target="#applicationModal">
-            <i class="fas fa-plus"></i> @lang('trans.add_application')
-        </button>
+        @if (!empty($createUrl))
+            <a href="{{ $createUrl }}" class="btn btn-sm btn-primary ml-auto mb-2">
+                <i class="fas fa-plus"></i> @lang($createLabel ?? 'trans.add_application')
+            </a>
+        @else
+            <button type="button" class="btn btn-sm btn-primary ml-auto mb-2" data-toggle="modal"
+                    data-target="#applicationModal">
+                <i class="fas fa-plus"></i> @lang($createLabel ?? 'trans.add_application')
+            </button>
+        @endif
     @endif
 </form>

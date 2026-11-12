@@ -5,7 +5,11 @@
 @push('custom')
     <script>
         $(document).ready(function () {
-            var $filterSelects = $('#filter_type, #filter_vol, #filter_status');
+            // Tous les <select> de la modale portent la classe .select2-filter :
+            // le partial est ainsi partagé par les listes de demandes
+            // d'autorisation (type, vol, statut) et de licence (type, type de
+            // licence, statut).
+            var $filterSelects = $('.select2-filter');
 
             if (!$filterSelects.length) {
                 return;

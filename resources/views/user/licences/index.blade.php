@@ -1,15 +1,15 @@
-<x-app-user-layout :title="__('trans.license_applications')">
+<x-app-user-layout :title="__('trans.license_applications')" page-icon="fas fa-id-card">
 
     @push('css')
-        <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css') }}">
-        <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-responsive/css/responsive.bootstrap4.min.css') }}">
         <link rel="stylesheet" href="{{ asset('assets/admin/plugins/toastr/toastr.min.css') }}">
+
+        {{-- Thème des modales de l'espace DTA (/dir) : en-tête dégradé, filet or,
+             coquille arrondie et champs stylés. Le layout ne le charge que pour
+             /dir et /admin ; on l'ajoute ici pour que les modales de la liste des
+             licences aient exactement le même rendu. --}}
+        @include('dir.partials.modals-theme')
         <style>
             /* Couleurs des badges de statut : définies dans public/css/custom-design.css */
-            .table-danger {
-                background-color: rgba(220, 53, 69, 0.1) !important;
-            }
-
             @media (max-width: 768px) {
                 td {
                     white-space: normal !important;
@@ -22,25 +22,23 @@
         <div class="row">
             <div class="col-md-12">
                 <div class="card">
-                    <div class="card-header">
-                        @lang('trans.license_applications')
-                        <div class="card-tools">
-                            @isset(Auth::user()->demandeur)
-                                <a href="{{ url('user/create') }}" class="btn btn-success btn-sm">
-                                    <i class="fa fa-plus" aria-hidden="true"></i> @lang('trans.add')
-                                </a>
-                            @endisset
-                        </div>
-                    </div>
                     <div class="card-body">
                         @unless (Auth::user()->demandeur)
                             @include('user.partials.profile-required-notice')
                         @endunless
+
+                        {{-- Filtres appliqués en base : seules les lignes de la page courante sont chargées.
+                             Le bouton d'ajout ouvre la modale de création (#applicationModal). --}}
+                        @include('user.autorisations.partials.filters-toolbar', [
+                            'route' => 'user.licences.index',
+                            'showCreate' => true,
+                        ])
+
                         <div class="table-responsive">
-                            <table class="table table-bordered table-striped" id="license_applications">
+                            <table class="table" id="license_applications">
                                 <thead>
                                     <tr>
-                                        <th>@lang('trans.id')</th>
+                                        <th>@lang('trans.code')</th>
                                         <th>@lang('trans.applicant')</th>
                                         <th>@lang('trans.type_application')</th>
                                         <th>@lang('trans.type_license')</th>
@@ -49,10 +47,12 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach ($demandes as $demande)
+                                    @forelse ($demandes as $demande)
                                         @php
                                             $etatDemande = $demande->etat_workflow;
-                                            $badgeClass = match($etatDemande) {
+                                            $etat = $demande->etatDemande;
+                                            $badgeClass = match ($etatDemande) {
+                                                'draft' => 'badge-draft',
                                                 'submitted' => 'badge-submitted',
                                                 'under_review' => 'badge-under_review',
                                                 'service_approved' => 'badge-service_approved',
@@ -62,166 +62,182 @@
                                                 'rejected' => 'badge-rejected',
                                                 default => 'badge-secondary',
                                             };
+                                            // Une demande non encore déposée reste modifiable par son demandeur.
+                                            $modifiable = !optional($etat)->demandeur_cree_demande;
+                                            $nonPaye = !optional($etat)->demandeur_payer
+                                                && !optional($etat)->compagnie_payer;
+                                            $problemesVisibles = $demande->has_issues
+                                                && optional($etat)->demandeur_cree_demande
+                                                && !optional($etat)->pel_valider;
                                         @endphp
                                         <tr>
-                                            <td>{{ $demande->code }}</td>
-                                            <td>{{ $demande->demandeur->np }}</td>
-                                            <td>{{ LaravelLocalization::getCurrentLocale() == 'fr' ? optional($demande->typeDemande)->nom_fr : optional($demande->typeDemande)->nom_en }}</td>
-                                            <td>{{ $demande->typeLicence->nom }}</td>
+                                            <td>{{ $demande->code ?? 'N/A' }}</td>
+                                            <td>{{ optional($demande->demandeur)->np ?? 'N/A' }}</td>
+                                            <td>{{ LaravelLocalization::getCurrentLocale() === 'fr' ? optional($demande->typeDemande)->nom_fr : optional($demande->typeDemande)->nom_en }}</td>
+                                            <td>{{ optional($demande->typeLicence)->nom ?? 'N/A' }}</td>
                                             <td>
                                                 <span class="badge {{ $badgeClass }}">
-                                                    {{ $etatDemande }}
+                                                    @lang('trans.workflow_status_' . $etatDemande)
                                                 </span>
                                             </td>
                                             <td>
-                                                @if (!$demande->etatDemande->demandeur_cree_demande)
-                                                    <a href="{{ route('user.licences.edit', $demande->id) }}"
-                                                        class="btn btn-warning btn-sm">@lang('trans.edit')</a>
-
-                                                    <form action="{{ route('update-state-licence', $demande->id) }}" method="POST" class="d-inline">
-                                                        @csrf
-                                                        <input type="hidden" name="action" value="demandeur_cree_demande">
-                                                        <input type="hidden" name="is_approved" value="1">
-                                                        <button type="submit" class="btn btn-success btn-sm mb-1"
-                                                            onclick="return confirm('Confirmer la validation de la demande ?')">
-                                                            <i class="fas fa-check-circle"></i> @lang('trans.validate')
-                                                        </button>
-                                                    </form>
-
-                                                    <form action="{{ route('user.licences.destroy', $demande->id) }}"
-                                                        method="POST" class="d-inline">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="btn btn-danger btn-sm"
-                                                            onclick="return confirm('Confirmer la suppression ?')">@lang('trans.destroy')</button>
-                                                    </form>
-                                                @endif
-                                                @if (!empty($demande->paiement) && !$demande->etatDemande->demandeur_payer && !$demande->etatDemande->compagnie_payer)
-                                                    <a href="{{ route('user.licences.pay', $demande->paiement->id) }}"
-                                                        class="btn btn-primary btn-sm">@lang('trans.pay')</a>
-                                                @endif
-                                                @if (!empty($demande->facture) && !$demande->etatDemande->demandeur_payer && !$demande->etatDemande->compagnie_payer)
-                                                    <button class="btn btn-warning btn-sm"
-                                                        onclick="openPdfModal('{{ asset('/uploads/' . $demande->facture->facture) }}')">
-                                                        @lang('trans.invoice')</button>
-                                                @endif
-                                                @if ($demande->authentificationDisponible())
-                                                    <a href="{{ route('user.imprimer', $demande->id) }}"
-                                                        class="btn btn-primary btn-sm"
-                                                        target="_blank">@lang('trans.print_authentication')</a>
-                                                @endif
-
-                                                @if (in_array($demande->typeDemande->id, [7]) && !empty($demande->validation) && isset($demande->validation))
-                                                    <a href="{{ route('user.validation', $demande->validation) }}"
-                                                        class="btn btn-primary btn-sm" target="_blank">
-                                                        @lang('trans.print_validation')</a>
-                                                @endif
-                                                @if ($demande->has_issues && $demande->etatDemande->demandeur_cree_demande && !$demande->etatDemande->pel_valider)
-                                                    <button class="btn btn-info btn-sm" data-toggle="modal"
-                                                        data-target="#issuesModal-{{ $demande->id }}"
-                                                        title="@lang('trans.view_issues')">
-                                                        <i class="fas fa-info-circle"></i>
+                                                {{-- Actions libellées : icône + libellé explicite, infobulle en complément. --}}
+                                                <div class="anac-actions">
+                                                    {{-- Détails de la demande --}}
+                                                    <button type="button" class="btn btn-sm anac-action anac-action--blue anac-action--hint"
+                                                            data-toggle="modal" data-target="#detailsModal-{{ $demande->id }}" aria-label="@lang('trans.action_details_title')">
+                                                        <i class="fas fa-info-circle"></i> <span>@lang('trans.label_details')</span>
                                                     </button>
 
-                                                    <div class="modal fade" id="issuesModal-{{ $demande->id }}"
-                                                        tabindex="-1">
-                                                        <div class="modal-dialog modal-lg">
-                                                            <div class="modal-content">
-                                                                <div class="modal-header bg-dark text-white">
-                                                                    <h5 class="modal-title">
-                                                                        @lang('trans.issues_for')
-                                                                        {{ $demande->typeDemande->nom_fr ?? '' }}
-                                                                    </h5>
-                                                                    <button type="button" class="close text-white"
-                                                                        data-dismiss="modal">
-                                                                        <span>&times;</span>
-                                                                    </button>
-                                                                </div>
-                                                                <div class="modal-body">
-                                                                    @if (count($demande->invalid_reasons) > 0)
-                                                                        <div class="alert alert-warning">
-                                                                            <h6><i class="fas fa-exclamation-triangle"></i>
-                                                                                @lang('trans.invalid_components')</h6>
-                                                                            <ul>
-                                                                                @foreach ($demande->invalid_reasons as $component)
-                                                                                    <li>
-                                                                                        <strong>{{ ucfirst(str_replace('_', ' ', $component['type'])) }}:</strong>
-                                                                                        {{ $component['identifier'] }}
-                                                                                        @if (!empty($component['motif']))
-                                                                                            -
-                                                                                            <em>{{ $component['motif'] }}</em>
-                                                                                        @endif
-                                                                                    </li>
-                                                                                @endforeach
-                                                                            </ul>
-                                                                        </div>
-                                                                    @endif
+                                                    @if ($modifiable)
+                                                        {{-- Modification du type de demande / de licence depuis la liste. --}}
+                                                        <button type="button" class="btn btn-sm anac-action anac-action--yellow anac-action--hint"
+                                                                data-toggle="modal" data-target="#licenceTypeModal"
+                                                                data-id="{{ $demande->id }}"
+                                                                data-type-demande="{{ $demande->type_demande_id }}"
+                                                                data-type-licence="{{ $demande->type_licence_id }}"
+                                                                aria-label="@lang('trans.edit_application')">
+                                                            <i class="fas fa-exchange-alt"></i> <span>@lang('trans.label_change_type')</span>
+                                                        </button>
 
-                                                                    @if (count($demande->rejection_reasons_list) > 0)
-                                                                        <div class="alert alert-danger">
-                                                                            <h6><i class="fas fa-ban"></i>
-                                                                                @lang('trans.rejection_reasons')</h6>
-                                                                            <ul>
-                                                                                @foreach ($demande->rejection_reasons_list as $reason)
-                                                                                    <li>{{ $reason }}</li>
-                                                                                @endforeach
-                                                                            </ul>
-                                                                        </div>
-                                                                    @endif
-                                                                </div>
-                                                                <div class="modal-footer">
-                                                                    <button type="button" class="btn btn-secondary"
-                                                                        data-dismiss="modal">
-                                                                        @lang('trans.close')
-                                                                    </button>
-                                                                    @if (auth()->user()->can('edit-demandes'))
-                                                                        <a href="{{ route('demandes.edit', $demande->id) }}"
-                                                                            class="btn btn-primary">
-                                                                            <i class="fas fa-edit"></i>
-                                                                            @lang('trans.correct_issues')
-                                                                        </a>
-                                                                    @endif
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                @endif
+                                                        <a href="{{ route('user.licences.edit', $demande->id) }}"
+                                                           class="btn btn-sm anac-action anac-action--grey anac-action--hint" aria-label="@lang('trans.edit')">
+                                                            <i class="fas fa-pencil-alt"></i> <span>@lang('trans.edit')</span>
+                                                        </a>
+
+                                                        {{-- Envoi du dossier : même vocabulaire que la carte d'envoi de la fiche. --}}
+                                                        <form action="{{ route('update-state-licence', $demande->id) }}"
+                                                              method="POST" class="d-inline">
+                                                            @csrf
+                                                            <input type="hidden" name="action" value="demandeur_cree_demande">
+                                                            <input type="hidden" name="is_approved" value="1">
+                                                            <button type="submit" class="btn btn-sm anac-action anac-action--green anac-action--hint" aria-label="@lang('trans.action_send_title')"
+                                                                    onclick="return confirm('@lang('trans.confirm_submission')')">
+                                                                <i class="fas fa-paper-plane"></i> <span>@lang('trans.send')</span>
+                                                            </button>
+                                                        </form>
+
+                                                        <button type="button" class="btn btn-sm anac-action anac-action--red anac-action--hint"
+                                                                data-toggle="modal" data-target="#deleteModal-{{ $demande->id }}" aria-label="@lang('trans.action_delete_title')">
+                                                            <i class="fas fa-trash"></i> <span>@lang('trans.destroy')</span>
+                                                        </button>
+                                                    @endif
+
+                                                    @if ($demande->paiement && $nonPaye)
+                                                        <a href="{{ route('user.licences.pay', $demande->paiement->id) }}"
+                                                           class="btn btn-sm anac-action anac-action--blue anac-action--hint" aria-label="@lang('trans.pay')">
+                                                            <i class="fas fa-credit-card"></i> <span>@lang('trans.pay')</span>
+                                                        </a>
+                                                    @endif
+
+                                                    @if ($demande->facture && $nonPaye)
+                                                        <button type="button" class="btn btn-sm anac-action anac-action--yellow anac-action--hint" aria-label="@lang('trans.invoice')"
+                                                                onclick="openPdfModal('{{ asset('/uploads/' . $demande->facture->facture) }}')">
+                                                            <i class="fas fa-file-invoice-dollar"></i> <span>@lang('trans.invoice')</span>
+                                                        </button>
+                                                    @endif
+
+                                                    @if ($demande->authentificationDisponible())
+                                                        <a href="{{ route('user.imprimer', $demande->id) }}"
+                                                           class="btn btn-sm anac-action anac-action--yellow anac-action--hint"
+                                                           target="_blank" rel="noopener" aria-label="@lang('trans.print_authentication')">
+                                                            <i class="fas fa-id-card"></i> <span>@lang('trans.label_authentication')</span>
+                                                        </a>
+                                                    @endif
+
+                                                    @if (in_array(optional($demande->typeDemande)->id, [7]) && !empty($demande->validation))
+                                                        <a href="{{ route('user.validation', $demande->validation) }}"
+                                                           class="btn btn-sm anac-action anac-action--yellow anac-action--hint"
+                                                           target="_blank" rel="noopener" aria-label="@lang('trans.print_validation')">
+                                                            <i class="fas fa-print"></i> <span>@lang('trans.label_validation')</span>
+                                                        </a>
+                                                    @endif
+
+                                                    @if ($problemesVisibles)
+                                                        <button type="button" class="btn btn-sm anac-action anac-action--pink anac-action--hint"
+                                                                data-toggle="modal" data-target="#issuesModal-{{ $demande->id }}" aria-label="@lang('trans.view_issues')">
+                                                            <i class="fas fa-exclamation-circle"></i> <span>@lang('trans.label_issues')</span>
+                                                        </button>
+                                                    @endif
+                                                </div>
                                             </td>
                                         </tr>
-                                    @endforeach
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" class="text-center">
+                                                {{-- Message distinct quand le filtre de recherche ne renvoie rien --}}
+                                                @lang(request()->filled('q') || $activeFilterCount > 0 ? 'trans.no_results' : 'trans.no_data')
+                                            </td>
+                                        </tr>
+                                    @endforelse
                                 </tbody>
                             </table>
                         </div>
+
+                        {{-- Modales des problèmes détectés, hors du tableau pour rester un HTML valide.
+                             Même partial que les autorisations ; la liste des licences n'offre pas
+                             d'action de correction, d'où editUrl = false. --}}
+                        @foreach ($demandes as $demande)
+                            @if ($demande->has_issues && optional($demande->etatDemande)->demandeur_cree_demande && !optional($demande->etatDemande)->pel_valider)
+                                @include('dir.demandeAutorisations.modals.issues', [
+                                    'demande' => $demande,
+                                    'editUrl' => false,
+                                ])
+                            @endif
+                        @endforeach
+
+                        {{-- Modale de détails de chaque demande. --}}
+                        @foreach ($demandes as $demande)
+                            @include('user.licences.partials.details-modal', ['demande' => $demande])
+                        @endforeach
+
+                        {{-- Modales de confirmation de suppression (une par demande encore modifiable). --}}
+                        @foreach ($demandes as $demande)
+                            @if (!optional($demande->etatDemande)->demandeur_cree_demande)
+                                @include('user.licences.partials.delete-modal', ['demande' => $demande])
+                            @endif
+                        @endforeach
                     </div>
+                    @if ($demandes->hasPages())
+                        <div class="card-footer anac-pagination-bar">
+                            {{ $demandes->links() }}
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
     @endif
 
-    @push('script')
-        <script src="{{ asset('assets/admin/plugins/datatables/jquery.dataTables.min.js') }}"></script>
-        <script src="{{ asset('assets/admin/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
-        <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/dataTables.responsive.min.js') }}"></script>
-        <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/responsive.bootstrap4.min.js') }}"></script>
-        <script src="{{ asset('assets/admin/plugins/toastr/toastr.min.js') }}"></script>
-    @endpush
+    {{-- Modal des filtres avancés et son initialisation Select2 (partials partagés). --}}
+    @include('user.licences.partials.filters-modal', ['route' => 'user.licences.index'])
 
-    @push('custom')
+    @include('user.autorisations.partials.filters-scripts')
+
+    @include('user.licences.partials.create-modal')
+
+    {{-- Modification du type (demande / licence) directement depuis la liste. --}}
+    @include('user.licences.partials.type-modal')
+
+    @push('script')
+        <script src="{{ asset('assets/admin/plugins/toastr/toastr.min.js') }}"></script>
+
         <script>
-            $(document).ready(function() {
-                $('#license_applications').DataTable({
-                    "paging": true,
-                    "lengthChange": false,
-                    "searching": true,
-                    "ordering": true,
-                    "info": true,
-                    "autoWidth": false,
-                    "responsive": true,
-                    "columnDefs": [{
-                        "targets": 5,
-                        "orderable": false
-                    }]
-                });
+            // Pré-remplit la modale de changement de type avec la ligne cliquée.
+            $(document).on('show.bs.modal', '#licenceTypeModal', function(event) {
+                const $declencheur = $(event.relatedTarget);
+
+                if (!$declencheur || !$declencheur.length) {
+                    return;
+                }
+
+                const id = $declencheur.data('id');
+                const $formDemande = $('#licenceTypeFormDemande');
+                const $formLicence = $('#licenceTypeFormLicence');
+
+                $formDemande.attr('action', String($formDemande.data('base-action')).replace(/\/$/, '') + '/' + id);
+                $formLicence.attr('action', String($formLicence.data('base-action')).replace(/\/$/, '') + '/' + id);
+                $('#licence_type_demande').val(String($declencheur.data('type-demande')));
+                $('#licence_type_licence').val(String($declencheur.data('type-licence')));
             });
         </script>
     @endpush
