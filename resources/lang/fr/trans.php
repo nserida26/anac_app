@@ -2036,7 +2036,6 @@ return [
     'registration_placeholder' => 'Tapez une immatriculation et appuyez sur Entrée',
     'seats' => 'places',
     'unit_kg' => 'kg',
-<<<<<<< HEAD
     'sc_subtitle' => "Ces éléments sont apposés automatiquement sur les autorisations et les documents que vous validez.",
     'sc_registered' => "Enregistré",
     'sc_missing' => "Manquant",
@@ -2124,11 +2123,9 @@ return [
     'admin_dash_pending' => 'Demandes en attente de traitement',
     'admin_dash_view' => 'Voir',
     'delete_user_confirmation' => 'Cette action supprimera définitivement ce compte et ses accès. Confirmez-vous la suppression ?',
-=======
     // Lot 1 : rôles instructeur / examinateurs
     'examinateurs_centres_formation' => 'Examinateurs des centres de formation',
     'espace_instructeur' => 'Espace instructeur',
     'instructeur_sans_compte' => 'Ce titulaire n\'a pas de compte utilisateur : il ne peut pas être agréé instructeur.',
     'instructeur_compte_centre' => 'Ce compte gère déjà un centre de formation : il ne peut pas être agréé instructeur.',
->>>>>>> 76af81b (✨ feat(roles): rôle instructeur, libellés métier des rôles et catégories d'examinateurs)
 ];
