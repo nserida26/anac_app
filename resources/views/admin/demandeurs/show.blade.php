@@ -82,18 +82,18 @@
                             </div>
                             <div class="row mb-3">
                                 <div class="col-md-6">
-                                    @include('admin.demandeurs.partials.designations', ['demandeur' => $demandeur])
+                                    @include('admin.demandeurs.partials.designations', [
+                                        'demandeur' => $demandeur,
+                                    ])
                                 </div>
-                                
+
                                 <div class="col-md-6">
                                     <label class="form-label">Instructeur Status</label>
                                     <div class="d-flex align-items-center">
                                         <div class="form-check form-switch me-3">
-                                            <input class="form-check-input instructeur-toggle" 
-                                                   type="checkbox" 
-                                                   id="is_instructeur"
-                                                   data-demandeur-id="{{ $demandeur->id }}"
-                                                   {{ $demandeur->estInstructeur() ? 'checked' : '' }}>
+                                            <input class="form-check-input instructeur-toggle" type="checkbox"
+                                                id="is_instructeur" data-demandeur-id="{{ $demandeur->id }}"
+                                                {{ $demandeur->estInstructeur() ? 'checked' : '' }}>
                                         </div>
                                         <span class="badge bg-{{ $demandeur->estInstructeur() ? 'success' : 'secondary' }}">
                                             {{ $demandeur->estInstructeur() ? 'Instructeur' : 'Non Instructeur' }}
@@ -112,84 +112,84 @@
 @endsection
 
 @push('script')
+    <script>
+        $(document).ready(function() {
+            // CSRF token setup for AJAX requests
+            $.ajaxSetup({
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                }
+            });
 
-<script>
-$(document).ready(function() {
-    // CSRF token setup for AJAX requests
-    $.ajaxSetup({
-        headers: {
-            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-        }
-    });
+            // Instructeur toggle
+            $('.instructeur-toggle').change(function() {
+                const demandeurId = $(this).data('demandeur-id');
+                const isActive = $(this).is(':checked');
 
-    // Instructeur toggle
-    $('.instructeur-toggle').change(function() {
-        const demandeurId = $(this).data('demandeur-id');
-        const isActive = $(this).is(':checked');
-        
-        toggleStatus(demandeurId, 'is_instructeur', isActive, $(this));
-    });
+                toggleStatus(demandeurId, 'is_instructeur', isActive, $(this));
+            });
 
-    function toggleStatus(demandeurId, field, isActive, toggleElement) {
-        // Show loading state
-        const originalState = toggleElement.is(':checked');
-        toggleElement.prop('disabled', true);
-        
-        $.ajax({
-            url: "{{ route('demandeurs.toggle-status', ':id') }}".replace(':id', demandeurId),
-            method: 'PATCH',
-            data: {
-                field: field,
-                value: isActive ? 1 : 0
-            },
-            success: function(response) {
-                // Update label text
-                
-                
-                
-                // Update badge
-                const badge = toggleElement.closest('.d-flex').find('.badge');
-                badge.text(isActive ? 'Instructeur' : 'Non Instructeur');
-                badge.removeClass('bg-success bg-secondary').addClass(isActive ? 'bg-success' : 'bg-secondary');
-                
-                // Show success message
-                showAlert('Statut updated!', 'success');
-            },
-            error: function(xhr) {
-                // Revert toggle state on error
-                toggleElement.prop('checked', !isActive);
-                
-                // Show error message
-                showAlert((xhr.responseJSON && xhr.responseJSON.message) || 'Erreur lors de la mise � jour du statut', 'error');
-                
-                console.error('Error:', xhr.responseText);
-            },
-            complete: function() {
-                toggleElement.prop('disabled', false);
+            function toggleStatus(demandeurId, field, isActive, toggleElement) {
+                // Show loading state
+                const originalState = toggleElement.is(':checked');
+                toggleElement.prop('disabled', true);
+
+                $.ajax({
+                    url: "{{ route('demandeurs.toggle-status', ':id') }}".replace(':id', demandeurId),
+                    method: 'PATCH',
+                    data: {
+                        field: field,
+                        value: isActive ? 1 : 0
+                    },
+                    success: function(response) {
+                        // Update label text
+
+
+
+                        // Update badge
+                        const badge = toggleElement.closest('.d-flex').find('.badge');
+                        badge.text(isActive ? 'Instructeur' : 'Non Instructeur');
+                        badge.removeClass('bg-success bg-secondary').addClass(isActive ? 'bg-success' :
+                            'bg-secondary');
+
+                        // Show success message
+                        showAlert('Statut updated!', 'success');
+                    },
+                    error: function(xhr) {
+                        // Revert toggle state on error
+                        toggleElement.prop('checked', !isActive);
+
+                        // Show error message
+                        showAlert((xhr.responseJSON && xhr.responseJSON.message) ||
+                            'Erreur lors de la mise jour du statut', 'error');
+
+                        console.error('Error:', xhr.responseText);
+                    },
+                    complete: function() {
+                        toggleElement.prop('disabled', false);
+                    }
+                });
             }
-        });
-    }
 
-    function showAlert(message, type) {
-        // Remove existing alerts
-        $('.alert-dismissible').remove();
-        
-        const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
-        const alertHtml = `
+            function showAlert(message, type) {
+                // Remove existing alerts
+                $('.alert-dismissible').remove();
+
+                const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+                const alertHtml = `
             <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
                 ${message}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         `;
-        
-        $('.card-header').after(alertHtml);
-        
-        // Auto dismiss after 3 seconds
-        setTimeout(() => {
-            $('.alert-dismissible').alert('close');
-        }, 3000);
-    }
-});
-</script>
 
+                $('.card-header').after(alertHtml);
+
+                // Auto dismiss after 3 seconds
+                setTimeout(() => {
+                    $('.alert-dismissible').alert('close');
+                }, 3000);
+            }
+        });
+    </script>
 @endpush
