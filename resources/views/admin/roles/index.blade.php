@@ -70,7 +70,7 @@
                             <tbody>
                                 @forelse ($roles as $role)
                                     <tr>
-                                        <td><span class="anac-code">{{ $role->name }}</span></td>
+                                        <td>{{ \App\Support\Roles::libelle($role->name) }} <span class="anac-code">{{ $role->name }}</span></td>
                                         <td>
                                             @forelse ($role->permissions->take(3) as $permission)
                                                 <span class="badge badge--neutral">{{ $permission->name }}</span>

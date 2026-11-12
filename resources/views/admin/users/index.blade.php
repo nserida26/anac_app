@@ -82,7 +82,7 @@
                                         <td>{{ $user->email }}</td>
                                         <td>
                                             @forelse ($user->roles as $role)
-                                                <span class="badge badge--neutral">{{ $role->name }}</span>
+                                                <span class="badge badge--neutral">{{ \App\Support\Roles::libelle($role->name) }}</span>
                                             @empty
                                                 <span class="text-muted">&mdash;</span>
                                             @endforelse
@@ -168,7 +168,7 @@
                                 @foreach ($roles as $role)
                                     <option value="{{ $role->name }}"
                                         {{ in_array($role->name, (array) request('roles', []), true) ? 'selected' : '' }}>
-                                        {{ $role->name }}
+                                        {{ \App\Support\Roles::libelle($role->name) }}
                                     </option>
                                 @endforeach
                             </select>
@@ -266,7 +266,7 @@
                             <label for="editUserRoles">Roles</label>
                             <select name="roles[]" id="editUserRoles" class="form-control" multiple>
                                 @foreach ($roles as $role)
-                                    <option value="{{ $role->name }}">{{ $role->name }}</option>
+                                    <option value="{{ $role->name }}">{{ \App\Support\Roles::libelle($role->name) }}</option>
                                 @endforeach
                             </select>
                             <small class="form-text text-muted">
@@ -383,7 +383,7 @@
                             <label for="createUserRoles">Roles</label>
                             <select name="roles[]" id="createUserRoles" class="form-control" multiple>
                                 @foreach ($roles as $role)
-                                    <option value="{{ $role->name }}">{{ $role->name }}</option>
+                                    <option value="{{ $role->name }}">{{ \App\Support\Roles::libelle($role->name) }}</option>
                                 @endforeach
                             </select>
                             <small class="form-text text-muted">
