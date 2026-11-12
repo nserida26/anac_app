@@ -46,6 +46,31 @@
     @include('dir.partials.modals-theme')
 @endpush
 
+    @php
+        // Conditions d'envoi du dossier : calculées une seule fois pour la fiche, puis
+        // partagées par le bouton de l'en-tête et la carte d'envoi en bas de page.
+        $etatEnvoi = $demande->etatDemande;
+        $peutEnvoyer = $etatEnvoi && ! $etatEnvoi->demandeur_cree_demande;
+
+        // Conditions minimales d'envoi : au moins une pièce jointe et une qualification.
+        $piecesDeposees = $demande->documents->count();
+        $qualificationsDeposees = $demande->qualifications->count();
+
+        // La rubrique « Qualifications » n'est proposée que pour certains types de demande :
+        // l'exigence ne s'applique donc que lorsque la carte existe réellement.
+        $qualificationRequise = ! in_array(optional($demande->typeDemande)->id, [5, 6, 9, 8]);
+
+        $conditionsManquantes = [];
+        if ($piecesDeposees === 0) {
+            $conditionsManquantes[] = __('trans.at_least_one_attachment');
+        }
+        if ($qualificationRequise && $qualificationsDeposees === 0) {
+            $conditionsManquantes[] = __('trans.at_least_one_qualification');
+        }
+
+        $dossierComplet = $conditionsManquantes === [];
+    @endphp
+
     <div class="row justify-content-center">
         <div class="col-md-12">
             {{-- En-tête du dossier : même traitement que la page d'édition des autorisations. --}}
@@ -71,8 +96,31 @@
                         </button>
 
                         @if ($actionsModifiables)
-                            {{-- L'envoi du dossier se fait désormais depuis la carte en bas de fiche,
-                                 qui vérifie les conditions minimales. --}}
+                            {{-- Changement du type de demande / de licence, sans quitter la fiche. --}}
+                            <button type="button" class="btn btn-sm anac-action anac-action--yellow"
+                                data-toggle="modal" data-target="#licenceTypeModal"
+                                data-id="{{ $demande->id }}"
+                                data-type-demande="{{ $demande->type_demande_id }}"
+                                data-type-licence="{{ $demande->type_licence_id }}"
+                                title="@lang('trans.edit_application')"
+                                aria-label="@lang('trans.edit_application')">
+                                <i class="fas fa-exchange-alt" aria-hidden="true"></i>
+                            </button>
+
+                            {{-- Envoi du dossier : le bouton reste inactif tant que les conditions
+                                 minimales (pièce jointe et qualification) ne sont pas remplies ;
+                                 la modale de confirmation reprend ensuite le récapitulatif. --}}
+                            <button type="button"
+                                class="btn btn-sm anac-action anac-action--green{{ $dossierComplet ? '' : ' disabled' }}"
+                                @if ($dossierComplet)
+                                    data-toggle="modal" data-target="#sendModal-{{ $demande->id }}"
+                                @else
+                                    disabled aria-disabled="true"
+                                @endif
+                                title="{{ $dossierComplet ? __('trans.action_send_title') : __('trans.send_application_disabled') }}"
+                                aria-label="{{ $dossierComplet ? __('trans.action_send_title') : __('trans.send_application_disabled') }}">
+                                <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                            </button>
 
                             {{-- Suppression de la demande --}}
                             <button type="button" class="btn btn-sm anac-action anac-action--red"
@@ -1902,6 +1950,13 @@
 
     @if ($actionsModifiables)
         @include('user.licences.partials.delete-modal', ['demande' => $demande])
+        @include('user.licences.partials.send-modal', ['demande' => $demande])
+    @endif
+
+    {{-- Changement de type depuis l'en-tête : modale et script partagés avec la liste. --}}
+    @if ($actionsModifiables)
+        @include('user.licences.partials.type-modal')
+        @include('user.licences.partials.type-modal-scripts')
     @endif
 
     @if ($actionsProblemes)

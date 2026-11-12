@@ -105,17 +105,13 @@
                                                             <i class="fas fa-pencil-alt"></i> <span>@lang('trans.edit')</span>
                                                         </a>
 
-                                                        {{-- Envoi du dossier : même vocabulaire que la carte d'envoi de la fiche. --}}
-                                                        <form action="{{ route('update-state-licence', $demande->id) }}"
-                                                              method="POST" class="d-inline">
-                                                            @csrf
-                                                            <input type="hidden" name="action" value="demandeur_cree_demande">
-                                                            <input type="hidden" name="is_approved" value="1">
-                                                            <button type="submit" class="btn btn-sm anac-action anac-action--green anac-action--hint" aria-label="@lang('trans.action_send_title')"
-                                                                    onclick="return confirm('@lang('trans.confirm_submission')')">
-                                                                <i class="fas fa-paper-plane"></i> <span>@lang('trans.send')</span>
-                                                            </button>
-                                                        </form>
+                                                        {{-- Envoi du dossier : même vocabulaire que la carte d'envoi de la fiche,
+                                                             confirmation par modale plutôt que par confirm() natif. --}}
+                                                        <button type="button" class="btn btn-sm anac-action anac-action--green anac-action--hint"
+                                                                data-toggle="modal" data-target="#sendModal-{{ $demande->id }}"
+                                                                aria-label="@lang('trans.action_send_title')">
+                                                            <i class="fas fa-paper-plane"></i> <span>@lang('trans.send')</span>
+                                                        </button>
 
                                                         <button type="button" class="btn btn-sm anac-action anac-action--red anac-action--hint"
                                                                 data-toggle="modal" data-target="#deleteModal-{{ $demande->id }}" aria-label="@lang('trans.action_delete_title')">
@@ -197,6 +193,13 @@
                                 @include('user.licences.partials.delete-modal', ['demande' => $demande])
                             @endif
                         @endforeach
+
+                        {{-- Modales de confirmation d'envoi du dossier (une par demande encore modifiable). --}}
+                        @foreach ($demandes as $demande)
+                            @if (!optional($demande->etatDemande)->demandeur_cree_demande)
+                                @include('user.licences.partials.send-modal', ['demande' => $demande])
+                            @endif
+                        @endforeach
                     </div>
                     @if ($demandes->hasPages())
                         <div class="card-footer anac-pagination-bar">
@@ -220,26 +223,9 @@
 
     @push('script')
         <script src="{{ asset('assets/admin/plugins/toastr/toastr.min.js') }}"></script>
-
-        <script>
-            // Pré-remplit la modale de changement de type avec la ligne cliquée.
-            $(document).on('show.bs.modal', '#licenceTypeModal', function(event) {
-                const $declencheur = $(event.relatedTarget);
-
-                if (!$declencheur || !$declencheur.length) {
-                    return;
-                }
-
-                const id = $declencheur.data('id');
-                const $formDemande = $('#licenceTypeFormDemande');
-                const $formLicence = $('#licenceTypeFormLicence');
-
-                $formDemande.attr('action', String($formDemande.data('base-action')).replace(/\/$/, '') + '/' + id);
-                $formLicence.attr('action', String($formLicence.data('base-action')).replace(/\/$/, '') + '/' + id);
-                $('#licence_type_demande').val(String($declencheur.data('type-demande')));
-                $('#licence_type_licence').val(String($declencheur.data('type-licence')));
-            });
-        </script>
     @endpush
+
+    {{-- Pré-remplissage de la modale de type : script partagé avec la fiche. --}}
+    @include('user.licences.partials.type-modal-scripts')
 
 </x-app-user-layout>

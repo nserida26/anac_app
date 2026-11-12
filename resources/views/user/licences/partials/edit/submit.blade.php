@@ -1,28 +1,6 @@
-{{-- Envoi du dossier : même principe que la carte d'envoi d'une demande d'autorisation. --}}
-@php
-    // Le demandeur n'envoie que sa demande encore modifiable.
-    $etatDemande = $demande->etatDemande;
-    $peutEnvoyer = $etatDemande && ! $etatDemande->demandeur_cree_demande;
-
-    // Conditions minimales d'envoi : au moins une pièce jointe et une qualification.
-    $piecesDeposees = $demande->documents->count();
-    $qualificationsDeposees = $demande->qualifications->count();
-
-    // La rubrique « Qualifications » n'est proposée que pour certains types de demande :
-    // l'exigence ne s'applique donc que lorsque la carte existe réellement.
-    $qualificationRequise = ! in_array(optional($demande->typeDemande)->id, [5, 6, 9, 8]);
-
-    $conditionsManquantes = [];
-    if ($piecesDeposees === 0) {
-        $conditionsManquantes[] = __('trans.at_least_one_attachment');
-    }
-    if ($qualificationRequise && $qualificationsDeposees === 0) {
-        $conditionsManquantes[] = __('trans.at_least_one_qualification');
-    }
-
-    $dossierComplet = $conditionsManquantes === [];
-@endphp
-
+{{-- Envoi du dossier : même principe que la carte d'envoi d'une demande d'autorisation.
+     $peutEnvoyer, $conditionsManquantes et $dossierComplet sont calculés une seule fois
+     dans edit.blade.php, car le bouton d'envoi de l'en-tête s'appuie sur les mêmes règles. --}}
 @if ($peutEnvoyer)
     <div class="card">
         <x-anac-card-header icon="fas fa-paper-plane" :title="__('trans.send_application')" />
