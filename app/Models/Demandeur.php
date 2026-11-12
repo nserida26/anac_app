@@ -116,9 +116,15 @@ class Demandeur extends Model
             ->exists();
     }
 
+    /** Instructeur agréé par l'ANAC : le rôle « instructeur » fait foi (la case is_instructeur n'est plus lue). */
+    public function estInstructeur(): bool
+    {
+        return (bool) optional($this->user)->hasRole('instructeur');
+    }
+
     /** Peut enregistrer des formations depuis son compte : instructeur ou examinateur désigné. */
     public function estFormateur(): bool
     {
-        return (bool) $this->is_instructeur || $this->estExaminateurDesigne();
+        return $this->estInstructeur() || $this->estExaminateurDesigne();
     }
 }

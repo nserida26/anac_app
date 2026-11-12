@@ -240,7 +240,7 @@
                                     <div class="form-group">
                                         <label>@lang('trans.instructor')</label>
                                         
-                                        @if($demandeur->is_instructeur)
+                                        @if($demandeur->estInstructeur())
                                             <input class="form-control" name="instructeur_id" id="instructeur_id" value = {{ $demandeur->id }}>
                                         @endif
                                     </div>

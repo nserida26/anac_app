@@ -27,7 +27,7 @@
     <p class="text-muted mb-2">@lang('trans.aucune_designation')</p>
 @endforelse
 
-@if ($demandeur->is_instructeur && $demandeur->detientLicenceValide())
+@if ($demandeur->estInstructeur() && $demandeur->detientLicenceValide())
     <form action="{{ route('demandeurs.designations.store', $demandeur) }}" method="POST" class="border rounded p-2">
         @csrf
         <div class="form-group mb-2">

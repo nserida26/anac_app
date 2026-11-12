@@ -699,7 +699,8 @@ Route::get('aeroports/export', [AeroportController::class, 'export'])->name('aer
             });
         // routes/web.php
 
-Route::middleware(['auth:web', 'verified', 'role:centre'])->prefix('centre')->name('centre.')->group(function () {
+// Espace centre de formation, partagé avec les instructeurs agréés (personnes physiques)
+Route::middleware(['auth:web', 'verified', 'role:centre|instructeur'])->prefix('centre')->name('centre.')->group(function () {
     Route::get('/', [CentreController::class, 'index'])->name('index');
     Route::get('/create', [CentreController::class, 'create'])->name('create');
     Route::post('/store', [CentreController::class, 'store'])->name('store');

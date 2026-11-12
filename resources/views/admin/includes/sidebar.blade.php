@@ -167,7 +167,7 @@
                                         <a href="{{ route('admin.examinateurs.index') }}" class="nav-link ">
 
                                             <i class="fas fa-user nav-icon"></i>
-                                            <p>@lang('trans.examiners')</p>
+                                            <p>@lang('trans.examinateurs_centres_formation')</p>
                                         </a>
                                     </li>
                                 </ul>

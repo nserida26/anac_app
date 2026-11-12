@@ -19,7 +19,7 @@ class DesignationExaminateurService
      */
     public function designer(Demandeur $demandeur, string $dateDebut, string $dateFin, array $typesLicenceIds): ?string
     {
-        if (!$demandeur->is_instructeur) {
+        if (!$demandeur->estInstructeur()) {
             return __('trans.designation_instructeur_requis');
         }
         if (!$demandeur->detientLicenceValide()) {
@@ -51,7 +51,7 @@ class DesignationExaminateurService
     public function verifierFormation(Demandeur $formateur, string $qualite, string $date, ?int $typeLicenceId): ?string
     {
         if ($qualite === 'instructeur') {
-            return $formateur->is_instructeur ? null : __('trans.pas_instructeur');
+            return $formateur->estInstructeur() ? null : __('trans.pas_instructeur');
         }
 
         if (!$typeLicenceId) {

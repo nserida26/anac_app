@@ -59,6 +59,7 @@ use App\Services\LicenseApplicationNotificationService;
 use App\Services\LicenceExpirationService;
 use App\Services\ModificationDemandeService;
 use App\Services\DesignationExaminateurService;
+use App\Services\InstructeurService;
 use App\Models\DesignationExaminateur;
 use App\Http\Requests\UpdateTypeDemandeRequest;
 use App\Http\Requests\UpdateTypeLicenceRequest;
@@ -2257,7 +2258,7 @@ class AdminController extends Controller
         }
     }
 
-    public function toggleStatus(Request $request, Demandeur $demandeur)
+    public function toggleStatus(Request $request, Demandeur $demandeur, InstructeurService $instructeurs)
     {
         $request->validate([
             // La qualité d'examinateur passe désormais par une désignation (types de licence + période).
@@ -2266,10 +2267,14 @@ class AdminController extends Controller
         ]);
 
         try {
-            $field = $request->field;
-            $demandeur->update([
-                $field => $request->value
-            ]);
+            // Agrément d'instructeur : rôle « instructeur » + espace de type instructeur (le rôle fait foi).
+            if ($request->boolean('value')) {
+                if ($refus = $instructeurs->agreer($demandeur)) {
+                    return response()->json(['success' => false, 'message' => $refus], 422);
+                }
+            } else {
+                $instructeurs->retirer($demandeur);
+            }
 
             return response()->json([
                 'success' => true,

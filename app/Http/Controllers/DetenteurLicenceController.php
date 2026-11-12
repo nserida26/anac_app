@@ -69,7 +69,7 @@ class DetenteurLicenceController extends Controller
 
         $designations = $demandeur->designationsExaminateur()->enVigueur()->with('typesLicence')->get();
         $qualites = array_values(array_filter([
-            $demandeur->is_instructeur ? 'instructeur' : null,
+            $demandeur->estInstructeur() ? 'instructeur' : null,
             $designations->isNotEmpty() ? 'examinateur' : null,
         ]));
 
@@ -205,7 +205,7 @@ class DetenteurLicenceController extends Controller
                     'whatsapp' => $demandeur->user->whatsapp ?? null,
                 ] : null,
                 'licence' => $licenceData,
-                'is_instructeur' => $demandeur->is_instructeur,
+                'is_instructeur' => $demandeur->estInstructeur(),
                 'is_examinateur' => $demandeur->estExaminateurDesigne(),
             ]
         ]);
