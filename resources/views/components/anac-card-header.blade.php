@@ -9,7 +9,7 @@
     $hasActions = isset($actions) && trim((string) $actions) !== '';
 @endphp
 
-<div {{ $attributes->merge(['class' => 'card-header']) }}>
+<div {{ $attributes->merge(['class' => 'card-header anac-card-header']) }}>
     <div class="anac-card-head">
         <span class="anac-card-head__icon"><i class="{{ $icon }}"></i></span>
         <h3 class="anac-card-head__title">{{ $title ?? $slot }}</h3>

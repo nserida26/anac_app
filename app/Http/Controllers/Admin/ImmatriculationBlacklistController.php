@@ -8,9 +8,30 @@ use Illuminate\Http\Request;
 
 class ImmatriculationBlacklistController extends Controller
 {
-    public function index()
+    /**
+     * Liste des motifs de blocage, avec recherche et filtre par type de correspondance.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function index(Request $request)
     {
-        $entries = ImmatriculationBlacklist::with('creePar')->latest()->get();
+        $search = trim((string) $request->input('q'));
+        $matchType = (string) $request->input('match_type', '');
+
+        $entries = ImmatriculationBlacklist::with('creePar')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('pattern', 'like', '%' . $search . '%')
+                        ->orWhere('motif', 'like', '%' . $search . '%');
+                });
+            })
+            ->when($matchType !== '', function ($query) use ($matchType) {
+                $query->where('match_type', $matchType);
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
 
         return view('admin.immatriculation-blacklists.index', compact('entries'));
     }

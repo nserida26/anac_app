@@ -225,6 +225,13 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
 
                 Route::post('/store', [App\Http\Controllers\DgDsvController::class, 'store_sc'])->name('dir.store');
                 Route::get('/sc', [App\Http\Controllers\DgDsvController::class, 'sc'])->name('dir.sc');
+
+                // Profil de la DTA : identité et changement de mot de passe.
+                Route::middleware('role:dta')->group(function () {
+                    Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'show'])->name('dir.profile');
+                    Route::put('/profile', [App\Http\Controllers\ProfileController::class, 'updateOwn'])->name('dir.profile.update');
+                    Route::put('/profile/password', [App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('dir.profile.password');
+                });
             });
         Route::middleware(['auth:web', 'verified', 'role:centre'])
             ->prefix('centre')
@@ -647,19 +654,28 @@ Route::post('/demandes/{id}/update-type-licence', [App\Http\Controllers\AdminCon
                 Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'index'])->name('profile');
                 Route::put('/profile', [App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
 
-                Route::resource('roles', RoleController::class);
-                Route::resource('users', UserController::class);
-                Route::resource('qualifications', QualificationController::class);
+                // Création et édition se font en modale depuis les listes :
+                // les routes create/edit ne sont plus exposées.
+                // Création, édition et consultation se font en modale depuis les
+                // listes : les routes create/edit/show ne sont plus exposées.
+                Route::resource('roles', RoleController::class)->except(['create', 'edit', 'show']);
+                Route::resource('users', UserController::class)->except(['create', 'edit', 'show']);
+                // Réinitialisation du mot de passe d'un compte par l'ANAC : action
+                // sensible réservée au rôle admin, sans mot de passe actuel.
+                Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])
+                    ->name('users.reset-password')
+                    ->middleware('role:admin');
+                Route::resource('qualifications', QualificationController::class)->except(['create', 'edit', 'show']);
                 Route::resource('autorites', AutoriteController::class);
                 Route::resource('settings', SettingController::class);
                 Route::resource('type-documents', TypeDocumentController::class);
                 Route::resource('type-document-autorisations', App\Http\Controllers\Admin\TypeDocumentAutorisationController::class);
-                Route::resource('compagnies', CompagnyController::class);
+                Route::resource('compagnies', CompagnyController::class)->except(['create', 'edit', 'show']);
                 Route::resource('centre-formations', CentreFormationController::class);
                 Route::resource('evaluateurs', EvaluateurController::class);
                 Route::resource('examinateurs', ExaminateurController::class);
                 Route::resource('simulateurs', SimulateurController::class);
-                Route::resource('type-avions', TypeAvionController::class);
+                Route::resource('type-avions', TypeAvionController::class)->except(['create', 'edit', 'show']);
                 Route::resource('type-demandes', TypeDemandeController::class);
                 Route::resource('aeroports', AeroportController::class);
                 Route::get('aeroports/map', [AeroportController::class, 'map'])->name('aeroports.map');

@@ -18,12 +18,36 @@ class CompagnyController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $compagnies = Compagny::paginate();
+        $search = trim((string) $request->input('q'));
+        $plafondState = (string) $request->input('plafond', '');
 
-        return view('admin.compagnies.index', compact('compagnies'))
-            ->with('i', (request()->input('page', 1) - 1) * $compagnies->perPage());
+        $compagnies = Compagny::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('nom_entreprise', 'like', '%' . $search . '%')
+                        ->orWhere('adresse', 'like', '%' . $search . '%');
+                });
+            })
+            ->when($plafondState === 'over', function ($query) {
+                $query->whereNotNull('plafond')->whereColumn('panier', '>', 'plafond');
+            })
+            ->when($plafondState === 'under', function ($query) {
+                $query->whereNotNull('plafond')->whereColumn('panier', '<=', 'plafond');
+            })
+            ->when($plafondState === 'none', function ($query) {
+                $query->whereNull('plafond');
+            })
+            ->orderBy('nom_entreprise')
+            ->paginate(15)
+            ->withQueryString();
+
+        // Comptes opérateurs disponibles pour la création / l'édition en modale.
+        $users = User::role('compagnie')->pluck('email', 'id');
+
+        return view('admin.compagnies.index', compact('compagnies', 'users'))
+            ->with('i', ($request->input('page', 1) - 1) * $compagnies->perPage());
     }
 
     /**
@@ -31,13 +55,6 @@ class CompagnyController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function create()
-    {
-        $compagny = new Compagny();
-        $users = User::role('compagnie')->pluck('email', 'id');
-        return view('admin.compagnies.create', compact('compagny', 'users'));
-    }
-
     /**
      * Store a newly created resource in storage.
      *
@@ -55,32 +72,11 @@ class CompagnyController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        $compagny = Compagny::find($id);
-
-        return view('admin.compagnies.show', compact('compagny'));
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  int $id
      * @return \Illuminate\Http\Response
      */
-    public function edit($id)
-    {
-        $users = User::role('compagnie')->pluck('email', 'id');
-        $compagny = Compagny::find($id);
-
-        return view('admin.compagnies.edit', compact('compagny', 'users'));
-    }
-
     /**
      * Update the specified resource in storage.
      *

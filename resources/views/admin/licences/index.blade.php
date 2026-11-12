@@ -169,9 +169,7 @@
             <div class="col-md-12">
                 <!-- Filter Section -->
                 <div class="card">
-                    <div class="card-header">
-                        <h5 class="mb-0">@lang('trans.filter_licences')</h5>
-                    </div>
+                    <x-anac-card-header icon="fas fa-filter" :title="__('trans.filter_licences')" />
                     <div class="card-body filter-section">
                         <form method="GET" action="{{ route('licences') }}" class="row" id="licencesFilterForm">
                             <div class="col-md-3">
@@ -272,7 +270,7 @@
                             </div>
                         </div>
                         <div class="table-responsive">
-                            <table class="table table-bordered table-striped" id="licences">
+                            <table class="table" id="licences">
                                 <thead>
                                     <tr>
                                         <th>@lang('trans.category')</th>

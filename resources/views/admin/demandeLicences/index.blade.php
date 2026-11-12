@@ -84,9 +84,8 @@
         <div class="row">
             <div class="col-md-12">
                 <div class="card">
-                    <div class="card-header">
-                        <h3 class="card-title">@lang('trans.applications')</h3>
-                    </div>
+                    <x-anac-card-header icon="fas fa-file-alt" :title="__('trans.license_applications')"
+                        :count="$demandes->count()" />
                     <div class="card-body">
                         {{-- Date Range Filter Section --}}
                         <div class="date-filter-container">
@@ -107,7 +106,7 @@
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table table-bordered table-striped" id="demandes">
+                            <table class="table" id="demandes">
                                 <thead>
                                     <tr>
                                         <th>@lang('trans.id')</th>

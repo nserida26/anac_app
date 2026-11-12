@@ -2488,6 +2488,27 @@ body.anac-app .anac-footer {
     background: #f7f9fc;
 }
 
+/* Destination déjà annotée : visible mais non sélectionnable. */
+.anac-app .anac-choice.is-locked {
+    cursor: not-allowed;
+    border-style: dashed;
+    background: #eef2f7;
+    opacity: 0.85;
+}
+
+.anac-app .anac-choice__badge {
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: #dbe3ec;
+    color: #475569;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
 /* Pastilles de directions */
 .anac-app .anac-check-chips {
     display: flex;
@@ -2522,6 +2543,30 @@ body.anac-app .anac-footer {
     border-color: var(--anac-primary);
     background: #e8f1fb;
     color: #2563a8;
+}
+
+/* Direction déjà destinataire : cochée, mais non modifiable depuis le transfert. */
+.anac-app .anac-check-chip.is-locked {
+    cursor: not-allowed;
+    border-style: dashed;
+    background: #eef2f7;
+    color: #475569;
+}
+
+.anac-app .anac-check-chip.is-locked:hover {
+    border-color: var(--anac-gray-200);
+}
+
+.anac-app .anac-check-chip__badge {
+    margin-left: 0.15rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: #dbe3ec;
+    color: #475569;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
 }
 
 /* Messages et aides de champ */
@@ -2804,4 +2849,366 @@ body.anac-app .anac-footer {
     .anac-app .anac-stats > .card-body {
         padding: 1rem;
     }
+}
+
+/* ================================================================
+   Espace /admin — coquille ANAC et compatibilité des écrans historiques
+   ================================================================ */
+
+/* Bouton du menu déroulant de la topbar : même rendu qu'un lien. */
+.anac-topbar__link--toggle {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font-family: inherit;
+    line-height: inherit;
+}
+
+.anac-topbar__link--toggle::after {
+    margin-left: 0.35rem;
+    vertical-align: middle;
+}
+
+.anac-topbar__dropdown .dropdown-menu {
+    min-width: 320px;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 0.6rem;
+    border: none;
+    border-radius: var(--anac-radius-sm);
+    box-shadow: var(--anac-shadow-lg);
+    font-family: var(--anac-font);
+}
+
+.anac-topbar__dropdown .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 6px;
+    color: var(--anac-gray-800);
+    font-size: 0.88rem;
+    white-space: normal;
+    transition: var(--anac-transition);
+}
+
+.anac-topbar__dropdown .dropdown-item i {
+    width: 18px;
+    text-align: center;
+    color: var(--anac-gray-600);
+}
+
+.anac-topbar__dropdown .dropdown-item:hover,
+.anac-topbar__dropdown .dropdown-item:focus {
+    background: var(--anac-gray-100);
+    color: var(--anac-primary);
+    text-decoration: none;
+}
+
+.anac-topbar__dropdown .dropdown-item.active {
+    background: rgba(200, 169, 81, 0.18);
+    color: var(--anac-primary);
+    font-weight: 600;
+}
+
+.anac-topbar__group + .anac-topbar__group {
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--anac-gray-200);
+}
+
+.anac-topbar__group-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.25rem;
+    padding: 0.35rem 0.7rem;
+    color: var(--anac-gray-600);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.anac-topbar__group-title i {
+    color: var(--anac-accent-hover);
+}
+
+/* Barres de filtres admin : neutralise les fonds bleutés hérités d'AdminLTE. */
+.anac-app .date-filter-container,
+.anac-app .filter-section {
+    padding: 1rem 1.15rem;
+    margin-bottom: 1.25rem;
+    background: var(--anac-gray-50);
+    border: 1px solid var(--anac-gray-200);
+    border-radius: var(--anac-radius);
+}
+
+.anac-app .date-filter-container label,
+.anac-app .filter-section label {
+    margin-bottom: 0.35rem;
+    color: var(--anac-gray-600);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.anac-app .date-filter-container label i,
+.anac-app .filter-section label i {
+    color: var(--anac-accent-hover);
+}
+
+.anac-app .date-filter-container .daterange-picker {
+    min-width: 260px;
+    padding: 0.5rem 0.85rem;
+    background: var(--anac-white);
+    border: 1px solid var(--anac-gray-400);
+    border-radius: var(--anac-radius-sm);
+    cursor: pointer;
+}
+
+/* Les en-têtes de carte historiques restent lisibles sans la sidebar AdminLTE. */
+.anac-app .card > .card-header .card-title {
+    margin: 0;
+    color: var(--anac-primary);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+@media (max-width: 767.98px) {
+    .anac-topbar__dropdown .dropdown-menu {
+        min-width: min(320px, calc(100vw - 2rem));
+        max-height: 60vh;
+    }
+
+    .anac-app .date-filter-container .daterange-picker {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+/* L'espace /admin expose davantage de liens : la topbar passe à la ligne plus tôt. */
+@media (max-width: 1365.98px) {
+    .anac-topbar--admin {
+        flex-wrap: wrap;
+        height: auto;
+        min-height: var(--anac-topbar-height);
+        padding: 0.5rem 1rem;
+        row-gap: 0.25rem;
+    }
+
+    .anac-topbar--admin .anac-topbar__nav {
+        flex-wrap: wrap;
+        margin-left: 0;
+    }
+
+    .anac-topbar--admin .anac-topbar__actions {
+        margin-left: auto;
+    }
+}
+
+/* En-tête de carte ANAC : aligne titre et compteur même sans AdminLTE. */
+.anac-app .card > .card-header:has(.anac-card-head) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+/* ================================================================
+   Espace /admin — écrans de gestion (CRUD et référentiels)
+   Cartes, en-têtes, tables et boutons des vues générées sont ramenés
+   sur la charte ANAC sans réécrire chaque écran.
+   ================================================================ */
+
+.anac-admin .card {
+    margin-bottom: 1.25rem;
+    border: 1px solid var(--anac-gray-200);
+    border-radius: var(--anac-radius);
+    box-shadow: var(--anac-shadow-sm);
+}
+
+.anac-admin .card-header {
+    padding: 1rem 1.25rem;
+    background: var(--anac-white);
+    border-bottom: 1px solid var(--anac-gray-200);
+    border-radius: var(--anac-radius) var(--anac-radius) 0 0;
+}
+
+/* En-tête coloré historique (ex. liste des aéroports). */
+.anac-admin .card-header.bg-primary {
+    background: linear-gradient(135deg, var(--anac-primary) 0%, var(--anac-primary-light) 100%) !important;
+    border-bottom: 3px solid var(--anac-accent);
+    color: var(--anac-white);
+}
+
+.anac-admin .card-header.bg-primary .card-title,
+.anac-admin .card-header.bg-primary h3,
+.anac-admin .card-header.bg-primary h5 {
+    color: var(--anac-white);
+}
+
+/* Titres de carte, y compris l'ancien conteneur #card_title des vues générées. */
+.anac-admin .card-header > .card-title,
+.anac-admin .card-header > h5,
+.anac-admin .card-header #card_title {
+    margin: 0;
+    color: var(--anac-primary);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.anac-admin .card-body {
+    padding: 1.15rem 1.25rem;
+}
+
+.anac-admin .row > [class*="col-"] > .card:last-child {
+    margin-bottom: 0;
+}
+
+/* ── Boutons : palette douce de la charte (alignée sur .anac-action) ── */
+.anac-admin .btn {
+    border-radius: var(--anac-radius-sm);
+    font-weight: 600;
+    transition: var(--anac-transition);
+}
+
+.anac-admin .btn-primary,
+.anac-admin .btn-primary:focus {
+    background: linear-gradient(135deg, var(--anac-primary) 0%, var(--anac-primary-light) 100%);
+    border-color: transparent;
+    color: var(--anac-white);
+    box-shadow: var(--anac-shadow-sm);
+}
+
+.anac-admin .btn-primary:hover,
+.anac-admin .btn-primary:active {
+    background: linear-gradient(135deg, var(--anac-primary) 0%, var(--anac-primary-light) 100%);
+    border-color: transparent;
+    color: var(--anac-white);
+    filter: brightness(1.12);
+}
+
+.anac-admin .btn-info,
+.anac-admin .btn-info:focus {
+    background-color: #e8f1fb;
+    border-color: transparent;
+    color: #2563a8;
+}
+
+.anac-admin .btn-info:hover,
+.anac-admin .btn-info:active {
+    background-color: #d7e7f8;
+    border-color: transparent;
+    color: #2563a8;
+}
+
+.anac-admin .btn-success,
+.anac-admin .btn-success:focus {
+    background-color: #e7f6ed;
+    border-color: transparent;
+    color: #1e7a47;
+}
+
+.anac-admin .btn-success:hover,
+.anac-admin .btn-success:active {
+    background-color: #d6eedf;
+    border-color: transparent;
+    color: #1e7a47;
+}
+
+.anac-admin .btn-warning,
+.anac-admin .btn-warning:focus {
+    background-color: #fdf4dd;
+    border-color: transparent;
+    color: #9c7c1a;
+}
+
+.anac-admin .btn-warning:hover,
+.anac-admin .btn-warning:active {
+    background-color: #f9ebc4;
+    border-color: transparent;
+    color: #9c7c1a;
+}
+
+.anac-admin .btn-danger,
+.anac-admin .btn-danger:focus {
+    background-color: #fdecec;
+    border-color: transparent;
+    color: #c0392b;
+}
+
+.anac-admin .btn-danger:hover,
+.anac-admin .btn-danger:active {
+    background-color: #fadbdb;
+    border-color: transparent;
+    color: #c0392b;
+}
+
+.anac-admin .btn-secondary,
+.anac-admin .btn-secondary:focus {
+    background-color: var(--anac-gray-100);
+    border-color: transparent;
+    color: var(--anac-gray-600);
+}
+
+.anac-admin .btn-secondary:hover,
+.anac-admin .btn-secondary:active {
+    background-color: var(--anac-gray-200);
+    border-color: transparent;
+    color: var(--anac-gray-800);
+}
+
+/* Bouton posé sur un en-tête navy (ex. « Nouveau » des aéroports). */
+.anac-admin .card-header.bg-primary .btn-light {
+    background-color: rgba(255, 255, 255, 0.94);
+    border-color: transparent;
+    color: var(--anac-primary);
+}
+
+.anac-admin .card-header.bg-primary .btn-light:hover {
+    background-color: var(--anac-white);
+    color: var(--anac-primary);
+}
+
+.anac-admin .btn-outline-primary {
+    background: transparent;
+    border: 1px solid var(--anac-primary);
+    color: var(--anac-primary);
+}
+
+.anac-admin .btn-outline-primary:hover,
+.anac-admin .btn-outline-primary:active {
+    background: var(--anac-primary);
+    border-color: var(--anac-primary);
+    color: var(--anac-white);
+}
+
+/* Actions d'une ligne de tableau : alignées horizontalement. */
+.anac-admin .card-body td form {
+    display: inline-block;
+    margin: 0 0.15rem 0.15rem 0;
+}
+
+.anac-admin .card-body td .btn {
+    margin: 0 0.15rem 0.15rem 0;
+}
+
+/* En-tête de carte ANAC : le bloc d'actions reste collé à droite, même sans flex natif. */
+.anac-app .anac-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.anac-app .anac-card-header .anac-card-head {
+    flex: 1 1 auto;
+}
+
+.anac-app .anac-card-header .anac-card-head__actions {
+    margin-left: auto;
 }

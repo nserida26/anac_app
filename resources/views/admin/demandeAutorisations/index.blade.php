@@ -1,455 +1,425 @@
 @extends('layouts.admin')
 
 @section('title')
-    @lang('trans.dashboard_admin')
+    @lang('trans.autorization_applications')
 @endsection
 
 @section('contentheader')
-    @lang('trans.dashboard_admin')
+    @lang('trans.autorization_applications') ({{ $demandeAutorisations->total() }})
 @endsection
 
 @section('contentheaderlink')
-    <a href="{{ route('demandeAutorisations') }}">
-        @lang('trans.dashboard_admin')
-    </a>
+    <a href="{{ route('demandeAutorisations') }}"> @lang('trans.autorization_applications') </a>
 @endsection
 
 @section('contentheaderactive')
-    @lang('trans.dashboard_admin')
+    @lang('trans.autorization_applications')
 @endsection
 
 @push('css')
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-responsive/css/responsive.bootstrap4.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/select2/css/select2.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
     <style>
-        .badge-submitted { background-color: #17a2b8; color: white; }
-        .badge-under_review { background-color: #ffc107; color: black; }
-        .badge-service_approved { background-color: #28a745; color: white; }
-        .badge-paid { background-color: #007bff; color: white; }
-        .badge-payment_confirmed { background-color: #20c997; color: white; }
-        
-        .badge-rejected { background-color: #dc3545; color: white; }
-        .filter-section { margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 5px; }
-        .status-badge { cursor: pointer; transition: opacity 0.3s; }
-        .status-badge:hover { opacity: 0.8; }
+        /* Libellés de statut du circuit (mêmes couleurs que la liste DTA). */
+        .badge-draft { background-color: #6c757d; color: #fff; }
+        .badge-submitted { background-color: #17a2b8; color: #fff; }
+        .badge-under_review { background-color: #ffc107; color: #1b2634; }
+        .badge-service_approved { background-color: #28a745; color: #fff; }
+        .badge-paid { background-color: #007bff; color: #fff; }
+        .badge-payment_confirmed { background-color: #20c997; color: #fff; }
+        .badge-issued { background-color: #0b2c4d; color: #fff; }
+        .badge-rejected { background-color: #dc3545; color: #fff; }
     </style>
 @endpush
 
 @section('content')
-    <div class="container-fluid">
-        @if($demandeAutorisations->isNotEmpty())
-            <div class="row">
-                <div class="col-md-12">
-                    <!-- Filtres avancés -->
-                    <div class="filter-section">
-                        <div class="row">
-                            <div class="col-md-3">
-                                <label>@lang('trans.filter_by_status')</label>
-                                <select id="etatFilter" class="form-control select2">
-                                    <option value="">@lang('trans.all_statuses')</option>
-                                    <option value="submitted">@lang('trans.submitted')</option>
-                                    <option value="under_review">@lang('trans.under_review')</option>
-                                    <option value="service_approved">@lang('trans.service_approved')</option>
-                                    <option value="paid">@lang('trans.paid')</option>
-                                    <option value="payment_confirmed">@lang('trans.payment_confirmed')</option>
-                                    
-                                    <option value="rejected">@lang('trans.rejected')</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label>@lang('trans.filter_by_date')</label>
-                                <input type="text" id="dateRangeFilter" class="form-control" placeholder="Sélectionner une période">
-                            </div>
-                            
-                            <div class="col-md-3">
-                                <label>&nbsp;</label>
-                                <button id="resetFilters" class="btn btn-secondary form-control">
-                                    <i class="fas fa-undo"></i> @lang('trans.reset_filters')
-                                </button>
-                            </div>
-                        </div>
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    {{-- Barre d'outils : recherche et pagination à gauche. --}}
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                        <form method="GET" action="{{ route('demandeAutorisations') }}"
+                            class="form-inline flex-grow-1 mb-0">
+                            <input type="text" name="q" value="{{ request('q') }}"
+                                class="form-control form-control-sm mr-2 mb-2"
+                                placeholder="@lang('trans.code')..." aria-label="@lang('trans.search')">
+
+                            @if (request()->filled('per_page'))
+                                <input type="hidden" name="per_page" value="{{ request('per_page') }}">
+                            @endif
+
+                            <button type="submit" class="btn btn-sm btn-primary mr-2 mb-2">
+                                <i class="fas fa-search" aria-hidden="true"></i> @lang('trans.search')
+                            </button>
+
+                            <button type="button" class="btn btn-sm anac-filter-btn mr-2 mb-2" data-toggle="modal"
+                                data-target="#demandeFiltersModal">
+                                <i class="fas fa-filter" aria-hidden="true"></i> @lang('trans.filter')
+                                @if (request()->filled('per_page') && (int) request('per_page') !== 20)
+                                    <span class="badge ml-1">1</span>
+                                @endif
+                            </button>
+
+                            @if (request()->filled('q') || request()->filled('per_page'))
+                                <a href="{{ route('demandeAutorisations') }}"
+                                    class="btn btn-sm btn-outline-secondary mb-2">
+                                    <i class="fas fa-times" aria-hidden="true"></i> @lang('trans.reset')
+                                </a>
+                            @endif
+                        </form>
+
+                        <span class="text-muted small mb-2">
+                            {{ $demandeAutorisations->total() }} @lang('trans.applications')
+                        </span>
                     </div>
 
-                    <div class="card">
-                        <div class="card-header">
-                            <h3 class="card-title">
-                                <i class="fas fa-file-alt mr-2"></i>@lang('trans.applications')
-                                <span class="badge badge-primary ml-2">{{ $demandeAutorisations->count() }}</span>
-                            </h3>
-                            <div class="card-tools">
-                                <button type="button" class="btn btn-tool" data-card-widget="collapse">
-                                    <i class="fas fa-minus"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="card-body">
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-striped table-hover" id="applicationsTable">
-                                    <thead>
-                                        <tr>
-                                            <th>@lang('trans.submission_date')</th>
-                                            <th>@lang('trans.creation_date')</th>
-                                            <th>@lang('trans.code')</th>
-                                            <th>@lang('trans.type_application')</th>
-                                            <th>@lang('trans.type_flight')</th>
-                                            <th>@lang('trans.start_date')</th>
-                                            <th>@lang('trans.end_date')</th>
-                                            <th>@lang('trans.applicant')</th>
-                                            <th>@lang('trans.plane')</th>
-                                            <th>@lang('trans.status')</th>
-                                            <th>@lang('trans.actions')</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @foreach($demandeAutorisations as $demande)
-                                            @php
-                                                $etat = $demande->etat_workflow;
-                                                $canView = (optional($demande->etatDemande)->compagnie_cree_demande ?? false)
-                                                    && ((optional($demande->etatDemande)->dta_annoter ?? false)
-                                                        || (optional($demande->etatDemande)->dg_annoter_admin ?? false));
-                                                // Même condition que le bouton "Tout Valider" de la fiche détail (show) :
-                                                // aucune ligne rejetée, aucune autorisation déjà délivrée, pas déjà tout validé.
-                                                $rowAutorisation = $demande->autorisation($demande->id);
-                                                $canValidateAll = $canView
-                                                    && empty($rowAutorisation)
-                                                    && !$demande->hasInvalidComponents()
-                                                    && !$demande->isFullyValidated();
-                                                // Une fois toutes les lignes validées (Tout Valider ci-dessus, ou une
-                                                // par une), la SRTA confirme le dossier via l'action srta_valider —
-                                                // distincte de service_valider (déclenchable aussi par la DTA) : voir
-                                                // authorizeWorkflowAction(). Sans ça, aucune fiche n'expose ce bouton
-                                                // pour la SRTA, qui doit alors attendre la DTA (service_valider).
-                                                $canSrtaValider = $canView
-                                                    && auth()->user()->hasRole('admin')
-                                                    && empty($rowAutorisation)
-                                                    && !$demande->hasInvalidComponents()
-                                                    && $demande->isFullyValidated()
-                                                    && !(optional($demande->etatDemande)->srta_valider ?? false);
-                                            @endphp
-                                            <tr data-etat="{{ $etat }}" data-type="{{ $demande->type->id }}">
-                                                <td data-order="{{ $demande->created_at ? strtotime($demande->created_at) : 0 }}">
-                                                    {{ $demande->created_at ? $demande->created_at->format('d-m-Y H:i') : 'N/A' }}
-                                                </td>
-                                                <td data-order="{{ $demande->date_soumission ? strtotime($demande->date_soumission) : 0 }}">
-                                                    {{ $demande->date_soumission ? \Carbon\Carbon::parse($demande->date_soumission)->format('d-m-Y H:i') : 'N/A' }}
-                                                </td>
-                                                <td><span class="badge badge-info">{{ $demande->code }}</span></td>
-                                                <td>{{ $demande->type->libelle }}</td>
-                                                <td>{{ $demande->typeVol->nom ?? 'N/A' }}</td>
-                                                <td>{{ \Carbon\Carbon::parse($demande->date_debut)->format('d-m-Y') }}</td>
-                                                <td>{{ \Carbon\Carbon::parse($demande->date_fin)->format('d-m-Y') }}</td>
-                                                <td>
-                                                    @if($demande->user && $demande->user->demandeur)
-                                                        <strong>{{ strtoupper($demande->user->demandeur->np) }}</strong><br>
-                                                        <small class="text-muted">{{ $demande->user->email }}</small>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    @foreach($demande->avions as $avion)
-                                                        <span class="badge badge-secondary">{{ $avion->immatriculation }}</span>
+                    <div class="table-responsive">
+                        <table class="table anac-table anac-table--dir">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@lang('trans.code')</th>
+                                    <th scope="col">@lang('trans.applicant')</th>
+                                    <th scope="col" class="col-secondary">@lang('trans.type_application')</th>
+                                    <th scope="col" class="col-secondary">@lang('trans.type_flight')</th>
+                                    <th scope="col">@lang('trans.periode')</th>
+                                    <th scope="col">@lang('trans.status')</th>
+                                    <th scope="col" class="text-right">@lang('trans.actions')</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($demandeAutorisations as $demande)
+                                    @php
+                                        $etat = $demande->etat_workflow;
+                                        $dateFin = $demande->date_fin ? \Carbon\Carbon::parse($demande->date_fin) : null;
+
+                                        $canView = (optional($demande->etatDemande)->compagnie_cree_demande ?? false)
+                                            && ((optional($demande->etatDemande)->dta_annoter ?? false)
+                                                || (optional($demande->etatDemande)->dg_annoter_admin ?? false));
+
+                                        $rowAutorisation = $demande->autorisation($demande->id);
+
+                                        $canValidateAll = $canView
+                                            && empty($rowAutorisation)
+                                            && !$demande->hasInvalidComponents()
+                                            && !$demande->isFullyValidated();
+
+                                        $canSrtaValider = $canView
+                                            && auth()->user()->hasRole('admin')
+                                            && empty($rowAutorisation)
+                                            && !$demande->hasInvalidComponents()
+                                            && $demande->isFullyValidated()
+                                            && !(optional($demande->etatDemande)->srta_valider ?? false);
+
+                                        $badgeClass = match ($etat) {
+                                            'draft' => 'badge-draft',
+                                            'submitted' => 'badge-submitted',
+                                            'under_review' => 'badge-under_review',
+                                            'service_approved' => 'badge-service_approved',
+                                            'paid' => 'badge-paid',
+                                            'payment_confirmed' => 'badge-payment_confirmed',
+                                            'rejected' => 'badge-rejected',
+                                            default => 'badge--neutral',
+                                        };
+                                    @endphp
+
+                                    <tr>
+                                        <td data-label="@lang('trans.code')">
+                                            <span class="anac-code">{{ $demande->code ?? 'N/A' }}</span>
+                                        </td>
+
+                                        <td data-label="@lang('trans.applicant')">
+                                            <i class="fas fa-user anac-cell-icon anac-cell-icon--applicant"
+                                                aria-hidden="true"></i>
+                                            {{ strtoupper(optional(optional($demande->user)->demandeur)->np ?? 'N/A') }}
+                                        </td>
+
+                                        <td class="col-secondary" data-label="@lang('trans.type_application')">
+                                            <i class="fas fa-file-signature anac-cell-icon anac-cell-icon--type"
+                                                aria-hidden="true"></i>
+                                            {{ optional($demande->type)->libelle ?? 'N/A' }}
+                                        </td>
+
+                                        <td class="col-secondary" data-label="@lang('trans.type_flight')">
+                                            <span class="anac-flight-types">{{ optional($demande->typeVol)->nom ?? 'N/A' }}</span>
+
+                                            @if ($demande->avions->isNotEmpty())
+                                                <div class="anac-planes">
+                                                    @foreach ($demande->avions->take(3) as $avion)
+                                                        <span class="badge badge--neutral"><i class="fas fa-plane"
+                                                                aria-hidden="true"></i>
+                                                            {{ $avion->immatriculation }}</span>
                                                     @endforeach
-                                                </td>
-                                                <td>
-                                                    @php
-                                                        $badgeClass = match($etat) {
-                                                            'submitted' => 'badge-submitted',
-                                                            'under_review' => 'badge-under_review',
-                                                            'service_approved' => 'badge-service_approved',
-                                                            'paid' => 'badge-paid',
-                                                            'payment_confirmed' => 'badge-payment_confirmed',
-                                                            
-                                                            'rejected' => 'badge-rejected',
-                                                            default => 'badge-secondary'
-                                                        };
-                                                    @endphp
-                                                    <span class="badge {{ $badgeClass }} status-badge" 
-                                                          onclick="filterByStatus('{{ $etat }}')"
-                                                          title="@lang('trans.click_to_filter')">
-                                                        {{ __("trans.{$etat}") }}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <div class="btn-group" role="group">
-                                                        @if($canView)
-                                                            <a href="{{ route('demandeAutorisations.show', $demande->id) }}" 
-                                                               class="btn btn-info btn-sm" 
-                                                               title="@lang('trans.view_details_hint')" aria-label="@lang('trans.view_details_hint')">
-                                                                <i class="fas fa-eye"></i>
-                                                            </a>
-                                                        @endif
 
-                                                        @if($demande->has_issues ?? false)
-                                                            <button type="button"
-                                                                    class="btn btn-warning btn-sm"
-                                                                    data-toggle="modal"
-                                                                    data-target="#issuesModal-{{ $demande->id }}"
-                                                                    title="@lang('trans.view_issues_hint')" aria-label="@lang('trans.view_issues_hint')">
-                                                                <i class="fas fa-exclamation-triangle"></i>
-                                                            </button>
-                                                        @endif
-
-                                                        @if($canValidateAll)
-                                                            <button type="button"
-                                                                    class="btn btn-success btn-sm validate-all-btn"
-                                                                    data-demande-id="{{ $demande->id }}"
-                                                                    title="@lang('trans.validate_all_hint')" aria-label="@lang('trans.validate_all_hint')">
-                                                                <i class="fas fa-check-double"></i>
-                                                            </button>
-                                                        @endif
-
-                                                        @if($canSrtaValider)
-                                                            <form action="{{ route('update-state', $demande->id) }}" method="POST" class="d-inline">
-                                                                @csrf
-                                                                <input type="hidden" name="action" value="srta_valider">
-                                                                <input type="hidden" name="is_approved" value="1">
-                                                                {{-- Icone dediee a la verification + libelle au survol. --}}
-                                                                <button type="submit" class="btn btn-primary btn-sm"
-                                                                        onclick="return confirm('@lang('trans.confirm_srta_validation')')"
-                                                                        title="@lang('trans.confirm_srta_verification_hint')"
-                                                                        aria-label="@lang('trans.confirm_srta_verification_hint')">
-                                                                    <i class="fas fa-clipboard-check"></i>
-                                                                </button>
-                                                            </form>
-                                                        @endif
-
-                                                        @if(!empty($demande->autorisation($demande->id)))
-                                                            <a target="_blank" 
-                                                               href="{{ route('autorisations.print', $demande->autorisation($demande->id)) }}"
-                                                               class="btn btn-primary btn-sm" 
-                                                               title="@lang('trans.print_authorization_hint')" aria-label="@lang('trans.print_authorization_hint')">
-                                                                <i class="fas fa-print"></i>
-                                                            </a>
-                                                        @endif
-
-                                                        @if($demande->paiement && $demande->paiement->statut == 'on_hold')
-                                                            <a href="{{ route('daf.invoiceAutorisation', $demande->paiement->id) }}"
-                                                               class="btn btn-warning btn-sm"
-                                                               target="_blank"
-                                                               title="@lang('trans.view_invoice_hint')" aria-label="@lang('trans.view_invoice_hint')">
-                                                                <i class="fas fa-file-invoice"></i>
-                                                            </a>
-                                                        @endif
-
-                                                        {{-- Réinitialisation proposée tant que la demande est à l'étude. --}}
-                                                        @if(optional($demande->etatDemande)->compagnie_cree_demande
-                                                            && $demande->etat_workflow === 'under_review')
-                                                            <form action="{{ route('update-state', $demande->id) }}" method="POST" class="d-inline" id="resetAdminForm-{{ $demande->id }}">
-                                                                @csrf
-                                                                <input type="hidden" name="action" value="reset_to_admin_stage">
-                                                                <input type="hidden" name="motif" id="resetAdminMotif-{{ $demande->id }}">
-                                                                <button type="button" class="btn btn-outline-secondary btn-sm"
-                                                                        onclick="openResetStageModal('resetAdminForm-{{ $demande->id }}', 'resetAdminMotif-{{ $demande->id }}', '@lang('trans.confirm_reset_to_admin_stage')', { code: '{{ $demande->code }}' })"
-                                                                        title="@lang('trans.reset_to_admin_stage_hint')" aria-label="@lang('trans.reset_to_admin_stage_hint')">
-                                                                    <i class="fas fa-undo"></i>
-                                                                </button>
-                                                            </form>
-                                                        @endif
-                                                    </div>
-                                                </td>
-                                            </tr>
-
-                                            <!-- Modal des Erreurs/Issues -->
-                                            @if($demande->has_issues ?? false)
-                                                @include('dir.demandeAutorisations.modals.issues', ['demande' => $demande])
+                                                    @if ($demande->avions->count() > 3)
+                                                        <span class="badge badge--neutral">+{{ $demande->avions->count() - 3 }}</span>
+                                                    @endif
+                                                </div>
                                             @endif
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
+                                        </td>
+
+                                        <td data-label="@lang('trans.periode')">
+                                            <span class="anac-dates">
+                                                <span class="anac-date-chip anac-date-chip--start">
+                                                    <i class="fas fa-calendar-alt" aria-hidden="true"></i>
+                                                    {{ $demande->date_debut ? \Carbon\Carbon::parse($demande->date_debut)->format('d/m/Y') : 'N/A' }}
+                                                </span>
+                                                <span
+                                                    class="anac-date-chip anac-date-chip--end {{ $dateFin && $dateFin->isPast() ? 'is-danger' : '' }}">
+                                                    <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                                                    {{ $dateFin ? $dateFin->format('d/m/Y') : 'N/A' }}
+                                                </span>
+                                            </span>
+                                        </td>
+
+                                        <td data-label="@lang('trans.status')">
+                                            <span class="badge {{ $badgeClass }}">
+                                                {{ __("trans.{$etat}") }}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <div class="anac-actions justify-content-end">
+                                                @if ($canView)
+                                                    <a href="{{ route('demandeAutorisations.show', $demande->id) }}"
+                                                        class="btn anac-action anac-action--grey"
+                                                        data-toggle="tooltip" title="@lang('trans.view_details_hint')"
+                                                        aria-label="@lang('trans.view_details_hint')">
+                                                        <i class="fas fa-eye" aria-hidden="true"></i>
+                                                    </a>
+                                                @endif
+
+                                                @if ($demande->has_issues ?? false)
+                                                    <button type="button" class="btn anac-action anac-action--pink"
+                                                        data-toggle="modal" data-target="#issuesModal-{{ $demande->id }}"
+                                                        title="@lang('trans.view_issues_hint')"
+                                                        aria-label="@lang('trans.view_issues_hint')">
+                                                        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                                                    </button>
+                                                @endif
+
+                                                @if ($canValidateAll)
+                                                    <button type="button"
+                                                        class="btn anac-action anac-action--green validate-all-btn"
+                                                        data-demande-id="{{ $demande->id }}" data-toggle="tooltip"
+                                                        title="@lang('trans.validate_all_hint')"
+                                                        aria-label="@lang('trans.validate_all_hint')">
+                                                        <i class="fas fa-check-double" aria-hidden="true"></i>
+                                                    </button>
+                                                @endif
+
+                                                @if ($canSrtaValider)
+                                                    <form action="{{ route('update-state', $demande->id) }}" method="POST"
+                                                        class="d-inline">
+                                                        @csrf
+                                                        <input type="hidden" name="action" value="srta_valider">
+                                                        <input type="hidden" name="is_approved" value="1">
+                                                        <button type="submit" class="btn anac-action anac-action--blue"
+                                                            onclick="return confirm('@lang('trans.confirm_srta_validation')')"
+                                                            data-toggle="tooltip"
+                                                            title="@lang('trans.confirm_srta_verification_hint')"
+                                                            aria-label="@lang('trans.confirm_srta_verification_hint')">
+                                                            <i class="fas fa-clipboard-check" aria-hidden="true"></i>
+                                                        </button>
+                                                    </form>
+                                                @endif
+
+                                                @if (!empty($rowAutorisation))
+                                                    <a target="_blank" rel="noopener"
+                                                        href="{{ route('autorisations.print', $rowAutorisation) }}"
+                                                        class="btn anac-action anac-action--grey" data-toggle="tooltip"
+                                                        title="@lang('trans.print_authorization_hint')"
+                                                        aria-label="@lang('trans.print_authorization_hint')">
+                                                        <i class="fas fa-print" aria-hidden="true"></i>
+                                                    </a>
+                                                @endif
+
+                                                @if ($demande->paiement && $demande->paiement->statut == 'on_hold')
+                                                    <a target="_blank" rel="noopener"
+                                                        href="{{ route('daf.invoiceAutorisation', $demande->paiement->id) }}"
+                                                        class="btn anac-action anac-action--yellow" data-toggle="tooltip"
+                                                        title="@lang('trans.view_invoice_hint')"
+                                                        aria-label="@lang('trans.view_invoice_hint')">
+                                                        <i class="fas fa-file-invoice" aria-hidden="true"></i>
+                                                    </a>
+                                                @endif
+
+                                                @if (optional($demande->etatDemande)->compagnie_cree_demande &&
+                                                        $demande->etat_workflow === 'under_review')
+                                                    <form action="{{ route('update-state', $demande->id) }}" method="POST"
+                                                        class="d-inline" id="resetAdminForm-{{ $demande->id }}">
+                                                        @csrf
+                                                        <input type="hidden" name="action" value="reset_to_admin_stage">
+                                                        <input type="hidden" name="motif"
+                                                            id="resetAdminMotif-{{ $demande->id }}">
+                                                        <button type="button" class="btn anac-action anac-action--red"
+                                                            onclick="promptResetStage('resetAdminForm-{{ $demande->id }}', 'resetAdminMotif-{{ $demande->id }}', '@lang('trans.confirm_reset_to_admin_stage')')"
+                                                            data-toggle="tooltip"
+                                                            title="@lang('trans.reset_to_admin_stage_hint')"
+                                                            aria-label="@lang('trans.reset_to_admin_stage_hint')">
+                                                            <i class="fas fa-undo" aria-hidden="true"></i>
+                                                        </button>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="7">
+                                            <div class="anac-empty">
+                                                <i class="far fa-folder-open" aria-hidden="true"></i>
+                                                <p class="mb-1">
+                                                    @lang(request()->filled('q') ? 'trans.no_results' : 'trans.no_applications_found')
+                                                </p>
+                                                <p class="mb-0 text-muted">@lang('trans.no_applications_available')</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                @if ($demandeAutorisations->hasPages())
+                    <div class="card-footer anac-pagination-bar">
+                        {{ $demandeAutorisations->links() }}
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    {{-- Modales d'anomalies, rendues hors du tableau pour ne pas être rognées. --}}
+    @foreach ($demandeAutorisations as $demande)
+        @if ($demande->has_issues ?? false)
+            @include('dir.demandeAutorisations.modals.issues', ['demande' => $demande])
+        @endif
+    @endforeach
+
+    {{-- Modale de réinitialisation du circuit (partial partagé DTA). --}}
+    @include('dir.demandeAutorisations.partials.reset-modal')
+
+    {{-- Filtres : nombre d'éléments par page. --}}
+    <div class="modal fade" id="demandeFiltersModal" tabindex="-1" role="dialog"
+        aria-labelledby="demandeFiltersModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content anac-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="demandeFiltersModalLabel">
+                        <i class="fas fa-filter" aria-hidden="true"></i> @lang('trans.filters')
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="@lang('trans.close')">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <form method="GET" action="{{ route('demandeAutorisations') }}">
+                    <input type="hidden" name="q" value="{{ request('q') }}">
+
+                    <div class="modal-body">
+                        <div class="form-group mb-0">
+                            <label for="filter_per_page">@lang('trans.per_page')</label>
+                            <select name="per_page" id="filter_per_page" class="form-control">
+                                @foreach ($perPageOptions as $option)
+                                    <option value="{{ $option }}"
+                                        {{ (int) $perPage === (int) $option ? 'selected' : '' }}>
+                                        {{ $option }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
-                </div>
-            </div>
-        @else
-            <div class="row">
-                <div class="col-md-12">
-                    <div class="alert alert-info text-center">
-                        <i class="fas fa-info-circle fa-3x mb-3"></i>
-                        <h4>@lang('trans.no_applications_found')</h4>
-                        <p>@lang('trans.no_applications_available')</p>
+
+                    <div class="modal-footer">
+                        <a href="{{ route('demandeAutorisations') }}" class="btn btn-outline-secondary mr-auto">
+                            <i class="fas fa-times" aria-hidden="true"></i> @lang('trans.reset')
+                        </a>
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                            @lang('trans.close')
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-check" aria-hidden="true"></i> @lang('trans.apply')
+                        </button>
                     </div>
-                </div>
+                </form>
             </div>
-        @endif
+        </div>
     </div>
 @endsection
 
 @push('script')
-    <script src="{{ asset('assets/admin/plugins/datatables/jquery.dataTables.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/dataTables.responsive.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/responsive.bootstrap4.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/select2/js/select2.full.min.js') }}"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
 @endpush
 
-@include('dir.demandeAutorisations.partials.reset-modal')
-
 @push('custom')
-<script>
-    function promptResetStage(formId, motifInputId, confirmMessage) {
-        if (!confirm(confirmMessage)) {
-            return false;
-        }
-
-        const motif = prompt("@lang('trans.enter_motif')", '');
-        if (motif === null) {
-            return false;
-        }
-
-        document.getElementById(motifInputId).value = motif.trim();
-        document.getElementById(formId).submit();
-    }
-
-    // "Tout Valider" directement depuis la liste (même action que sur la fiche détail)
-    $(document).on('click', '.validate-all-btn', function() {
-        if (!confirm("@lang('trans.validate_all_confirmation')")) {
-            return;
-        }
-
-        const $btn = $(this);
-        $btn.prop('disabled', true);
-
-        $.ajax({
-            url: "{{ route('validate.all.items') }}",
-            method: 'POST',
-            data: {
-                demande_id: $btn.data('demande-id'),
-                _token: $('meta[name="csrf-token"]').attr('content')
-            },
-            success: function(response) {
-                toastr.success(response.message || "@lang('trans.success')");
-                setTimeout(() => window.location.reload(), 1200);
-            },
-            error: function(xhr) {
-                toastr.error(xhr.responseJSON?.message || "@lang('trans.error_occurred')");
-                $btn.prop('disabled', false);
+    <script>
+        // Réinitialisation du circuit : motif demandé avant l'envoi.
+        function promptResetStage(formId, motifInputId, confirmMessage) {
+            if (!confirm(confirmMessage)) {
+                return false;
             }
-        });
-    });
 
-    $(document).ready(function() {
-        // Empêche la double-soumission d'une action de workflow (double-clic sur
-        // "Valider"/"Valider SRTA"...), source possible de doublons de code_autorisation.
-        $(document).on('submit', 'form', function() {
-            $(this).find('button[type="submit"]').prop('disabled', true);
-        });
+            const motif = prompt("@lang('trans.enter_motif')", '');
+            if (motif === null) {
+                return false;
+            }
 
-        // Initialisation des Select2
-        $('.select2').select2({
-            theme: 'bootstrap4',
-            width: '100%'
-        });
+            document.getElementById(motifInputId).value = motif.trim();
+            document.getElementById(formId).submit();
+        }
 
-        // Configuration de DataTable
-        const table = $('#applicationsTable').DataTable({
-            order: [[0, "desc"]],
-            pageLength: 25,
-            responsive: true,
-            language: {
-                url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/fr-FR.json",
-                search: "@lang('trans.search')",
-                lengthMenu: "@lang('trans.show_entries')",
-                info: "@lang('trans.showing_entries')"
-            },
-            columnDefs: [
-                {
-                    targets: [0, 1, 5, 6],
-                    type: "date-eu"
-                },
-                {
-                    targets: -1,
-                    orderable: false,
-                    searchable: false,
-                    width: "120px"
+        $(function() {
+            $('[data-toggle="tooltip"]').tooltip({
+                container: 'body',
+                trigger: 'hover'
+            });
+
+            // Empêche la double-soumission d'une action de workflow.
+            $(document).on('submit', 'form', function() {
+                $(this).find('button[type="submit"]').prop('disabled', true);
+            });
+
+            // "Tout Valider" depuis la liste (même action que sur la fiche détail).
+            $(document).on('click', '.validate-all-btn', function() {
+                if (!confirm("@lang('trans.validate_all_confirmation')")) {
+                    return;
                 }
-            ],
-            dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>' +
-                 '<"row"<"col-sm-12"tr>>' +
-                 '<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-            initComplete: function() {
-                // Appliquer les filtres initiaux
-                applyFilters();
-            }
+
+                const $btn = $(this);
+                $btn.prop('disabled', true);
+
+                $.ajax({
+                    url: "{{ route('validate.all.items') }}",
+                    method: 'POST',
+                    data: {
+                        demande_id: $btn.data('demande-id'),
+                        _token: $('meta[name="csrf-token"]').attr('content')
+                    },
+                    success: function(response) {
+                        toastr.success(response.message || "@lang('trans.success')");
+                        setTimeout(() => window.location.reload(), 1200);
+                    },
+                    error: function(xhr) {
+                        toastr.error(xhr.responseJSON?.message || "@lang('trans.error_occurred')");
+                        $btn.prop('disabled', false);
+                    }
+                });
+            });
+
+            toastr.options = {
+                closeButton: true,
+                progressBar: true,
+                positionClass: "toast-top-right",
+                timeOut: 3000
+            };
+
+            @if (session('error'))
+                toastr.error(@json(session('error')));
+            @endif
+            @if (session('success'))
+                toastr.success(@json(session('success')));
+            @endif
         });
-
-        // Filtre par état : la cellule n'affiche que le libellé traduit (ex. "Rejetée"),
-        // donc on ne peut pas chercher la clé brute (ex. "rejected") dans le texte de la colonne.
-        // On filtre plutôt sur l'attribut data-etat de la ligne, qui contient toujours la clé brute.
-        let currentStatusFilter = '';
-        $.fn.dataTable.ext.search.push(function(settings, searchData, dataIndex, rowData, counter) {
-            if (settings.nTable.id !== 'applicationsTable') {
-                return true;
-            }
-            if (!currentStatusFilter) {
-                return true;
-            }
-            const row = table.row(dataIndex).node();
-            return $(row).data('etat') === currentStatusFilter;
-        });
-
-        // Filtre par état
-        $('#etatFilter').on('change', function() {
-            currentStatusFilter = $(this).val();
-            table.draw();
-        });
-
-        // Filtre par type
-        $('#typeFilter').on('change', function() {
-            const typeId = $(this).val();
-            if (typeId) {
-                table.column(3).search(typeId, false, false).draw();
-            } else {
-                table.column(3).search('').draw();
-            }
-        });
-
-        // Réinitialiser les filtres
-        $('#resetFilters').on('click', function() {
-            $('#etatFilter').val('').trigger('change');
-            $('#typeFilter').val('').trigger('change');
-            $('#dateRangeFilter').val('');
-            table.search('').columns().search('').draw();
-        });
-
-        // Fonction pour appliquer tous les filtres
-        function applyFilters() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const statusParam = urlParams.get('status');
-            
-            if (statusParam) {
-                $('#etatFilter').val(statusParam).trigger('change');
-            }
-        }
-    });
-
-    // Fonction pour filtrer par statut
-    window.filterByStatus = function(status) {
-        $('#etatFilter').val(status).trigger('change');
-        
-        // Scroll jusqu'au tableau
-        $('html, body').animate({
-            scrollTop: $('#applicationsTable').offset().top - 100
-        }, 500);
-    };
-
-    // Configuration de Toastr
-    toastr.options = {
-        closeButton: true,
-        progressBar: true,
-        positionClass: "toast-top-right",
-        timeOut: 3000
-    };
-
-    @if(session('error'))
-        toastr.error(@json(session('error')));
-    @endif
-    @if(session('success'))
-        toastr.success(@json(session('success')));
-    @endif
-</script>
+    </script>
 @endpush

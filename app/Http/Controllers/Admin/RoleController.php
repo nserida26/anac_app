@@ -5,19 +5,39 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\Models\Permission;
 use Illuminate\Http\Request;
 
 class RoleController extends Controller
 {
-    public function index()
+    /**
+     * Liste des rôles, avec recherche libre et filtre par permission.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function index(Request $request)
     {
-        $roles = Role::all();
-        return view('admin.roles.index', compact('roles'));
-    }
+        $search = trim((string) $request->input('q'));
+        $selectedPermissions = array_values(array_filter((array) $request->input('permissions', [])));
 
-    public function create()
-    {
-        return view('admin.roles.create');
+        $roles = Role::with('permissions')
+            ->withCount('permissions')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where('name', 'like', '%' . $search . '%');
+            })
+            ->when(! empty($selectedPermissions), function ($query) use ($selectedPermissions) {
+                $query->whereHas('permissions', function ($permissionQuery) use ($selectedPermissions) {
+                    $permissionQuery->whereIn('name', $selectedPermissions);
+                });
+            })
+            ->orderBy('name')
+            ->paginate(15)
+            ->withQueryString();
+
+        $permissions = Permission::orderBy('name')->pluck('name');
+
+        return view('admin.roles.index', compact('roles', 'permissions'));
     }
 
     public function store(Request $request)
@@ -29,11 +49,6 @@ class RoleController extends Controller
         Role::create(['name' => $request->name]);
 
         return redirect()->route('roles.index');
-    }
-
-    public function edit(Role $role)
-    {
-        return view('admin.roles.edit', compact('role'));
     }
 
     public function update(Request $request, Role $role)

@@ -120,92 +120,163 @@
             100% { transform: scale(1); }
         }
 
-        .info-panel {
-            background: #f8f9fa;
-            border-radius: 8px;
-            padding: 15px;
-            margin-bottom: 20px;
-            border-left: 4px solid #007bff;
+        /* ── Bandeau de synthèse et barre groupée : codes visuels de la fiche DTA. ── */
+        .anac-show .anac-hero {
+            position: relative;
         }
 
-        .annotation-badge {
-            background: #17a2b8;
-            color: white;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 0.75rem;
-            margin-left: 5px;
+        .anac-show .anac-hero__actions {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            justify-content: flex-end;
+            max-width: 55%;
+        }
+
+        @media (max-width: 1199.98px) {
+            .anac-show .anac-hero__actions {
+                position: static;
+                max-width: none;
+                justify-content: flex-start;
+                margin-bottom: 1rem;
+            }
+        }
+
+        .anac-show__bulk {
+            position: sticky;
+            top: calc(var(--anac-topbar-height) + 0.5rem);
+            z-index: 20;
+            gap: 0.75rem;
+            border: 1px solid var(--anac-gray-200);
+            border-radius: var(--anac-radius-sm);
+            background: var(--anac-white);
+            box-shadow: var(--anac-shadow-sm);
+        }
+
+        .anac-show__bulk-text {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            color: var(--anac-primary);
+            font-weight: 600;
+        }
+
+        @media (max-width: 575.98px) {
+            .anac-show__bulk {
+                position: static;
+            }
         }
     </style>
 @endpush
 
 @section('content')
 
-@include('dir.demandeAutorisations.partials.reset-modal')
-    <div class="container-fluid">
-        <!-- En-tête de la demande -->
-        <div class="info-panel">
-            <div class="row">
-                <div class="col-md-8">
-                    <h4>
-                        {{ $demandeAutorisation->type->libelle }} - 
-                        {{ $demandeAutorisation->typeVol->nom ?? 'N/A' }} - 
-                        {{ \Carbon\Carbon::parse($demandeAutorisation->date_debut)->format('d/m/Y') }} -
-                        {{ \Carbon\Carbon::parse($demandeAutorisation->date_fin)->format('d/m/Y') }}
-                    </h4>
-                    <p>
-                        <strong>@lang('trans.applicant'):</strong> 
-                        {{ $demandeAutorisation->user->demandeur->np ?? 'N/A' }}
-                        @if (!empty($demandeAutorisation->objet))
-                            <br><strong>@lang('trans.object'):</strong> {{ strtoupper($demandeAutorisation->objet) }}
-                        @endif
-                        @if (!empty($demandeAutorisation->sous_validite))
-                            <br><strong>@lang('trans.validity'):</strong> +{{ $demandeAutorisation->sous_validite }} H
-                        @endif
-                    </p>
-                </div>
-                <div class="col-md-4 text-right">
-                    @php
-                        $etat = $demandeAutorisation->etat_workflow;
-                        $badgeClass = match($etat) {
-                            'submitted' => 'badge-info',
-                            'under_review' => 'badge-warning',
-                            'service_approved' => 'badge-success',
-                            'paid' => 'badge-primary',
-                            'payment_confirmed' => 'badge-success',
-                           
-                            'rejected' => 'badge-danger',
-                            default => 'badge-secondary'
-                        };
-                    @endphp
-                    <span class="badge {{ $badgeClass }} p-2" style="font-size: 1rem;">
-                        {{ __("trans.{$etat}") }}
-                    </span>
-                    
-                    @if($demandeAutorisation->directions_annotees)
-                        <div class="mt-2">
-                            @foreach(json_decode($demandeAutorisation->directions_annotees) as $direction)
-                                <span class="annotation-badge">{{ strtoupper($direction) }}</span>
-                            @endforeach
-                        </div>
-                    @endif
+    @include('dir.demandeAutorisations.partials.reset-modal')
 
-                    {{-- Réinitialisation du circuit : proposée tant que la demande est à l'étude. --}}
-                    @if($demandeAutorisation->etat_workflow === 'under_review')
-                    <div class="mt-2">
+    <div class="container-fluid anac-show">
+        @php
+            $etat = $demandeAutorisation->autorisationDelivree
+                ? 'issued'
+                : $demandeAutorisation->etat_workflow;
+            // SRTA puis directions annotées : calcul centralisé dans le modèle.
+            $destinataires = method_exists($demandeAutorisation, 'recipients')
+                ? $demandeAutorisation->recipients()
+                : [];
+        @endphp
+
+        {{-- Bandeau de synthèse : mêmes codes visuels que la fiche DTA. --}}
+        <div class="card anac-hero">
+            <div class="card-body">
+                {{-- Réinitialisation du circuit : proposée tant que la demande est à l'étude. --}}
+                <div class="anac-hero__actions">
+                    @if ($demandeAutorisation->etat_workflow === 'under_review')
                         <form action="{{ route('update-state', $demandeAutorisation->id) }}" method="POST"
-                              class="d-inline" id="resetAdminFicheForm-{{ $demandeAutorisation->id }}">
+                            class="d-inline" id="resetAdminFicheForm-{{ $demandeAutorisation->id }}">
                             @csrf
                             <input type="hidden" name="action" value="reset_to_admin_stage">
                             <input type="hidden" name="motif" id="resetAdminFicheMotif-{{ $demandeAutorisation->id }}">
-                            <button type="button" class="btn btn-outline-secondary btn-sm"
-                                    onclick="openResetStageModal('resetAdminFicheForm-{{ $demandeAutorisation->id }}', 'resetAdminFicheMotif-{{ $demandeAutorisation->id }}', '@lang('trans.confirm_reset_to_admin_stage')', { code: '{{ $demandeAutorisation->code }}' })"
-                                    title="@lang('trans.reset_to_admin_stage_hint')"
-                                    aria-label="@lang('trans.reset_to_admin_stage_hint')">
+                            <button type="button" class="btn anac-action anac-action--red"
+                                onclick="promptResetStage('resetAdminFicheForm-{{ $demandeAutorisation->id }}', 'resetAdminFicheMotif-{{ $demandeAutorisation->id }}', '@lang('trans.confirm_reset_to_admin_stage')')"
+                                data-toggle="tooltip" title="@lang('trans.reset_to_admin_stage_hint')"
+                                aria-label="@lang('trans.reset_to_admin_stage_hint')">
                                 <i class="fas fa-undo" aria-hidden="true"></i>
                             </button>
                         </form>
-                    </div>
+                    @endif
+                </div>
+
+                <span class="anac-hero__eyebrow">
+                    <i class="fas fa-file-signature" aria-hidden="true"></i>
+                    @lang('trans.autorization_applications')
+                </span>
+
+                <h2 class="anac-hero__title">{{ $demandeAutorisation->code ?? 'N/A' }}</h2>
+
+                <p class="anac-hero__subtitle">
+                    {{ optional($demandeAutorisation->type)->libelle ?? 'N/A' }}
+                    @if ($demandeAutorisation->type_demande_autorisation_id == 3)
+                        — {{ $demandeAutorisation->type_vol_names }}
+                    @else
+                        — {{ optional($demandeAutorisation->typeVol)->nom ?? 'N/A' }}
+                    @endif
+                    @if (!empty($demandeAutorisation->objet))
+                        — {{ strtoupper($demandeAutorisation->objet) }}
+                    @endif
+                </p>
+
+                <div class="anac-hero__meta">
+                    <span class="anac-hero__chip">
+                        <i class="fas fa-user" aria-hidden="true"></i>
+                        <span class="anac-hero__label">@lang('trans.applicant')</span>
+                        {{ strtoupper(optional(optional($demandeAutorisation->user)->demandeur)->np ?? 'N/A') }}
+                    </span>
+
+                    <span class="anac-hero__chip">
+                        <i class="fas fa-building" aria-hidden="true"></i>
+                        <span class="anac-hero__label">@lang('trans.operator')</span>
+                        {{ optional($demandeAutorisation->compagnie)->nom_entreprise ?? 'N/A' }}
+                    </span>
+
+                    <span class="anac-hero__chip">
+                        <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                        <span class="anac-hero__label">@lang('trans.periode')</span>
+                        {{ $demandeAutorisation->date_debut ? \Carbon\Carbon::parse($demandeAutorisation->date_debut)->format('d/m/Y') : 'N/A' }}
+                        &rarr;
+                        {{ $demandeAutorisation->date_fin ? \Carbon\Carbon::parse($demandeAutorisation->date_fin)->format('d/m/Y') : 'N/A' }}
+                    </span>
+
+                    @if (!empty($demandeAutorisation->sous_validite))
+                        <span class="anac-hero__chip">
+                            <i class="fas fa-clock" aria-hidden="true"></i>
+                            {{ '+' . $demandeAutorisation->sous_validite }} H
+                        </span>
+                    @endif
+
+                    <span class="anac-hero__chip">
+                        <i class="fas fa-circle-notch" aria-hidden="true"></i>
+                        <span class="anac-hero__label">@lang('trans.status')</span>
+                        {{ __('trans.workflow_status_' . $etat) }}
+                    </span>
+
+                    @if (!empty($destinataires))
+                        <span class="anac-hero__chip">
+                            <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                            <span class="anac-hero__label">@lang('trans.transferred_to')</span>
+                            {{ implode(' · ', array_map('strtoupper', $destinataires)) }}
+                        </span>
+                    @endif
+
+                    @if ($demandeAutorisation->directions_annotees)
+                        <span class="anac-hero__chip">
+                            <i class="fas fa-sitemap" aria-hidden="true"></i>
+                            <span class="anac-hero__label">Directions</span>
+                            @foreach (json_decode($demandeAutorisation->directions_annotees) as $direction)
+                                <span class="badge badge--neutral">{{ strtoupper($direction) }}</span>
+                            @endforeach
+                        </span>
                     @endif
                 </div>
             </div>
@@ -506,6 +577,21 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
     <script>
+        // Réinitialisation du circuit : motif demandé avant l'envoi.
+        function promptResetStage(formId, motifInputId, confirmMessage) {
+            if (!confirm(confirmMessage)) {
+                return false;
+            }
+
+            const motif = prompt("@lang('trans.enter_motif')", '');
+            if (motif === null) {
+                return false;
+            }
+
+            document.getElementById(motifInputId).value = motif.trim();
+            document.getElementById(formId).submit();
+        }
+
         // Configuration de Toastr
         toastr.options = {
             closeButton: true,

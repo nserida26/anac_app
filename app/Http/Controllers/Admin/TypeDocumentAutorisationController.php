@@ -22,13 +22,38 @@ class TypeDocumentAutorisationController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        // Catalogue de référence, pagination gérée côté client par DataTables.
-        $typeDocumentAutorisations = TypeDocumentAutorisation::with('typeVol', 'typeDemande')->get();
+        $search = trim((string) $request->input('q'));
+        $typeVolId = $request->input('type_vol_id');
+        $typeDemandeId = $request->input('type_demande_autorisation_id');
 
-        return view('admin.type-document-autorisations.index', compact('typeDocumentAutorisations'))
-            ->with('i', 0);
+        // Filtres et pagination côté serveur (cohérents avec les autres listes admin).
+        $typeDocumentAutorisations = TypeDocumentAutorisation::with(['typeVol', 'typeDemande'])
+            ->withCount('documents')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('nom_fr', 'like', '%' . $search . '%')
+                        ->orWhere('nom_en', 'like', '%' . $search . '%');
+                });
+            })
+            ->when(! empty($typeVolId), function ($query) use ($typeVolId) {
+                $query->where('type_vol_id', $typeVolId);
+            })
+            ->when(! empty($typeDemandeId), function ($query) use ($typeDemandeId) {
+                $query->where('type_demande_autorisation_id', $typeDemandeId);
+            })
+            ->orderBy('nom_fr')
+            ->paginate(20)
+            ->withQueryString();
+
+        $typeVols = TypeVol::orderBy('nom')->get();
+        $typeDemandes = TypeDemandeAutorisation::orderBy('libelle')->get();
+
+        return view(
+            'admin.type-document-autorisations.index',
+            compact('typeDocumentAutorisations', 'typeVols', 'typeDemandes')
+        );
     }
 
     /**

@@ -18,12 +18,28 @@ class TypeAvionController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $typeAvions = TypeAvion::paginate();
+        $search = trim((string) $request->input('q'));
+        $usage = (string) $request->input('usage', '');
+
+        $typeAvions = TypeAvion::query()
+            ->withCount('qualificationDemandeurs')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where('code', 'like', '%' . $search . '%');
+            })
+            ->when($usage === 'used', function ($query) {
+                $query->has('qualificationDemandeurs');
+            })
+            ->when($usage === 'unused', function ($query) {
+                $query->doesntHave('qualificationDemandeurs');
+            })
+            ->orderBy('code')
+            ->paginate(20)
+            ->withQueryString();
 
         return view('admin.type-avions.index', compact('typeAvions'))
-            ->with('i', (request()->input('page', 1) - 1) * $typeAvions->perPage());
+            ->with('i', ($request->input('page', 1) - 1) * $typeAvions->perPage());
     }
 
     /**
@@ -31,12 +47,6 @@ class TypeAvionController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function create()
-    {
-        $typeAvion = new TypeAvion();
-        return view('admin.type-avions.create', compact('typeAvion'));
-    }
-
     /**
      * Store a newly created resource in storage.
      *
@@ -54,31 +64,11 @@ class TypeAvionController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        $typeAvion = TypeAvion::find($id);
-
-        return view('admin.type-avions.show', compact('typeAvion'));
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  int $id
      * @return \Illuminate\Http\Response
      */
-    public function edit($id)
-    {
-        $typeAvion = TypeAvion::find($id);
-
-        return view('admin.type-avions.edit', compact('typeAvion'));
-    }
-
     /**
      * Update the specified resource in storage.
      *

@@ -17,12 +17,27 @@ class QualificationController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $qualifications = Qualification::paginate();
+        $search = trim((string) $request->input('q'));
+        $usage = (string) $request->input('usage', '');
 
-        return view('admin.qualifications.index', compact('qualifications'))
-            ->with('i', (request()->input('page', 1) - 1) * $qualifications->perPage());
+        $qualifications = Qualification::query()
+            ->withCount('qualificationDemandeurs')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where('libelle', 'like', '%' . $search . '%');
+            })
+            ->when($usage === 'used', function ($query) {
+                $query->has('qualificationDemandeurs');
+            })
+            ->when($usage === 'unused', function ($query) {
+                $query->doesntHave('qualificationDemandeurs');
+            })
+            ->orderBy('libelle')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.qualifications.index', compact('qualifications'));
     }
 
     /**
@@ -30,12 +45,6 @@ class QualificationController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function create()
-    {
-        $qualification = new Qualification();
-        return view('admin.qualifications.create', compact('qualification'));
-    }
-
     /**
      * Store a newly created resource in storage.
      *
@@ -53,31 +62,11 @@ class QualificationController extends Controller
     }
 
     /**
-     * Display the specified resource.
-     *
-     * @param  int $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        $qualification = Qualification::find($id);
-
-        return view('admin.qualifications.show', compact('qualification'));
-    }
-
-    /**
      * Show the form for editing the specified resource.
      *
      * @param  int $id
      * @return \Illuminate\Http\Response
      */
-    public function edit($id)
-    {
-        $qualification = Qualification::find($id);
-
-        return view('admin.qualifications.edit', compact('qualification'));
-    }
-
     /**
      * Update the specified resource in storage.
      *

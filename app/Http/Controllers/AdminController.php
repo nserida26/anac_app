@@ -99,11 +99,39 @@ class AdminController extends Controller
         return view('admin.demandeLicences.index', compact('demandes', 'typesDemandes', 'typesLicences'));
     }
 
-    public function indexDemandeur()
+    /**
+     * Liste des demandeurs : recherche libre, filtre par nationalité et pagination.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function indexDemandeur(Request $request)
     {
-        //
-        $demandeurs = Demandeur::with('licence')->get();
-        return view('admin.demandeurs.index', compact('demandeurs'));
+        $search = trim((string) $request->input('q'));
+        $nationalite = (string) $request->input('nationalite', '');
+
+        $demandeurs = Demandeur::with(['licence', 'user', 'compagnie'])
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('np', 'like', '%' . $search . '%')
+                        ->orWhere('adresse', 'like', '%' . $search . '%')
+                        ->orWhere('nationalite', 'like', '%' . $search . '%');
+                });
+            })
+            ->when($nationalite !== '', function ($query) use ($nationalite) {
+                $query->where('nationalite', $nationalite);
+            })
+            ->orderBy('np')
+            ->paginate(15)
+            ->withQueryString();
+
+        $nationalites = Demandeur::query()
+            ->whereNotNull('nationalite')
+            ->distinct()
+            ->orderBy('nationalite')
+            ->pluck('nationalite');
+
+        return view('admin.demandeurs.index', compact('demandeurs', 'nationalites'));
     }
 
 
@@ -137,15 +165,43 @@ class AdminController extends Controller
             'itineraires'
         ));
     }
-    public function index_vi()
+    /**
+     * Liste des demandes d'autorisation (espace admin), au format du tableau DTA :
+     * recherche libre et pagination côté serveur.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function index_vi(Request $request)
     {
-        //
-        $demandeAutorisations = DemandeAutorisation::with('type')->with('user')
-            ->soumises() // les brouillons (non soumis par la compagnie) ne sont pas visibles côté ANAC
-            ->orderBy('date_soumission', 'desc')
-            ->get();
+        $search = trim((string) $request->input('q'));
 
-        return view('admin.demandeAutorisations.index', compact('demandeAutorisations'));
+        $perPageOptions = [10, 20, 50, 100];
+        $perPage = (int) $request->input('per_page', 20);
+        if (! in_array($perPage, $perPageOptions, true)) {
+            $perPage = 20;
+        }
+
+        $demandeAutorisations = DemandeAutorisation::with([
+                'type',
+                'typeVol',
+                'user.demandeur',
+                'etatDemande',
+                'avions',
+                'paiement',
+            ])
+            ->soumises() // les brouillons (non soumis par la compagnie) ne sont pas visibles côté ANAC
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where('code', 'like', '%' . $search . '%');
+            })
+            ->orderByDesc('date_soumission')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return view(
+            'admin.demandeAutorisations.index',
+            compact('demandeAutorisations', 'perPageOptions', 'perPage')
+        );
     }
 
     function sc()
@@ -284,15 +340,34 @@ class AdminController extends Controller
         return $pdf->download($filename);
     }
 
-    public function autorisations()
+    /**
+     * Liste des autorisations délivrées : recherche par numéro et filtre par validité.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function autorisations(Request $request)
     {
-        $autorisations = Autorisation::whereHas('demande')
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $search = trim((string) $request->input('q'));
+        $statut = (string) $request->input('statut', '');
+        $today = now()->toDateString();
+
+        $autorisations = Autorisation::with('demande')
+            ->whereHas('demande')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where('code_autorisation', 'like', '%' . $search . '%');
+            })
+            ->when($statut === 'valid', function ($query) use ($today) {
+                $query->whereDate('date_expiration', '>=', $today);
+            })
+            ->when($statut === 'expired', function ($query) use ($today) {
+                $query->whereDate('date_expiration', '<', $today);
+            })
+            ->orderByDesc('created_at')
+            ->paginate(20)
+            ->withQueryString();
+
         return view('admin.autorisations.index', compact('autorisations'));
-
-        //
-
     }
     public function showAutorisation(Autorisation $autorisation)
     {

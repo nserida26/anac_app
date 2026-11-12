@@ -1,273 +1,249 @@
 @extends('layouts.admin')
+
 @section('title')
     @lang('trans.dashboard_admin')
 @endsection
+
 @section('contentheader')
     @lang('trans.dashboard_admin')
 @endsection
-@section('contentheaderlink')
-    <a href="{{ route('dashboard') }}">
-        @lang('trans.dashboard_admin') </a>
-@endsection
-@section('contentheaderactive')
-    @lang('trans.dashboard_admin')
-@endsection
-@push('css')
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-responsive/css/responsive.bootstrap4.min.css') }}">
-@endpush
+
 @section('content')
-    <div class="container-fluid">
-        <div class="row justify-content-center">
-            <div class="col-md-12">
-                <div class="card">
-                    <div class="card-body filter-section" style="background:#f8f9fa;border-radius:5px;">
-                        <form method="GET" action="{{ route('dashboard') }}" class="row align-items-end">
-                            <div class="col-md-3">
-                                <div class="form-group mb-0">
-                                    <label>@lang('trans.from')</label>
-                                    <input type="date" name="date_from" class="form-control" value="{{ $dateFrom }}">
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <div class="form-group mb-0">
-                                    <label>@lang('trans.to')</label>
-                                    <input type="date" name="date_to" class="form-control" value="{{ $dateTo }}">
-                                </div>
-                            </div>
-                            <div class="col-md-3">
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="fas fa-filter"></i> @lang('trans.apply_filters')
-                                </button>
-                                <a href="{{ route('dashboard') }}" class="btn btn-secondary">@lang('trans.reset_filters')</a>
-                            </div>
-                            @if($dateFrom || $dateTo)
-                                <div class="col-md-3">
-                                    <span class="badge badge-info">@lang('trans.date_range'): {{ $dateFrom }} - {{ $dateTo }}</span>
-                                </div>
-                            @endif
-                        </form>
-                    </div>
+    <div class="row">
+        <div class="col-12">
+            {{-- ═══ Bandeau de pilotage ═══ --}}
+            <div class="anac-dash-hero">
+                <div class="anac-dash-hero__content">
+                    <p class="anac-dash-hero__eyebrow">@lang('trans.admin_dash_eyebrow')</p>
+                    <h2 class="anac-dash-hero__title">@lang('trans.admin_dash_title')</h2>
+                    <p class="anac-dash-hero__meta">
+                        <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                        {{ now()->format('d/m/Y') }}
+                        <span class="anac-dash-hero__dot" aria-hidden="true">&bull;</span>
+                        {{ __('trans.dir_dash_meta_fresh') }}
+                    </p>
                 </div>
+
+                <div class="anac-dash-hero__actions">
+                    @can('manage-vi')
+                        <a href="{{ route('demandeAutorisations') }}" class="btn anac-btn-accent">
+                            <i class="fas fa-tasks" aria-hidden="true"></i>
+                            {{ __('trans.dir_dash_process_requests') }}
+                            @if ((int) ($demandes_en_attente ?? 0) > 0)
+                                <span class="anac-dash-hero__count">{{ $demandes_en_attente }}</span>
+                            @endif
+                        </a>
+                    @endcan
+                    @if (auth()->user()->can('manage-vi') || auth()->user()->can('manage-dsv'))
+                        <a href="{{ route('admin.sc') }}" class="btn anac-btn-ghost-light">
+                            <i class="fas fa-signature" aria-hidden="true"></i>
+                            {{ __('trans.dir_dash_sign_documents') }}
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            {{-- ═══ Indicateurs ═══ --}}
+            <div class="anac-kpi-grid">
                 @can('manage-dsv')
-                    <div class="card">
-                        <!--<div class="card-header bg-primary text-white">
-                                                                                                        Statistiques des Demandes
-                                                                                                    </div>-->
-
-                        <div class="card-body">
-
-                            <!-- Affichage du nombre de demandeurs -->
-                            <div class="alert alert-info">
-                                @lang('trans.total_applicants') : <strong id="nombreDemandeurs">0</strong>
-                            </div>
-
-                            <!-- Graphique des demandes par jour -->
-                            <canvas id="chartJour" width="400" height="200"></canvas>
-                            <br>
-
-                            <!-- Graphique des demandes par mois -->
-                            <canvas id="chartMois" width="400" height="200"></canvas>
-                            <br>
-
-                            <!-- Graphique des demandes par année -->
-                            <canvas id="chartAnnee" width="400" height="200"></canvas>
-
-                        </div>
-                    </div>
+                    <article class="anac-kpi anac-kpi--navy">
+                        <span class="anac-kpi__icon"><i class="fas fa-users" aria-hidden="true"></i></span>
+                        <p class="anac-kpi__value" id="nombreDemandeurs">
+                            {{ number_format((int) $nombreDemandeurs, 0, ',', ' ') }}</p>
+                        <p class="anac-kpi__label">@lang('trans.admin_dash_applicants')</p>
+                        <a class="anac-kpi__link" href="{{ route('demandeurs') }}">
+                            @lang('trans.applicants') <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </article>
                 @endcan
-                         @can('manage-vi')
-                <div class="card">
-                    <div class="card-header bg-primary text-white">
-                        <h3 class="card-title">
-                            <i class="fas fa-plane"></i> Tableau de Bord - Direction des Transports Aériens (DTA)
-                        </h3>
+
+                @can('manage-vi')
+                    <article class="anac-kpi anac-kpi--blue">
+                        <span class="anac-kpi__icon"><i class="fas fa-file-contract" aria-hidden="true"></i></span>
+                        <p class="anac-kpi__value">{{ number_format((int) ($autorisations_stats['total'] ?? 0), 0, ',', ' ') }}</p>
+                        <p class="anac-kpi__label">{{ __('trans.dir_dash_authorization_requests') }}</p>
+                        <a class="anac-kpi__link" href="{{ route('demandeAutorisations') }}">
+                            {{ __('trans.dir_dash_all_requests') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </article>
+
+                    <article class="anac-kpi anac-kpi--green">
+                        <span class="anac-kpi__icon"><i class="fas fa-check-circle" aria-hidden="true"></i></span>
+                        <p class="anac-kpi__value">{{ number_format((int) ($autorisations_stats['valides'] ?? 0), 0, ',', ' ') }}</p>
+                        <p class="anac-kpi__label">{{ __('trans.dir_dash_validated') }}</p>
+                        <a class="anac-kpi__link" href="{{ route('autorisations') }}">
+                            {{ __('trans.dir_dash_view_authorizations') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </article>
+
+                    <article class="anac-kpi anac-kpi--amber">
+                        <span class="anac-kpi__icon"><i class="fas fa-clock" aria-hidden="true"></i></span>
+                        <p class="anac-kpi__value">{{ number_format((int) ($autorisations_stats['en_cours'] ?? 0), 0, ',', ' ') }}</p>
+                        <p class="anac-kpi__label">{{ __('trans.dir_dash_in_progress') }}</p>
+                        <a class="anac-kpi__link" href="{{ route('demandeAutorisations') }}">
+                            {{ __('trans.dir_dash_to_process') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </article>
+
+                    <article class="anac-kpi anac-kpi--navy">
+                        <span class="anac-kpi__icon"><i class="fas fa-signature" aria-hidden="true"></i></span>
+                        <p class="anac-kpi__value">{{ number_format((int) ($autorisations_stats['attente_signature'] ?? 0), 0, ',', ' ') }}</p>
+                        <p class="anac-kpi__label">{{ __('trans.dir_dash_to_sign') }}</p>
+                        <a class="anac-kpi__link" href="{{ route('admin.sc') }}">
+                            {{ __('trans.dir_dash_sign') }} <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </article>
+                @endcan
+            </div>
+
+            @can('manage-vi')
+                @if ((int) ($demandes_en_attente ?? 0) > 0)
+                    <div class="anac-callout" role="status">
+                        <span class="anac-callout__icon"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i></span>
+                        <div class="anac-callout__body">
+                            <p class="anac-callout__title">
+                                {{ __('trans.dir_dash_pending_title', ['count' => (int) $demandes_en_attente]) }}
+                            </p>
+                            <p class="anac-callout__text">{{ __('trans.dir_dash_pending_text') }}</p>
+                        </div>
+                        <a href="{{ route('demandeAutorisations') }}" class="btn btn-sm btn-warning">
+                            {{ __('trans.dir_dash_view_requests') }}
+                        </a>
+                    </div>
+                @endif
+            @endcan
+
+            {{-- ═══ Statistiques ═══ --}}
+            @can('manage-vi')
+                <div class="card anac-stats">
+                    <div class="card-header">
+                        <div class="anac-stats__heading">
+                            <h3 class="card-title mb-0">Statistiques</h3>
+                            <span class="anac-stats__subtitle">Répartition des demandes d'autorisation par type</span>
+                        </div>
                     </div>
                     <div class="card-body">
-                        <!-- Statistiques des autorisations -->
-                        <div class="row mb-4">
-                            <div class="col-md-3 col-sm-6">
-                                <div class="small-box bg-info">
-                                    <div class="inner">
-                                        <h3>{{ $autorisations_stats['total'] ?? 0 }}</h3>
-                                        <p>Demandes</p>
-                                    </div>
-                                    <div class="icon">
-                                        <i class="fas fa-file-contract"></i>
-                                    </div>
-                                    <a href="{{ route('demandeAutorisations') }}" class="small-box-footer">
-                                        Voir toutes <i class="fas fa-arrow-circle-right"></i>
-                                    </a>
-                                </div>
+                        <div class="row mb-3">
+                            <div class="col-md-3 col-6">
+                                <p class="anac-stats__subtitle mb-1">Demandes d'autorisation</p>
+                                <p class="anac-kpi__value mb-0">
+                                    {{ number_format((int) ($autorisations_stats['total'] ?? 0), 0, ',', ' ') }}</p>
                             </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="small-box bg-success">
-                                    <div class="inner">
-                                        <h3>{{ $autorisations_stats['valides'] ?? 0 }}</h3>
-                                        <p>Demandes validées</p>
-                                    </div>
-                                    <div class="icon">
-                                        <i class="fas fa-check-circle"></i>
-                                    </div>
-                                    <a href="{{ route('demandeAutorisations') }}" class="small-box-footer">
-                                        Voir détails <i class="fas fa-arrow-circle-right"></i>
-                                    </a>
-                                </div>
+                            <div class="col-md-3 col-6">
+                                <p class="anac-stats__subtitle mb-1">Validées</p>
+                                <p class="anac-kpi__value mb-0">
+                                    {{ number_format((int) ($autorisations_stats['valides'] ?? 0), 0, ',', ' ') }}</p>
                             </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="small-box bg-warning">
-                                    <div class="inner">
-                                        <h3>{{ $autorisations_stats['en_cours'] ?? 0 }}</h3>
-                                        <p>En cours de traitement</p>
-                                    </div>
-                                    <div class="icon">
-                                        <i class="fas fa-clock"></i>
-                                    </div>
-                                    <a href="{{ route('demandeAutorisations') }}" class="small-box-footer">
-                                        Traiter <i class="fas fa-arrow-circle-right"></i>
-                                    </a>
-                                </div>
+                            <div class="col-md-3 col-6">
+                                <p class="anac-stats__subtitle mb-1">En cours</p>
+                                <p class="anac-kpi__value mb-0">
+                                    {{ number_format((int) ($autorisations_stats['en_cours'] ?? 0), 0, ',', ' ') }}</p>
                             </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="small-box bg-danger">
-                                    <div class="inner">
-                                        <h3>{{ $autorisations_stats['attente_signature'] ?? 0 }}</h3>
-                                        <p>Autorisations</p>
-                                    </div>
-                                    <div class="icon">
-                                        <i class="fas fa-signature"></i>
-                                    </div>
-                                    <a href="#table-autorisations" class="small-box-footer">
-                                        Voir <i class="fas fa-arrow-circle-right"></i>
-                                    </a>
-                                </div>
+                            <div class="col-md-3 col-6">
+                                <p class="anac-stats__subtitle mb-1">Autorisations expirées</p>
+                                <p class="anac-kpi__value mb-0">
+                                    {{ number_format((int) ($autorisations_stats['expirees'] ?? 0), 0, ',', ' ') }}</p>
                             </div>
                         </div>
 
-                        <!-- Demandes en attente -->
-                        @if(isset($demandes_en_attente) && $demandes_en_attente > 0)
-                        <div class="alert alert-warning">
-                            <h5><i class="fas fa-exclamation-triangle"></i> {{ $demandes_en_attente }} demande(s) en attente de traitement</h5>
-                            <p>Veuillez traiter ces demandes dans les plus brefs délais.</p>
-                            <a href="{{ route('demandeAutorisations') }}" class="btn btn-warning">
-                                <i class="fas fa-tasks"></i> Voir les demandes en attente
-                            </a>
+                        <div class="table-responsive">
+                            <table class="table anac-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Type</th>
+                                        <th scope="col" class="text-right">Total</th>
+                                        <th scope="col" class="text-right">Validées</th>
+                                        <th scope="col" class="text-right">En cours</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($stats_par_type ?? [] as $stat)
+                                        <tr>
+                                            <td>{{ $stat->type ?? '—' }}</td>
+                                            <td class="text-right">{{ number_format((int) $stat->total, 0, ',', ' ') }}
+                                            </td>
+                                            <td class="text-right">
+                                                <span class="badge badge--success">{{ (int) $stat->valides }}</span>
+                                            </td>
+                                            <td class="text-right">
+                                                <span class="badge badge--neutral">{{ (int) $stat->en_cours }}</span>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="4">
+                                                <div class="anac-empty">
+                                                    <i class="far fa-folder-open" aria-hidden="true"></i>
+                                                    <p class="mb-0">@lang('trans.no_results')</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
                         </div>
-                        @endif
-
-                        <!-- Tableau des autorisations récentes -->
-                        <div class="card" id="table-autorisations">
-                            <div class="card-header bg-secondary text-white">
-                                <h4 class="card-title">
-                                    <i class="fas fa-history"></i> Autorisations
-                                </h4>
-                            </div>
-                            <div class="card-body">
-                                <div class="table-responsive">
-                                    <table class="table table-hover">
-                                        <thead>
-                                            <tr>
-                                                <th>Code</th>
-                                                <th>Demande</th>
-                                                <th>Date délivrance</th>
-                                                <th>Date expiration</th>
-                                                <th>Statut</th>
-                                                <th>Signature</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($recent_autorisations ?? [] as $autorisation)
-                                            <tr>
-                                                <td> @if($autorisation->demande)
-                                                        <a href="{{ route('autorisations.print', $autorisation->id) }}" target="_blank">
-                                                            {{ $autorisation->code_autorisation }}
-                                                        </a>
-                                                        @else
-                                                        <span class="text-muted">N/A</span>
-                                                    @endif
-                                                    
-                                                </td>
-                                                <td>
-                                                    @if($autorisation->demande)
-                                                        <strong>{{ $autorisation->demande->code }}</strong>
-                                                    @else
-                                                        <span class="text-muted">N/A</span>
-                                                    @endif
-                                                </td>
-                                                <td>{{ $autorisation->date_delivrance ? \Carbon\Carbon::parse($autorisation->date_delivrance)->format('d/m/Y') : 'N/A' }}</td>
-                                                <td>
-                                                    @if($autorisation->date_expiration)
-                                                        @if(\Carbon\Carbon::parse($autorisation->date_expiration)->isPast())
-                                                            <span class="badge badge-danger">
-                                                                {{ \Carbon\Carbon::parse($autorisation->date_expiration)->format('d/m/Y') }}
-                                                            </span>
-                                                        @elseif(\Carbon\Carbon::parse($autorisation->date_expiration)->diffInDays(now()) <= 30)
-                                                            <span class="badge badge-warning">
-                                                                {{ \Carbon\Carbon::parse($autorisation->date_expiration)->format('d/m/Y') }}
-                                                            </span>
-                                                        @else
-                                                            <span class="badge badge-success">
-                                                                {{ \Carbon\Carbon::parse($autorisation->date_expiration)->format('d/m/Y') }}
-                                                            </span>
-                                                        @endif
-                                                    @else
-                                                        <span class="text-muted">N/A</span>
-                                                    @endif
-                                                </td>
-                                                <td>
-                                                    <span class="badge badge-warning">{{ strtoupper($autorisation->statut) }}</span>
-                                                </td>
-                                                <td>
-                                                    @if($autorisation->signature_dta)
-                                                        <span class="badge badge-success"><i class="fas fa-check"></i> Signée</span>
-                                                    @else
-                                                        <span class="badge badge-warning"><i class="fas fa-times"></i> En attente</span>
-                                                    @endif
-                                                </td>
-                                            </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-
-
                     </div>
                 </div>
-            
-        @endcan
-            </div>
+            @endcan
+
+            {{-- ═══ Activité des demandes de licences ═══ --}}
+            @can('manage-dsv')
+                <div class="card anac-stats">
+                    <div class="card-header">
+                        <div class="anac-stats__heading">
+                            <h3 class="card-title mb-0">@lang('trans.admin_dash_activity')</h3>
+                            <span class="anac-stats__subtitle">@lang('trans.admin_dash_activity_subtitle')</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="anac-stats__panel mb-3">
+                            <p class="anac-stats__subtitle mb-2">@lang('trans.admin_dash_by_day')</p>
+                            <div class="anac-stats__chart">
+                                <canvas id="chartJour" height="140"></canvas>
+                            </div>
+                        </div>
+                        <div class="anac-stats__panel mb-3">
+                            <p class="anac-stats__subtitle mb-2">@lang('trans.admin_dash_by_month')</p>
+                            <div class="anac-stats__chart">
+                                <canvas id="chartMois" height="140"></canvas>
+                            </div>
+                        </div>
+                        <div class="anac-stats__panel">
+                            <p class="anac-stats__subtitle mb-2">@lang('trans.admin_dash_by_year')</p>
+                            <div class="anac-stats__chart">
+                                <canvas id="chartAnnee" height="140"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endcan
         </div>
     </div>
 @endsection
+
 @push('script')
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.0.0/dist/chart.min.js"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables/jquery.dataTables.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/dataTables.responsive.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/responsive.bootstrap4.min.js') }}"></script>
     <script src="{{ asset('assets/admin/plugins/toastr/toastr.min.js') }}"></script>
 @endpush
+
 @push('custom')
     <script>
-    $(document).ready(function() {
-        // Initialiser DataTables si nécessaire
-        if ($.fn.DataTable) {
-            $('.table').DataTable();
-        }
-    });
         document.addEventListener("DOMContentLoaded", function() {
-            const dashboardDateFrom = @json($dateFrom);
-            const dashboardDateTo = @json($dateTo);
             let dashboardDataUrl = "{{ route('dashboard.data') }}";
-            if (dashboardDateFrom && dashboardDateTo) {
-                dashboardDataUrl += "?date_from=" + encodeURIComponent(dashboardDateFrom) + "&date_to=" + encodeURIComponent(dashboardDateTo);
-            }
+
             fetch(dashboardDataUrl)
                 .then(response => response.json())
                 .then(data => {
-                    document.getElementById('nombreDemandeurs').innerText = data.nombreDemandeurs;
+                    const demandeursEl = document.getElementById('nombreDemandeurs');
+                    if (demandeursEl) {
+                        const locale = document.documentElement.lang || 'fr';
+                        demandeursEl.innerText = new Intl.NumberFormat(locale).format(data.nombreDemandeurs);
+                    }
+
+                    // Les graphiques n'existent que pour les rôles habilités (manage-dsv).
+                    if (typeof Chart === 'undefined' || !document.getElementById('chartJour')) {
+                        return;
+                    }
 
                     const labelsJour = data.demandesParJour.map(d => d.date);
                     const traiteeJour = data.demandesParJour.map(d => d.traitees);
@@ -288,12 +264,12 @@
                                 labels: labels,
                                 datasets: [{
                                         label: 'Demandes Traitées',
-                                        backgroundColor: 'green',
+                                        backgroundColor: '#1e7a47',
                                         data: dataTraitees
                                     },
                                     {
                                         label: 'Demandes Non Traitées',
-                                        backgroundColor: 'red',
+                                        backgroundColor: '#9c7c1a',
                                         data: dataNonTraitees
                                     }
                                 ]
@@ -318,8 +294,10 @@
                     renderChart('chartJour', labelsJour, traiteeJour, nonTraiteeJour, 'Date');
                     renderChart('chartMois', labelsMois, traiteeMois, nonTraiteeMois, 'Mois');
                     renderChart('chartAnnee', labelsAnnee, traiteeAnnee, nonTraiteeAnnee, 'Année');
+                })
+                .catch(function(error) {
+                    console.error('Tableau de bord : chargement des statistiques impossible.', error);
                 });
         });
     </script>
-    
 @endpush
