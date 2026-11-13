@@ -3248,6 +3248,33 @@ body.anac-app .anac-footer {
     gap: 0.75rem;
 }
 
+/* Recherche et filtres logés dans l'en-tête : à gauche, compteur et actions à droite. */
+.anac-app .anac-card-head__search {
+    flex: 1 1 420px;
+    min-width: 0;
+}
+
+.anac-app .anac-card-head__search form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 0 !important;
+}
+
+.anac-app .anac-card-head__search .mb-2 {
+    margin-bottom: 0 !important;
+}
+
+.anac-app .anac-card-head__search .form-control {
+    min-width: 170px;
+}
+
+@media (max-width: 767.98px) {
+    .anac-app .anac-card-head__search {
+        flex-basis: 100%;
+    }
+}
+
 .anac-app .anac-card-header .anac-card-head {
     flex: 1 1 auto;
 }

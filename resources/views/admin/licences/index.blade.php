@@ -174,7 +174,35 @@
         <div class="row">
             <div class="col-md-12">
                 <div class="card">
-                    <x-anac-card-header icon="fas fa-id-card" :title="__('trans.licences')" :count="$licences->total()">
+                    <x-anac-card-header :count="$licences->total()">
+                        {{-- Recherche libre et filtres avancés : appliqués en base, ils
+                             restent actifs à travers la pagination. --}}
+                        <x-slot name="search">
+                            <form method="GET" action="{{ route('licences') }}" class="form-inline mb-3">
+                                <input type="text" name="q" value="{{ request('q') }}"
+                                    class="form-control form-control-sm mr-2 mb-2"
+                                    placeholder="@lang('trans.search')" aria-label="@lang('trans.search')">
+
+                                <button type="submit" class="btn btn-sm btn-primary mr-2 mb-2">
+                                    <i class="fas fa-search" aria-hidden="true"></i> @lang('trans.search')
+                                </button>
+
+                                <button type="button" class="btn btn-sm anac-filter-btn mr-2 mb-2" data-toggle="modal"
+                                    data-target="#licenceFiltersModal">
+                                    <i class="fas fa-filter" aria-hidden="true"></i> @lang('trans.filter')
+                                    @if ($activeFilterCount > 0)
+                                        <span class="badge ml-1">{{ $activeFilterCount }}</span>
+                                    @endif
+                                </button>
+
+                                @if (request()->filled('q') || request()->filled('per_page') || $activeFilterCount > 0)
+                                    <a href="{{ route('licences') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                                        <i class="fas fa-times" aria-hidden="true"></i> @lang('trans.reset')
+                                    </a>
+                                @endif
+                            </form>
+                        </x-slot>
+
                         <x-slot name="actions">
                             <button type="button" class="btn btn-sm anac-btn anac-btn--ghost"
                                 onclick="sendAllNotifications()">
@@ -185,32 +213,6 @@
                     </x-anac-card-header>
 
                     <div class="card-body">
-                        {{-- Recherche libre et filtres avancés : appliqués en base, ils
-                             restent actifs à travers la pagination. --}}
-                        <form method="GET" action="{{ route('licences') }}" class="form-inline mb-3">
-                            <input type="text" name="q" value="{{ request('q') }}"
-                                class="form-control form-control-sm mr-2 mb-2"
-                                placeholder="@lang('trans.search')" aria-label="@lang('trans.search')">
-
-                            <button type="submit" class="btn btn-sm btn-primary mr-2 mb-2">
-                                <i class="fas fa-search" aria-hidden="true"></i> @lang('trans.search')
-                            </button>
-
-                            <button type="button" class="btn btn-sm anac-filter-btn mr-2 mb-2" data-toggle="modal"
-                                data-target="#licenceFiltersModal">
-                                <i class="fas fa-filter" aria-hidden="true"></i> @lang('trans.filter')
-                                @if ($activeFilterCount > 0)
-                                    <span class="badge ml-1">{{ $activeFilterCount }}</span>
-                                @endif
-                            </button>
-
-                            @if (request()->filled('q') || request()->filled('per_page') || $activeFilterCount > 0)
-                                <a href="{{ route('licences') }}" class="btn btn-sm btn-outline-secondary mb-2">
-                                    <i class="fas fa-times" aria-hidden="true"></i> @lang('trans.reset')
-                                </a>
-                            @endif
-                        </form>
-
                         <div class="table-responsive">
                             <table class="table anac-table anac-table--dir">
                                 <thead>

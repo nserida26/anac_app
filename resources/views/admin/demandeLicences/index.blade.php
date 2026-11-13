@@ -32,17 +32,18 @@
     <div class="row">
         <div class="col-12">
             <div class="card">
-                <x-anac-card-header icon="fas fa-file-alt" :title="__('trans.license_applications')"
-                    :count="$demandes->total()" />
-
-                <div class="card-body">
+                <x-anac-card-header :count="$demandes->total()">
                     {{-- Recherche libre et filtres avancés : appliqués en base, ils
                          restent actifs à travers la pagination. --}}
-                    @include('user.autorisations.partials.filters-toolbar', [
-                        'route' => 'demandes',
-                        'showCreate' => false,
-                    ])
+                    <x-slot name="search">
+                        @include('user.autorisations.partials.filters-toolbar', [
+                            'route' => 'demandes',
+                            'showCreate' => false,
+                        ])
+                    </x-slot>
+                </x-anac-card-header>
 
+                <div class="card-body">
                     <div class="table-responsive">
                         <table class="table anac-table anac-table--dir">
                             <thead>
