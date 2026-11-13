@@ -14,152 +14,158 @@
     @lang('trans.dashboard_admin')
 @endsection
 @push('css')
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-responsive/css/responsive.bootstrap4.min.css') }}">
-        {{-- Date Range Picker CSS --}}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
-    
-<!-- Styles additionnels -->
-<style>
-.modal-demande-table .badge {
-    font-size: 0.85rem;
-    padding: 5px 8px;
-}
-.modal-demande-table .badge i {
-    margin-right: 3px;
-}
-.badge-current {
-    background-color: #28a745;
-    color: white;
-    font-size: 0.7rem;
-    padding: 2px 6px;
-    border-radius: 10px;
-    margin-left: 5px;
-}
-.demande-row-success {
-    background-color: #d4edda !important;
-}
-.modal-demande-table td {
-    vertical-align: middle;
-}
-.btn-group .btn {
-    margin-right: 2px;
-}
-/* Tooltip personnalis� */
-.tooltip-inner {
-    max-width: 350px;
-    text-align: left;
-    background-color: #333;
-    padding: 8px 12px;
-    white-space: pre-line;
-}
-</style>
     <style>
-        .demande-row-success {
-            background-color: #d4edda !important;
-            font-weight: bold;
-        }
-        .badge-current {
-            background-color: #28a745;
-            color: white;
-            padding: 3px 8px;
-            border-radius: 12px;
-            font-size: 11px;
-            margin-left: 5px;
-        }
-        .badge-expired { background-color: #dc3545; color: white; }
-        .badge-expiring-soon { background-color: #ffc107; color: black; }
-        .badge-valid { background-color: #28a745; color: white; }
-        .badge-blocked { background-color: #6c757d; color: white; }
-                {{-- Date filter container styles --}}
-        .date-filter-container {
-            padding: 15px;
-            background: #f8f9fc;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            border: 1px solid #e3e6f0;
-        }
-        .date-filter-container .filter-group {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
-        .date-filter-container label {
-            margin-bottom: 0;
-            font-weight: 600;
-            color: #4e73df;
-        }
-        .date-filter-container .daterange-picker {
-            background: white;
-            border: 1px solid #d1d3e2;
-            border-radius: 0.35rem;
-            padding: 6px 12px;
-            cursor: pointer;
-            min-width: 260px;
-        }
-
-        .dataTables_wrapper .dataTables_filter {
-            float: right;
-        }
-        @media (max-width: 768px) {
-            .date-filter-container .filter-group {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            .date-filter-container .daterange-picker {
-                width: 100%;
-            }
-        }
-        .filter-section {
-            background: #f8f9fa;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-        }
-        .filter-section .form-group {
-            margin-bottom: 0;
-        }
-        .btn-notify {
-            margin-right: 5px;
-        }
-    </style>
-    <style>
-        .demande-row-success {
-            background-color: #d4edda !important;
-            font-weight: bold;
-        }
-        .demande-row-success td {
-            border-color: #c3e6cb !important;
-        }
-        .badge-current {
-            background-color: #28a745;
-            color: white;
-            padding: 3px 8px;
-            border-radius: 12px;
-            font-size: 11px;
-            margin-left: 5px;
-        }
-        .modal-demande-table {
-            font-size: 14px;
-        }
-        .modal-demande-table th {
-            background-color: #f8f9fa;
-        }
         .select2-container--open {
             z-index: 9999 !important;
         }
-        .btn-group-vertical > .btn {
-            margin-bottom: 5px;
+        .badge-expired { background-color: #dc3545; color: #fff; }
+        .badge-expiring-soon { background-color: #ffc107; color: #1b2634; }
+        .badge-valid { background-color: #28a745; color: #fff; }
+        .badge-blocked { background-color: #6c757d; color: #fff; }
+        .badge-current {
+            background-color: #28a745;
+            color: #fff;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 5px;
         }
-        .badge-submitted { background-color: #17a2b8; color: white; }
-        .badge-under_review { background-color: #ffc107; color: black; }
-        .badge-service_approved { background-color: #28a745; color: white; }
-        .badge-paid { background-color: #007bff; color: white; }
-        .badge-payment_confirmed { background-color: #20c997; color: white; }
-        .badge-rejected { background-color: #dc3545; color: white; }
-        .badge-printed{background-color: navy; color: white;}
+        /* Modale « Demandes de la licence » */
+        .demandes-modal .modal-dialog.demandes-modal__dialog {
+            width: 96vw;
+            max-width: min(1680px, 96vw);
+            margin: 1.25rem auto;
+        }
+        @media (max-width: 575.98px) {
+            .demandes-modal .modal-dialog.demandes-modal__dialog {
+                width: auto;
+                max-width: calc(100vw - 1rem);
+                margin: 0.5rem auto;
+            }
+        }
+        .demandes-modal .modal-content {
+            border: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(16, 40, 70, 0.18);
+        }
+        .demandes-modal .modal-header {
+            align-items: flex-start;
+            gap: 0.85rem;
+            padding: 1.1rem 1.35rem;
+            border-bottom: 1px solid var(--anac-gray-200, #e6e8ec);
+        }
+        .demandes-modal__icon {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #eef4fb;
+            color: var(--anac-accent, #1f6fb2);
+            font-size: 1.05rem;
+        }
+        .demandes-modal .modal-title {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            font-size: 1rem;
+            line-height: 1.35;
+        }
+        .demandes-modal__subtitle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--anac-gray-600, #6b7684);
+        }
+        .demandes-modal__subtitle i { color: var(--anac-gray-400, #9aa4b2); }
+        .demandes-modal__dot { color: var(--anac-gray-400, #9aa4b2); }
+        .demandes-modal__summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 0.9rem;
+        }
+        .demandes-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.7rem;
+            border-radius: 999px;
+            background: var(--anac-gray-100, #f4f6f9);
+            color: var(--anac-gray-700, #3d4855);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .demandes-chip i { color: var(--anac-gray-500, #7b8694); }
+        .demandes-chip--success { background: #eaf7ef; color: #1e7e42; }
+        .demandes-chip--success i { color: #28a745; }
+        .demandes-modal__table-wrap {
+            border: 1px solid var(--anac-gray-200, #e6e8ec);
+            border-radius: 12px;
+        }
+        .demandes-table { margin-bottom: 0; min-width: 1280px; }
+        .demandes-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: var(--anac-gray-100, #f4f6f9);
+            border-bottom: 1px solid var(--anac-gray-200, #e6e8ec);
+            color: var(--anac-gray-600, #6b7684);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .demandes-table td {
+            vertical-align: middle;
+            font-size: 0.85rem;
+            border-top: 1px solid var(--anac-gray-100, #f1f3f6);
+        }
+        .demandes-table tbody tr.is-current {
+            background: #f4fbf6;
+            box-shadow: inset 3px 0 0 #28a745;
+        }
+        .demandes-table .badge { font-size: 0.75rem; font-weight: 600; padding: 0.3rem 0.5rem; }
+        .demandes-table .badge i { margin-right: 3px; }
+        .demandes-legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 0.75rem 1.5rem;
+            margin-top: 1rem;
+            padding: 0.9rem 1rem;
+            border-radius: 12px;
+            background: var(--anac-gray-100, #f4f6f9);
+        }
+        .demandes-legend h6 {
+            margin-bottom: 0.4rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--anac-gray-600, #6b7684);
+        }
+        .demandes-modal__hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-right: auto;
+            color: var(--anac-gray-600, #6b7684);
+            font-size: 0.8rem;
+        }
+        .tooltip-inner {
+            max-width: 350px;
+            text-align: left;
+            background-color: #333;
+            padding: 8px 12px;
+            white-space: pre-line;
+        }
     </style>
 @endpush
 
@@ -167,18 +173,252 @@
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-12">
-                <!-- Filter Section -->
                 <div class="card">
-                    <x-anac-card-header icon="fas fa-filter" :title="__('trans.filter_licences')" />
-                    <div class="card-body filter-section">
-                        <form method="GET" action="{{ route('licences') }}" class="row" id="licencesFilterForm">
-                            <div class="col-md-3">
+                    <x-anac-card-header icon="fas fa-id-card" :title="__('trans.licences')" :count="$licences->total()">
+                        <x-slot name="actions">
+                            <button type="button" class="btn btn-sm anac-btn anac-btn--ghost"
+                                onclick="sendAllNotifications()">
+                                <i class="fas fa-bell" aria-hidden="true"></i>
+                                @lang('trans.send_all_notifications')
+                            </button>
+                        </x-slot>
+                    </x-anac-card-header>
+
+                    <div class="card-body">
+                        {{-- Recherche libre et filtres avancés : appliqués en base, ils
+                             restent actifs à travers la pagination. --}}
+                        <form method="GET" action="{{ route('licences') }}" class="form-inline mb-3">
+                            <input type="text" name="q" value="{{ request('q') }}"
+                                class="form-control form-control-sm mr-2 mb-2"
+                                placeholder="@lang('trans.search')" aria-label="@lang('trans.search')">
+
+                            <button type="submit" class="btn btn-sm btn-primary mr-2 mb-2">
+                                <i class="fas fa-search" aria-hidden="true"></i> @lang('trans.search')
+                            </button>
+
+                            <button type="button" class="btn btn-sm anac-filter-btn mr-2 mb-2" data-toggle="modal"
+                                data-target="#licenceFiltersModal">
+                                <i class="fas fa-filter" aria-hidden="true"></i> @lang('trans.filter')
+                                @if ($activeFilterCount > 0)
+                                    <span class="badge ml-1">{{ $activeFilterCount }}</span>
+                                @endif
+                            </button>
+
+                            @if (request()->filled('q') || request()->filled('per_page') || $activeFilterCount > 0)
+                                <a href="{{ route('licences') }}" class="btn btn-sm btn-outline-secondary mb-2">
+                                    <i class="fas fa-times" aria-hidden="true"></i> @lang('trans.reset')
+                                </a>
+                            @endif
+                        </form>
+
+                        <div class="table-responsive">
+                            <table class="table anac-table anac-table--dir">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">@lang('trans.category')</th>
+                                        <th scope="col">@lang('trans.type')</th>
+                                        <th scope="col">@lang('trans.license_number')</th>
+                                        <th scope="col">@lang('trans.fl_name')</th>
+                                        <th scope="col" class="col-secondary">@lang('trans.dob')</th>
+                                        <th scope="col" class="col-secondary">@lang('trans.address')</th>
+                                        <th scope="col" class="col-secondary">@lang('trans.nationality')</th>
+                                        <th scope="col">@lang('trans.expiry_date')</th>
+                                        <th scope="col">@lang('trans.status')</th>
+                                        <th scope="col" class="text-right">@lang('trans.actions')</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($licences as $licence)
+                                        @php
+                                            $expiryStatus = $licence->expiry_status;
+                                            $badgeClass = match ($expiryStatus['key']) {
+                                                'expired' => 'badge-expired',
+                                                'expiring_soon' => 'badge-expiring-soon',
+                                                'valid' => 'badge-valid',
+                                                'blocked' => 'badge-blocked',
+                                                default => 'badge--neutral',
+                                            };
+                                        @endphp
+                                        <tr>
+                                            <td data-label="@lang('trans.category')">
+                                                {{ $licence->categorie_licence ?? 'N/A' }}
+                                            </td>
+                                            <td data-label="@lang('trans.type')">{{ $licence->type_licence ?? 'N/A' }}</td>
+                                            <td data-label="@lang('trans.license_number')">
+                                                <span class="anac-code">{{ $licence->numero_licence ?? 'N/A' }}</span>
+                                            </td>
+                                            <td data-label="@lang('trans.fl_name')">
+                                                <i class="fas fa-user anac-cell-icon anac-cell-icon--applicant"
+                                                    aria-hidden="true"></i>
+                                                {{ $licence->np ?? 'N/A' }}
+                                            </td>
+                                            <td class="col-secondary" data-label="@lang('trans.dob')">
+                                                {{ $licence->date_naissance ? $licence->date_naissance->format('d/m/Y') : 'N/A' }}
+                                            </td>
+                                            <td class="col-secondary" data-label="@lang('trans.address')">
+                                                {{ $licence->adresse ?? 'N/A' }}
+                                            </td>
+                                            <td class="col-secondary" data-label="@lang('trans.nationality')">
+                                                {{ $licence->nationalite ? strtoupper($licence->nationalite) : 'N/A' }}
+                                            </td>
+                                            <td data-label="@lang('trans.expiry_date')">
+                                                <span
+                                                    class="anac-date-chip {{ $licence->date_expiration && $licence->date_expiration->isPast() ? 'is-danger' : '' }}">
+                                                    <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                                                    {{ $licence->date_expiration ? $licence->date_expiration->format('d/m/Y') : 'N/A' }}
+                                                </span>
+                                            </td>
+                                            <td data-label="@lang('trans.status')">
+                                                <span class="badge {{ $badgeClass }}">
+                                                    @lang('trans.license_status.' . $expiryStatus['key'], $expiryStatus)
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="anac-actions justify-content-end">
+                                                    <a href="{{ route('licences.show', $licence) }}"
+                                                        class="btn anac-action anac-action--blue anac-action--hint"
+                                                        aria-label="@lang('trans.view')">
+                                                        <i class="fas fa-eye" aria-hidden="true"></i>
+                                                        <span>@lang('trans.view')</span>
+                                                    </a>
+
+                                                    @if ($licence->isNearingExpiry(15) && $licence->licence_valide)
+                                                        <button type="button"
+                                                            class="btn anac-action anac-action--green anac-action--hint"
+                                                            onclick="sendNotification({{ $licence->id }}, '{{ $licence->numero_licence }}')"
+                                                            aria-label="@lang('trans.notify')">
+                                                            <i class="fab fa-whatsapp" aria-hidden="true"></i>
+                                                            <span>@lang('trans.notify')</span>
+                                                        </button>
+                                                    @endif
+
+                                                    <button type="button"
+                                                        class="btn anac-action anac-action--grey anac-action--hint"
+                                                        data-toggle="modal"
+                                                        data-target="#demandesModal{{ $licence->id }}"
+                                                        aria-label="@lang('trans.demandes')">
+                                                        <i class="fas fa-list" aria-hidden="true"></i>
+                                                        <span>@lang('trans.demandes')</span>
+                                                    </button>
+
+                                                    @if (!$licence->licence_valide)
+                                                        <form action="{{ route('licences.valider', $licence) }}"
+                                                            method="POST" class="d-inline">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <button type="submit"
+                                                                class="btn anac-action anac-action--green anac-action--hint"
+                                                                onclick="return confirm('Confirmer la validation de la licence ?')"
+                                                                aria-label="@lang('trans.validate')">
+                                                                <i class="fas fa-check" aria-hidden="true"></i>
+                                                                <span>@lang('trans.validate')</span>
+                                                            </button>
+                                                        </form>
+                                                    @endif
+
+                                                    @if ($licence->licence_valide)
+                                                        <form action="{{ route('licences.bloquer', $licence) }}"
+                                                            method="POST" class="d-inline">
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <button type="submit"
+                                                                class="btn anac-action anac-action--red anac-action--hint"
+                                                                onclick="return confirm('Confirmer la révocation de la licence ?')"
+                                                                aria-label="@lang('trans.revoke')">
+                                                                <i class="fas fa-ban" aria-hidden="true"></i>
+                                                                <span>@lang('trans.revoke')</span>
+                                                            </button>
+                                                        </form>
+
+                                                        <a href="{{ route('licences.imprimer', $licence->demande->id) }}"
+                                                            class="btn anac-action anac-action--grey anac-action--hint"
+                                                            target="_blank" rel="noopener"
+                                                            aria-label="@lang('trans.print')">
+                                                            <i class="fas fa-print" aria-hidden="true"></i>
+                                                            <span>@lang('trans.print')</span>
+                                                        </a>
+
+                                                        <a href="{{ route('authentifications.imprimer', $licence->demande->id) }}"
+                                                            class="btn anac-action anac-action--blue anac-action--hint"
+                                                            target="_blank" rel="noopener"
+                                                            aria-label="@lang('trans.print_authentication')">
+                                                            <i class="fas fa-id-card" aria-hidden="true"></i>
+                                                            <span>@lang('trans.print_authentication')</span>
+                                                        </a>
+                                                    @endif
+
+                                                    <form action="{{ route('licences.supprimer', $licence) }}"
+                                                        method="POST" class="d-inline">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit"
+                                                            class="btn anac-action anac-action--red anac-action--hint"
+                                                            onclick="return confirm('Confirmer la suppression de la licence ?')"
+                                                            aria-label="@lang('trans.delete')">
+                                                            <i class="fas fa-trash" aria-hidden="true"></i>
+                                                            <span>@lang('trans.delete')</span>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="10">
+                                                <div class="anac-empty">
+                                                    <i class="far fa-folder-open" aria-hidden="true"></i>
+                                                    <p class="mb-1">
+                                                        @lang(request()->filled('q') || $activeFilterCount > 0
+                                                            ? 'trans.no_results'
+                                                            : 'trans.no_data')
+                                                    </p>
+                                                    <p class="mb-0 text-muted">@lang('trans.no_data')</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    @if ($licences->hasPages())
+                        <div class="card-footer anac-pagination-bar">
+                            {{ $licences->links() }}
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modale des filtres : type, validité, période et pagination. --}}
+    <div class="modal fade" id="licenceFiltersModal" tabindex="-1" role="dialog"
+        aria-labelledby="licenceFiltersModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+            <div class="modal-content anac-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="licenceFiltersModalLabel">
+                        <i class="fas fa-filter" aria-hidden="true"></i> @lang('trans.filters')
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="@lang('trans.close')">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <form method="GET" action="{{ route('licences') }}">
+                    <input type="hidden" name="q" value="{{ request('q') }}">
+
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6">
                                 <div class="form-group">
-                                    <label>@lang('trans.license_type')</label>
-                                    <select name="type" class="form-control" onchange="this.form.submit()">
+                                    <label for="filter_type">@lang('trans.license_type')</label>
+                                    <select name="type" id="filter_type" class="custom-select">
                                         <option value="all">@lang('trans.all_types')</option>
-                                        @foreach($licenseTypes as $type)
-                                            <option value="{{ $type }}" {{ request('type') == $type ? 'selected' : '' }}>
+                                        @foreach ($licenseTypes as $type)
+                                            <option value="{{ $type }}"
+                                                {{ request('type') == $type ? 'selected' : '' }}>
                                                 {{ $type }}
                                             </option>
                                         @endforeach
@@ -186,203 +426,73 @@
                                 </div>
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-6">
                                 <div class="form-group">
-                                    <label>@lang('trans.status')</label>
-                                    <select name="status" class="form-control" onchange="this.form.submit()">
+                                    <label for="filter_status">@lang('trans.status')</label>
+                                    <select name="status" id="filter_status" class="custom-select">
                                         <option value="">@lang('trans.all_status')</option>
-                                        <option value="valid" {{ request('status') == 'valid' ? 'selected' : '' }}>
+                                        <option value="valid"
+                                            {{ request('status') == 'valid' ? 'selected' : '' }}>
                                             @lang('trans.valid')
                                         </option>
-                                        <option value="expiring_soon" {{ request('status') == 'expiring_soon' ? 'selected' : '' }}>
+                                        <option value="expiring_soon"
+                                            {{ request('status') == 'expiring_soon' ? 'selected' : '' }}>
                                             @lang('trans.expiring_soon') (15 @lang('trans.days'))
                                         </option>
-                                        <option value="expired" {{ request('status') == 'expired' ? 'selected' : '' }}>
+                                        <option value="expired"
+                                            {{ request('status') == 'expired' ? 'selected' : '' }}>
                                             @lang('trans.expired')
                                         </option>
                                     </select>
                                 </div>
                             </div>
 
-                            <input type="hidden" name="date_from" id="date_from" value="{{ $dateFrom }}">
-                            <input type="hidden" name="date_to" id="date_to" value="{{ $dateTo }}">
-
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>&nbsp;</label>
-                                    <div>
-                                        <a href="{{ route('licences') }}" class="btn btn-secondary">
-                                            @lang('trans.reset_filters')
-                                        </a>
-                                    </div>
+                                    <label for="filter_date_from">@lang('trans.expiry_date') —
+                                        @lang('trans.from')</label>
+                                    <input type="date" name="date_from" id="filter_date_from"
+                                        class="form-control" value="{{ $dateFrom }}">
                                 </div>
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <div class="form-group">
-                                    <label>&nbsp;</label>
-                                    <div>
-                                        <button type="button" class="btn btn-warning" onclick="sendAllNotifications()">
-                                            <i class="fas fa-bell"></i> @lang('trans.send_all_notifications')
-                                        </button>
-                                    </div>
+                                    <label for="filter_date_to">@lang('trans.expiry_date') —
+                                        @lang('trans.to')</label>
+                                    <input type="date" name="date_to" id="filter_date_to" class="form-control"
+                                        value="{{ $dateTo }}">
                                 </div>
                             </div>
-                        </form>
-                    </div>
-                </div>
-                
-                <!-- Licences Table -->
-                <div class="card">
-                    <div class="card-header">
-                        @lang('trans.licences')
-                        @if(request('status') == 'expiring_soon')
-                            <span class="badge badge-warning ml-2">
-                                @lang('trans.showing_expiring_soon')
-                            </span>
-                        @elseif(request('status') == 'expired')
-                            <span class="badge badge-danger ml-2">
-                                @lang('trans.showing_expired')
-                            </span>
-                        @endif
-                        @if($dateFrom || $dateTo)
-                            <span class="badge badge-info ml-2">
-                                @lang('trans.date_range'): {{ $dateFrom }} - {{ $dateTo }}
-                            </span>
-                        @endif
-                    </div>
-                    <div class="card-body">
-                    {{-- Date Range Filter Section --}}
-                    <div class="date-filter-container">
-                            <div class="filter-group">
-                                <label><i class="fas fa-calendar-alt"></i> @lang('trans.filter_by_date') :</label>
-                                <div id="dateRangePicker" class="daterange-picker">
-                                    <i class="fas fa-calendar"></i>&nbsp;
-                                    <span id="dateRangeLabel">@lang('trans.select_date_range')</span>
-                                    <i class="fas fa-caret-down float-right mt-1"></i>
+
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="filter_per_page">@lang('trans.per_page')</label>
+                                    <select name="per_page" id="filter_per_page" class="custom-select">
+                                        @foreach ($perPageOptions as $option)
+                                            <option value="{{ $option }}"
+                                                {{ (int) $perPage === (int) $option ? 'selected' : '' }}>
+                                                {{ $option }}
+                                            </option>
+                                        @endforeach
+                                    </select>
                                 </div>
-                                <button type="button" id="applyDateFilter" class="btn btn-success">
-                                    <i class="fas fa-filter"></i> @lang('trans.apply_filter')
-                                </button>
-                                <button type="button" id="clearDateFilter" class="btn btn-danger">
-                                    <i class="fas fa-eraser"></i> @lang('trans.clear_filter')
-                                </button>
                             </div>
                         </div>
-                        <div class="table-responsive">
-                            <table class="table" id="licences">
-                                <thead>
-                                    <tr>
-                                        <th>@lang('trans.category')</th>
-                                        <th>@lang('trans.type')</th>
-                                        <th>@lang('trans.license_number')</th>
-                                        <th>@lang('trans.fl_name')</th>
-                                        <th>@lang('trans.dob')</th>
-                                        <th>@lang('trans.address')</th>
-                                        <th>@lang('trans.nationality')</th>
-                                        <th>@lang('trans.expiry_date')</th>
-                                        <th>@lang('trans.status')</th>
-                                        <th>@lang('trans.actions')</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($licences as $licence)
-                                        @php
-                                            $expiryStatus = $licence->expiry_status;
-                                            $rowClass = '';
-                                            if ($expiryStatus['key'] == 'expiring_soon') {
-                                                $rowClass = 'table-warning';
-                                            } elseif ($expiryStatus['key'] == 'expired') {
-                                                $rowClass = 'table-danger';
-                                            }
-                                        @endphp
-                                        <tr class="{{ $rowClass }}">
-                                            <td>{{ $licence->categorie_licence }}</td>
-                                            <td>{{ $licence->type_licence }}</td>
-                                            <td><strong>{{ $licence->numero_licence }}</strong></td>
-                                            <td>{{ $licence->np }}</td>
-                                            <td>{{ date('d/m/Y', strtotime($licence->date_naissance)) }}</td>
-                                            <td>{{ $licence->adresse }}</td>
-                                            <td>{{ strtoupper($licence->nationalite) }}</td>
-                                            <td>{{ $licence->date_expiration ? date('d/m/Y', strtotime($licence->date_expiration)) : '-' }}</td>
-                                            <td>
-                                                @if (is_array($expiryStatus))
-                                                    @php
-                                                        $badgeClass = match($expiryStatus['key']) {
-                                                            'expired' => 'badge-expired',
-                                                            'expiring_soon' => 'badge-expiring-soon',
-                                                            'valid' => 'badge-valid',
-                                                            'blocked' => 'badge-blocked',
-                                                            default => 'badge-secondary'
-                                                        };
-                                                    @endphp
-                                                    <span class="badge {{ $badgeClass }}">
-                                                        @lang('trans.license_status.' . $expiryStatus['key'], $expiryStatus)
-                                                    </span>
-                                                @else
-                                                    <span class="badge badge-danger">@lang('trans.license_status.' . $expiryStatus)</span>
-                                                @endif
-                                            </td>
-                                            <td>
-                                                <a href="{{ route('licences.show', $licence) }}" class="btn btn-info btn-sm">
-                                                    <i class="fas fa-eye"></i>
-                                                </a>
-                                                
-                                                <!-- Send Notification Button (for expiring soon licences) -->
-                                                @if($licence->isNearingExpiry(15) && $licence->licence_valide)
-                                                    <button type="button" class="btn btn-warning btn-sm btn-notify" 
-                                                            onclick="sendNotification({{ $licence->id }}, '{{ $licence->numero_licence }}')">
-                                                        <i class="fab fa-whatsapp"></i>
-                                                    </button>
-                                                @endif
-                                                
-                                                <button type="button" class="btn btn-primary btn-sm" 
-                                                        data-toggle="modal" 
-                                                        data-target="#demandesModal{{ $licence->id }}">
-                                                    <i class="fas fa-list"></i>
-                                                </button>
-                                                
-                                                @if (!$licence->licence_valide)
-                                                    <form action="{{ route('licences.valider', $licence) }}" method="POST" class="d-inline">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('Confirmer la validation de la licence ?')">
-                                                            <i class="fas fa-check"></i>
-                                                        </button>
-                                                    </form>
-                                                @endif
-                                                
-                                                @if ($licence->licence_valide)
-                                                    <form action="{{ route('licences.bloquer', $licence) }}" method="POST" class="d-inline">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Confirmer la r�vocation de la licence ?')">
-                                                            <i class="fas fa-ban"></i>
-                                                        </button>
-                                                    </form>
-                                                    <a href="{{ route('licences.imprimer', $licence->demande->id) }}" class="btn btn-primary btn-sm" target="_blank">
-                                                        <i class="fas fa-print"></i>
-                                                    </a>
-                                                    <a href="{{ route('authentifications.imprimer', $licence->demande->id) }}"
-                                                                    class="btn btn-primary btn-sm"
-                                                                    target="_blank">@lang('trans.print_authentication')</a>
-                                                @endif
-                                                
-                                                <form action="{{ route('licences.supprimer', $licence) }}" method="POST" class="d-inline">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Confirmer la suppression de la licence ?')">
-                                                        <i class="fas fa-trash"></i>
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
                     </div>
-                </div>
+
+                    <div class="modal-footer">
+                        <a href="{{ route('licences') }}" class="anac-btn anac-btn--ghost mr-auto">
+                            <i class="fas fa-times"></i> @lang('trans.reset')
+                        </a>
+                        <button type="button" class="anac-btn anac-btn--ghost" data-dismiss="modal">
+                            @lang('trans.close')
+                        </button>
+                        <button type="submit" class="anac-btn anac-btn--primary">
+                            <i class="fas fa-check"></i> @lang('trans.apply')
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -393,33 +503,51 @@
         $demandes = $licence->demandeur ? $licence->demandeur->demandes : collect([]);
         $currentDemandeId = $licence->demande_id ?? ($licence->demande->id ?? null);
     @endphp
-    
-    <div class="modal fade" id="demandesModal{{ $licence->id }}" tabindex="-1" role="dialog" aria-labelledby="demandesModalLabel{{ $licence->id }}" aria-hidden="true">
-        <div class="modal-dialog modal-lg" role="document">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title" id="demandesModalLabel{{ $licence->id }}">
-                        <i class="fas fa-list-alt mr-2"></i>
-                        @lang('trans.demands_for_license') : {{ $licence->numero_licence }}
-                    </h5>
-                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+
+    <div class="modal fade demandes-modal" id="demandesModal{{ $licence->id }}" tabindex="-1" role="dialog"
+        aria-labelledby="demandesModalLabel{{ $licence->id }}" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable demandes-modal__dialog" role="document">
+            <div class="modal-content anac-modal">
+                <div class="modal-header">
+                    <span class="demandes-modal__icon"><i class="fas fa-list-alt" aria-hidden="true"></i></span>
+                    <div class="modal-title" id="demandesModalLabel{{ $licence->id }}">
+                        <span>
+                            @lang('trans.demands_for_license')
+                            <strong class="anac-modal__code">{{ $licence->numero_licence }}</strong>
+                        </span>
+                        <span class="demandes-modal__subtitle">
+                            <i class="fas fa-user" aria-hidden="true"></i>
+                            {{ optional($licence->demandeur)->np ?? '—' }}
+                            @if ($licence->type_licence)
+                                <span class="demandes-modal__dot">&bull;</span>
+                                <i class="fas fa-id-card" aria-hidden="true"></i>
+                                {{ $licence->type_licence }}
+                            @endif
+                        </span>
+                    </div>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="@lang('trans.close')">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
+
                 <div class="modal-body">
-                    @if($demandes->count() > 0)
-                        <div class="alert alert-info">
-                            <i class="fas fa-info-circle"></i>
-                            @lang('trans.total_demands'): <strong>{{ $demandes->count() }}</strong>
-                            @if($currentDemandeId)
-                                <span class="badge badge-success ml-2">
-                                    <i class="fas fa-check"></i> @lang('trans.current_demand_highlighted')
+                    @if ($demandes->count() > 0)
+                        <div class="demandes-modal__summary">
+                            <span class="demandes-chip">
+                                <i class="fas fa-folder-open" aria-hidden="true"></i>
+                                @lang('trans.total_demands')
+                                <strong>{{ $demandes->count() }}</strong>
+                            </span>
+                            @if ($currentDemandeId)
+                                <span class="demandes-chip demandes-chip--success">
+                                    <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                    @lang('trans.current_demand_highlighted')
                                 </span>
                             @endif
                         </div>
-                        
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-striped modal-demande-table">
+
+                        <div class="table-responsive demandes-modal__table-wrap">
+                            <table class="table demandes-table">
                                 <thead>
                                     <tr>
                                         <th>#</th>
@@ -430,14 +558,13 @@
                                         <th>@lang('trans.license_type')</th>
                                         <th>@lang('trans.medical_validity')</th>
                                         <th>@lang('trans.competences_validity')</th>
-                                        <th>@lang('trans.actions')</th>
+                                        <th class="text-right">@lang('trans.actions')</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach($demandes as $index => $demande)
+                                    @foreach ($demandes as $index => $demande)
                                         @php
                                             $isCurrentDemande = ($demande->id == $currentDemandeId);
-                                            $rowClass = $isCurrentDemande ? 'demande-row-success' : '';
                                             $etatDemande = $demande->etat_workflow;
                                             
                                             // Calcul de la validit� m�dicale
@@ -556,19 +683,21 @@
                                                 }
                                             }
                                         @endphp
-                                        <tr class="{{ $rowClass }}">
-                                            <td>{{ $index + 1 }}</td>
+                                        <tr class="{{ $isCurrentDemande ? 'is-current' : '' }}">
+                                            <td class="text-muted">{{ $index + 1 }}</td>
                                             <td>
-                                                <strong>#{{ $demande->code }}</strong>
-                                                @if($isCurrentDemande)
-                                                    <span class="badge-current">@lang('trans.current')</span>
+                                                <span class="anac-code">#{{ $demande->code }}</span>
+                                                @if ($isCurrentDemande)
+                                                    <span class="badge badge-success ml-1">@lang('trans.current')</span>
                                                 @endif
                                             </td>
                                             <td>{{ LaravelLocalization::getCurrentLocale() == 'fr' ? optional($demande->typeDemande)->nom_fr : optional($demande->typeDemande)->nom_en }}</td>
-                                            <td>{{ $demande->created_at ? date('d/m/Y H:i', strtotime($demande->created_at)) : '-' }}</td>
+                                            <td class="text-nowrap">
+                                                {{ $demande->created_at ? date('d/m/Y H:i', strtotime($demande->created_at)) : '-' }}
+                                            </td>
                                             <td>
                                                 @php
-                                                    $badgeClass = match($etatDemande) {
+                                                    $badgeClass = match ($etatDemande) {
                                                         'submitted' => 'badge-submitted',
                                                         'under_review' => 'badge-under_review',
                                                         'service_approved' => 'badge-service_approved',
@@ -576,66 +705,79 @@
                                                         'payment_confirmed' => 'badge-payment_confirmed',
                                                         'rejected' => 'badge-rejected',
                                                         'printed' => 'badge-printed',
-                                                        default => 'badge-secondary'
+                                                        default => 'badge-secondary',
                                                     };
                                                 @endphp
-                                                <span class="badge {{ $badgeClass }}">
-                                                    {{ $etatDemande }}
-                                                </span>
+                                                @if ($etatDemande)
+                                                    <span class="badge {{ $badgeClass }}">
+                                                        @lang('trans.workflow_status_' . $etatDemande)
+                                                    </span>
+                                                @else
+                                                    <span class="badge badge-secondary" title="@lang('trans.not_available')">&mdash;</span>
+                                                @endif
                                             </td>
                                             <td>{{ LaravelLocalization::getCurrentLocale() == 'fr' ? optional($demande->typeLicence)->fr : optional($demande->typeLicence)->en }}</td>
                                             <td>
-                                                @if($latestMedical)
-                                                    <span class="badge {{ $medicalStatus['class'] }}" 
-                                                          data-toggle="tooltip" 
-                                                          title="{{ __('trans.exam_date') }}: {{ \Carbon\Carbon::parse($latestMedical->date_examen)->format('d/m/Y') }} | {{ __('trans.validity') }}: {{ $latestMedical->validite ?? 2 }} {{ __('trans.months') }} | {{ __('trans.expiry_date') }}: {{ $medicalStatus['expiry_date'] }}">
-                                                        @if($medicalStatus['status'] == 'expired')
-                                                            <i class="fas fa-times-circle"></i>
-                                                        @elseif($medicalStatus['status'] == 'expiring_soon')
-                                                            <i class="fas fa-exclamation-triangle"></i>
+                                                @if ($latestMedical)
+                                                    <span class="badge {{ $medicalStatus['class'] }}"
+                                                        data-toggle="tooltip"
+                                                        title="{{ __('trans.exam_date') }}: {{ \Carbon\Carbon::parse($latestMedical->date_examen)->format('d/m/Y') }} | {{ __('trans.validity') }}: {{ $latestMedical->validite ?? 2 }} {{ __('trans.months') }} | {{ __('trans.expiry_date') }}: {{ $medicalStatus['expiry_date'] }}">
+                                                        @if ($medicalStatus['status'] == 'expired')
+                                                            <i class="fas fa-times-circle" aria-hidden="true"></i>
+                                                        @elseif ($medicalStatus['status'] == 'expiring_soon')
+                                                            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
                                                         @else
-                                                            <i class="fas fa-check-circle"></i>
+                                                            <i class="fas fa-check-circle" aria-hidden="true"></i>
                                                         @endif
                                                         {{ $medicalStatus['label'] }}
                                                     </span>
                                                 @else
                                                     <span class="badge {{ $medicalStatus['class'] }}">
-                                                        <i class="fas fa-minus-circle"></i>
+                                                        <i class="fas fa-minus-circle" aria-hidden="true"></i>
                                                         {{ $medicalStatus['label'] }}
                                                     </span>
                                                 @endif
                                             </td>
                                             <td>
-                                                @if($competenceStatus['total_count'] > 0)
-                                                    <span class="badge {{ $competenceStatus['class'] }}" 
-                                                          data-toggle="tooltip" 
-                                                          data-html="true"
-                                                          title="@foreach($competenceStatus['details'] as $detail){{ $detail['type'] }}: {{ $detail['date'] }} ({{ $detail['validity_months'] }} mois) - @if($detail['is_expired'])Expir� depuis {{ abs($detail['days_left']) }}j @else Expire le {{ $detail['expiry_date'] }}@endif&#10;@endforeach">
-                                                        @if($competenceStatus['status'] == 'expired')
-                                                            <i class="fas fa-times-circle"></i>
-                                                        @elseif($competenceStatus['status'] == 'expiring_soon')
-                                                            <i class="fas fa-exclamation-triangle"></i>
+                                                @if ($competenceStatus['total_count'] > 0)
+                                                    <span class="badge {{ $competenceStatus['class'] }}"
+                                                        data-toggle="tooltip" data-html="true"
+                                                        title="@foreach ($competenceStatus['details'] as $detail){{ $detail['type'] }}: {{ $detail['date'] }} ({{ $detail['validity_months'] }} mois) - @if ($detail['is_expired'])Expiré depuis {{ abs($detail['days_left']) }}j @else Expire le {{ $detail['expiry_date'] }}@endif&#10;@endforeach">
+                                                        @if ($competenceStatus['status'] == 'expired')
+                                                            <i class="fas fa-times-circle" aria-hidden="true"></i>
+                                                        @elseif ($competenceStatus['status'] == 'expiring_soon')
+                                                            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
                                                         @else
-                                                            <i class="fas fa-check-circle"></i>
+                                                            <i class="fas fa-check-circle" aria-hidden="true"></i>
                                                         @endif
                                                         {{ $competenceStatus['label'] }}
                                                         <small class="text-muted">({{ $competenceStatus['total_count'] }})</small>
                                                     </span>
                                                 @else
                                                     <span class="badge {{ $competenceStatus['class'] }}">
-                                                        <i class="fas fa-minus-circle"></i>
+                                                        <i class="fas fa-minus-circle" aria-hidden="true"></i>
                                                         {{ $competenceStatus['label'] }}
                                                     </span>
                                                 @endif
                                             </td>
                                             <td>
-                                                <div class="btn-group" role="group">
-                                                    <a href="{{ route('demandes.show', $demande->id) }}" class="btn btn-sm btn-info" target="_blank" data-toggle="tooltip" title="@lang('trans.view_demand')">
-                                                        <i class="fas fa-eye"></i>
+                                                <div class="anac-actions justify-content-end">
+                                                    <a href="{{ route('demandes.show', $demande->id) }}"
+                                                        class="btn anac-action anac-action--blue anac-action--hint"
+                                                        target="_blank" data-toggle="tooltip"
+                                                        title="@lang('trans.view_demand')"
+                                                        aria-label="@lang('trans.view_demand')">
+                                                        <i class="fas fa-eye" aria-hidden="true"></i>
+                                                        <span>@lang('trans.view_demand')</span>
                                                     </a>
-                                                    @if($demande->licence)
-                                                        <a href="{{ route('licences.show', $demande->licence->id) }}" class="btn btn-sm btn-success" target="_blank" data-toggle="tooltip" title="@lang('trans.view_license')">
-                                                            <i class="fas fa-id-card"></i>
+                                                    @if ($demande->licence)
+                                                        <a href="{{ route('licences.show', $demande->licence->id) }}"
+                                                            class="btn anac-action anac-action--green anac-action--hint"
+                                                            target="_blank" data-toggle="tooltip"
+                                                            title="@lang('trans.view_license')"
+                                                            aria-label="@lang('trans.view_license')">
+                                                            <i class="fas fa-id-card" aria-hidden="true"></i>
+                                                            <span>@lang('trans.view_license')</span>
                                                         </a>
                                                     @endif
                                                 </div>
@@ -645,40 +787,38 @@
                                 </tbody>
                             </table>
                         </div>
-                        
-                        <!-- L�gende -->
-                        <div class="mt-3">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <h6>@lang('trans.medical_validity_legend'):</h6>
-                                    <span class="badge badge-success mr-2"><i class="fas fa-check-circle"></i> @lang('trans.valid')</span>
-                                    <span class="badge badge-warning mr-2"><i class="fas fa-exclamation-triangle"></i> @lang('trans.expires_in_30_days')</span>
-                                    <span class="badge badge-danger mr-2"><i class="fas fa-times-circle"></i> @lang('trans.expired')</span>
-                                    <span class="badge badge-secondary"><i class="fas fa-minus-circle"></i> @lang('trans.not_available')</span>
-                                </div>
-                                <div class="col-md-6">
-                                    <h6>@lang('trans.competence_validity_legend'):</h6>
-                                    <span class="badge badge-success mr-2"><i class="fas fa-check-circle"></i> @lang('trans.all_valid')</span>
-                                    <span class="badge badge-warning mr-2"><i class="fas fa-exclamation-triangle"></i> @lang('trans.some_expiring')</span>
-                                    <span class="badge badge-danger mr-2"><i class="fas fa-times-circle"></i> @lang('trans.some_expired')</span>
-                                    <span class="badge badge-secondary"><i class="fas fa-minus-circle"></i> @lang('trans.none')</span>
-                                </div>
+
+                        <div class="demandes-legend">
+                            <div>
+                                <h6>@lang('trans.medical_validity_legend')</h6>
+                                <span class="badge badge-success mr-2"><i class="fas fa-check-circle" aria-hidden="true"></i> @lang('trans.valid')</span>
+                                <span class="badge badge-warning mr-2"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> @lang('trans.expires_in_30_days')</span>
+                                <span class="badge badge-danger mr-2"><i class="fas fa-times-circle" aria-hidden="true"></i> @lang('trans.expired')</span>
+                                <span class="badge badge-secondary"><i class="fas fa-minus-circle" aria-hidden="true"></i> @lang('trans.not_available')</span>
+                            </div>
+                            <div>
+                                <h6>@lang('trans.competence_validity_legend')</h6>
+                                <span class="badge badge-success mr-2"><i class="fas fa-check-circle" aria-hidden="true"></i> @lang('trans.all_valid')</span>
+                                <span class="badge badge-warning mr-2"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> @lang('trans.some_expiring')</span>
+                                <span class="badge badge-danger mr-2"><i class="fas fa-times-circle" aria-hidden="true"></i> @lang('trans.some_expired')</span>
+                                <span class="badge badge-secondary"><i class="fas fa-minus-circle" aria-hidden="true"></i> @lang('trans.none')</span>
                             </div>
                         </div>
                     @else
-                        <div class="alert alert-warning">
-                            <i class="fas fa-exclamation-triangle"></i>
+                        <div class="alert alert-warning mb-0">
+                            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
                             @lang('trans.no_demands_found')
                         </div>
                     @endif
                 </div>
+
                 <div class="modal-footer">
-                    <div class="text-left text-muted small">
-                        <span class="badge badge-success" style="background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;">&nbsp;&nbsp;&nbsp;</span> 
+                    <span class="demandes-modal__hint">
+                        <i class="fas fa-circle text-success" aria-hidden="true"></i>
                         @lang('trans.current_demand')
-                    </div>
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
-                        <i class="fas fa-times"></i> @lang('trans.close')
+                    </span>
+                    <button type="button" class="anac-btn anac-btn--ghost" data-dismiss="modal">
+                        <i class="fas fa-times" aria-hidden="true"></i> @lang('trans.close')
                     </button>
                 </div>
             </div>
@@ -691,135 +831,18 @@
 @endsection
 
 @push('script')
-    <script src="{{ asset('assets/admin/plugins/datatables/jquery.dataTables.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/dataTables.responsive.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/responsive.bootstrap4.min.js') }}"></script>
-    <script type="text/javascript" src="{{ asset('assets/admin/plugins/moment/moment.min.js') }}"></script>
-    <script type="text/javascript" src="{{ asset('assets/admin/plugins/daterangepicker/daterangepicker.js') }}"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-    
 @endpush
 
 @push('custom')
-<!-- Script pour initialiser les tooltips -->
-<script>
-$(document).ready(function() {
-    $('[data-toggle="tooltip"]').tooltip({
-        placement: 'top',
-        html: true
-    });
-});
-</script>
     <script>
-    $(function() {
-            // Initialize DataTable
-            var table = $('#licences').DataTable({
-                "paging": true,
-                "lengthChange": false,
-                "searching": true,
-                "ordering": true,
-                "info": true,
-                "autoWidth": false,
-                "responsive": true,
-                "columnDefs": [{
-                        "targets": [7],
-                        "orderable": false,
-                        "searchable": false
-                    },
-                    {
-                        "targets": 3,
-                        "searchable": true
-                    }
-                ],
-                "order": [[1, 'desc']] // Order by date column descending by default
+        $(document).ready(function() {
+            // Infobulles des validités médicales et des compétences (modales de demandes).
+            $('[data-toggle="tooltip"]').tooltip({
+                container: 'body',
+                html: true
             });
-
-            // Date Range Picker Configuration (server-side filter on license expiration date)
-            let startDate = @json($dateFrom) || null;
-            let endDate = @json($dateTo) || null;
-
-            // Initialize the date range picker
-            var pickerOptions = {
-                autoUpdateInput: false,
-                locale: {
-                    format: 'YYYY-MM-DD',
-                    applyLabel: '@lang("trans.apply")',
-                    cancelLabel: '@lang("trans.cancel")',
-                    fromLabel: '@lang("trans.from")',
-                    toLabel: '@lang("trans.to")',
-                    customRangeLabel: '@lang("trans.custom")'
-                },
-                ranges: {
-                    "@lang('trans.today')": [moment(), moment()],
-                    '@lang("trans.yesterday")': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
-                    '@lang("trans.last_7_days")': [moment().subtract(6, 'days'), moment()],
-                    '@lang("trans.last_30_days")': [moment().subtract(29, 'days'), moment()],
-                    '@lang("trans.this_month")': [moment().startOf('month'), moment().endOf('month')],
-                    '@lang("trans.last_month")': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')]
-                }
-            };
-            if (startDate && endDate) {
-                pickerOptions.startDate = moment(startDate, 'YYYY-MM-DD');
-                pickerOptions.endDate = moment(endDate, 'YYYY-MM-DD');
-            }
-            $('#dateRangePicker').daterangepicker(pickerOptions);
-
-            if (startDate && endDate) {
-                $('#dateRangeLabel').text(startDate + ' - ' + endDate);
-            }
-
-            // Handle date range selection
-            $('#dateRangePicker').on('apply.daterangepicker', function(ev, picker) {
-                startDate = picker.startDate.format('YYYY-MM-DD');
-                endDate = picker.endDate.format('YYYY-MM-DD');
-                $('#dateRangeLabel').text(startDate + ' - ' + endDate);
-            });
-
-            $('#dateRangePicker').on('cancel.daterangepicker', function(ev, picker) {
-                startDate = null;
-                endDate = null;
-                $('#dateRangeLabel').text('@lang("trans.select_date_range")');
-            });
-
-            // Apply filter button click: submit the date range to the server (filters on trans.expiry_date)
-            $('#applyDateFilter').on('click', function() {
-                if (startDate && endDate) {
-                    $('#date_from').val(startDate);
-                    $('#date_to').val(endDate);
-                    $('#licencesFilterForm').submit();
-                } else {
-                    alert("@lang('trans.select_date_range_first')");
-                }
-            });
-
-            // Clear filter button click: remove the date range and reload with other filters kept
-            $('#clearDateFilter').on('click', function() {
-                startDate = null;
-                endDate = null;
-                $('#dateRangeLabel').text('@lang("trans.select_date_range")');
-                $('#date_from').val('');
-                $('#date_to').val('');
-                $('#licencesFilterForm').submit();
-            });
-
-            // Add simple search inputs for other columns
-            table.columns().every(function(index) {
-                if (index !== 7) { // Skip actions and date column (handled separately)
-                    var column = this;
-                    var $input = $('<input type="text" placeholder="@lang("trans.search")" class="form-control form-control-sm">')
-                        .appendTo($(column.header()))
-                        .on('keyup change', function() {
-                            column.search(this.value).draw();
-                        });
-                }
-            });
-            
-            // Add a custom search input for date column header
-            var dateHeader = $(table.column(7).header());
-            dateHeader.html(`@lang('trans.date')<br><small class="text-muted">(@lang('trans.use_filter_above'))</small>`);
         });
-    
 
         function sendNotification(licenceId, licenceNumber) {
             if (confirm('@lang('trans.confirm_send_notification') ' + licenceNumber + '?')) {
@@ -838,7 +861,7 @@ $(document).ready(function() {
                 });
             }
         }
-        
+
         function sendAllNotifications() {
             if (confirm('@lang('trans.confirm_send_all_notifications')')) {
                 window.location.href = '{{ route("licences.send-all-notifications") }}';

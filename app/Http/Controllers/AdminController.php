@@ -53,6 +53,7 @@ use App\Models\User;
 use App\Models\ValidationLicence;
 use App\Models\Vol;
 use App\Models\VolApprobation;
+use App\Services\DemandeLicenceFilters;
 use App\Services\DtaApplicationNotificationService;
 use App\Services\DtaAutorisationNotificationService;
 use App\Services\LicenseApplicationNotificationService;
@@ -85,17 +86,41 @@ class AdminController extends Controller
         $this->dtaAutorisationNotificationService = $dtaAutorisationNotificationService;
     }
     /**
-     * Display a listing of the resource.
+     * Liste des demandes de licence (tableau de bord PEL) au format des listes
+     * ANAC : recherche et filtres appliqués en base, pagination côté serveur.
      *
+     * @param  \Illuminate\Http\Request          $request
+     * @param  \App\Services\DemandeLicenceFilters $filters
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request, DemandeLicenceFilters $filters)
     {
-        //
-        $demandes = Demande::with(['demandeur', 'etatDemande', 'imputationActive'])->where('status', '<>', 'En attente')->get();
-        $typesDemandes = TypeDemande::all();
-        $typesLicences = TypeLicence::orderBy('id')->get();
-        return view('admin.demandeLicences.index', compact('demandes', 'typesDemandes', 'typesLicences'));
+        $search = trim((string) $request->query('q', ''));
+
+        $query = Demande::with([
+                'demandeur', 'typeDemande', 'typeLicence', 'etatDemande',
+                'imputationActive', 'ordre', 'paiement', 'licence', 'validation', 'facture',
+            ])
+            ->where('status', '<>', 'En attente');
+
+        // Recherche libre : code de la demande, demandeur, type de demande et
+        // type de licence, comme la liste DTA.
+        $filters->applySearch($query, $search, ['code'], [
+            'demandeur' => 'np',
+            'typeDemande' => 'nom_fr',
+            'typeLicence' => 'nom',
+        ]);
+
+        $resolved = $filters->resolve($request);
+
+        $filters->applyLicenceFilters($query, $resolved);
+
+        $demandes = $filters->paginate($query, $request);
+
+        return view('admin.demandeLicences.index', array_merge([
+            'demandes' => $demandes,
+            'activeFilterCount' => $filters->countActiveFilters($resolved),
+        ], $filters->filterFormData()));
     }
 
     /**
@@ -379,31 +404,43 @@ class AdminController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
+    /**
+     * Liste des licences délivrées (espace PEL) au format des listes ANAC :
+     * recherche et filtres appliqués en base, pagination côté serveur.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
     public function licences(Request $request)
     {
-        $query = Licence::with(['demandeur', 'demande']);
+        $search = trim((string) $request->query('q', ''));
+        $type = (string) $request->query('type', '');
+        $statut = (string) $request->query('status', '');
 
-        // Filter by license type
-        if ($request->has('type') && $request->type && $request->type !== 'all') {
-            $query->byType($request->type);
+        $perPageOptions = [10, 25, 50, 100];
+        $perPage = (int) $request->query('per_page', 25);
+        if (! in_array($perPage, $perPageOptions, true)) {
+            $perPage = 25;
         }
 
-        // Filter by expiry status
-        if ($request->has('status') && $request->status) {
-            switch ($request->status) {
-                case 'expired':
-                    $query->expired();
-                    break;
-                case 'expiring_soon':
-                    $query->expiringSoon(15);
-                    break;
-                case 'valid':
-                    $query->valid();
-                    break;
-            }
-        }
+        $query = Licence::with(['demandeur', 'demande'])
+            ->when($search !== '', function ($subQuery) use ($search) {
+                $like = '%' . $search . '%';
 
-        // Filter by expiration date range
+                $subQuery->where(function ($inner) use ($like) {
+                    $inner->where('numero_licence', 'like', $like)
+                        ->orWhere('np', 'like', $like)
+                        ->orWhere('type_licence', 'like', $like)
+                        ->orWhere('categorie_licence', 'like', $like)
+                        ->orWhere('nationalite', 'like', $like);
+                });
+            })
+            ->when($type !== '' && $type !== 'all', fn ($subQuery) => $subQuery->byType($type))
+            ->when($statut === 'expired', fn ($subQuery) => $subQuery->expired())
+            ->when($statut === 'expiring_soon', fn ($subQuery) => $subQuery->expiringSoon(15))
+            ->when($statut === 'valid', fn ($subQuery) => $subQuery->valid());
+
+        // Filtre de période sur la date d'expiration (bornes incluses).
         $dateFrom = $request->input('date_from');
         $dateTo = $request->input('date_to');
         if ($dateFrom && $dateTo) {
@@ -417,14 +454,27 @@ class AdminController extends Controller
             $query->where('date_expiration', '<=', Carbon::parse($dateTo)->endOfDay());
         }
 
-        $licences = $query->orderBy('date_expiration', 'asc')->get();
+        $licences = $query->orderBy('date_expiration')->paginate($perPage)->withQueryString();
 
         // Get distinct license types for filter dropdown
         $licenseTypes = Licence::getDistinctTypes();
 
-        return view('admin.licences.index', compact('licences', 'licenseTypes', 'dateFrom', 'dateTo'));
+        $activeFilterCount = collect([
+            $type !== '' && $type !== 'all',
+            $statut !== '',
+            filled($dateFrom),
+            filled($dateTo),
+        ])->filter()->count();
 
-        //
+        return view('admin.licences.index', compact(
+            'licences',
+            'licenseTypes',
+            'dateFrom',
+            'dateTo',
+            'activeFilterCount',
+            'perPageOptions',
+            'perPage'
+        ));
     }
 
     // Method to send manual notification for a specific licence
