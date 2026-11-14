@@ -6,7 +6,14 @@ use Illuminate\Database\Eloquent\Model;
 class DispositifFormation extends Model
 {
     protected $table = 'dispositifs_formation';
-    
+
+    public const STATUT_OPERATIONNEL = 'operationnel';
+    public const STATUT_MAINTENANCE = 'maintenance';
+    public const STATUT_HORS_SERVICE = 'hors_service';
+
+    /** Valeurs de la colonne enum `statut`. */
+    public const STATUTS = [self::STATUT_OPERATIONNEL, self::STATUT_MAINTENANCE, self::STATUT_HORS_SERVICE];
+
     protected $fillable = [
         'centre_formation_id',
         'simulateur_id',

@@ -177,14 +177,7 @@ public function index(Request $request)
     
     public function storeDispositif(Request $request)
     {
-        $request->validate([
-            'simulateur_id' => 'required|exists:simulateurs,id',
-            'date_acquisition' => 'required|date',
-            'date_derniere_certification' => 'required|date',
-            'date_expiration_certification' => 'required|date|after:date_derniere_certification',
-            'certificat_document' => 'required|file|mimes:pdf|max:10240',
-            'notes' => 'nullable|string'
-        ]);
+        $request->validate($this->reglesDispositif(true));
         
         try {
             $user = Auth::user();
@@ -197,6 +190,7 @@ public function index(Request $request)
             $dispositif->date_derniere_certification = $request->date_derniere_certification;
             $dispositif->date_expiration_certification = $request->date_expiration_certification;
             $dispositif->notes = $request->notes;
+            $dispositif->statut = $request->input('statut', DispositifFormation::STATUT_OPERATIONNEL);
             
             if ($request->hasFile('certificat_document')) {
                 $path = $request->file('certificat_document')->store('dispositifs/certificats', 'public');
@@ -212,6 +206,57 @@ public function index(Request $request)
             return back()->withInput()
                          ->with('error', __('trans.error_adding_dispositif') . ': ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Modifie un dispositif du centre connecté (dates, statut, notes, certificat facultatif).
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  int  $id
+     * @return \Illuminate\Http\RedirectResponse
+     *
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException si le dispositif n'appartient pas au centre
+     */
+    public function updateDispositif(Request $request, $id)
+    {
+        $donnees = $request->validate($this->reglesDispositif(false));
+
+        $dispositif = DispositifFormation::where('centre_formation_id', $this->centreConnecte()->id)
+            ->findOrFail($id);
+
+        $donnees['statut'] = $donnees['statut'] ?? $dispositif->statut;
+        $dispositif->fill(collect($donnees)->except('certificat_document')->all());
+
+        if ($request->hasFile('certificat_document')) {
+            if ($dispositif->certificat_document) {
+                Storage::disk('public')->delete($dispositif->certificat_document);
+            }
+            $dispositif->certificat_document = $request->file('certificat_document')->store('dispositifs/certificats', 'public');
+        }
+
+        $dispositif->save();
+
+        return redirect()->route('centre.dispositifs')
+            ->with('success', __('trans.dispositif_updated_successfully'));
+    }
+
+    /**
+     * Règles de validation d'un dispositif, communes à l'ajout et à la modification.
+     *
+     * @param  bool  $certificatObligatoire  vrai à l'ajout ; à la modification, l'ancien certificat est conservé
+     * @return array<string, string>
+     */
+    private function reglesDispositif(bool $certificatObligatoire): array
+    {
+        return [
+            'simulateur_id' => 'required|exists:simulateurs,id',
+            'date_acquisition' => 'required|date',
+            'date_derniere_certification' => 'required|date',
+            'date_expiration_certification' => 'required|date|after:date_derniere_certification',
+            'statut' => 'nullable|in:' . implode(',', DispositifFormation::STATUTS),
+            'certificat_document' => ($certificatObligatoire ? 'required' : 'nullable') . '|file|mimes:pdf|max:10240',
+            'notes' => 'nullable|string',
+        ];
     }
 
 
@@ -441,18 +486,6 @@ public function storeLicence(Request $request)
     }
 }
 
-public function editLicence($id)
-{
-    $user = Auth::user();
-    $centre = $this->centreConnecte();
-    
-    $licence = CentreLicence::where('centre_formation_id', $centre->id)
-        ->findOrFail($id);
-    
-    $typeLicences = TypeLicence::all();
-    
-    return view('centre.licences.edit', compact('licence', 'typeLicences'));
-}
 
 public function updateLicence(Request $request, $id)
 {

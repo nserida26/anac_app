@@ -2286,4 +2286,10 @@ return [
     'confirmer_tout_valider' => 'Valider tous les participants en attente ?',
     'tous_les_centres' => 'Tous les centres',
     'stagiaire_requis' => 'Choisissez le stagiaire.',
+    // Espace centre/instructeur : modification des licences et dispositifs
+    'edit_device' => 'Modifier le dispositif',
+    'dispositif_updated_successfully' => 'Dispositif modifié avec succès.',
+    'keep_current_document_if_empty' => 'Laissez vide pour conserver le document actuel. Format : PDF (10 Mo max).',
+    'instructeur_compte_lie' => 'Compte de l\'instructeur',
+    'instructeur_compte_lie_aide' => 'Compte du titulaire agréé instructeur : il ne se modifie pas ici.',
 ];

@@ -1961,4 +1961,10 @@ return [
     'confirmer_tout_valider' => 'Validate all pending participants?',
     'tous_les_centres' => 'All centres',
     'stagiaire_requis' => 'Choose the trainee.',
+    // Espace centre/instructeur : modification des licences et dispositifs
+    'edit_device' => 'Edit device',
+    'dispositif_updated_successfully' => 'Device updated successfully.',
+    'keep_current_document_if_empty' => 'Leave empty to keep the current document. Format: PDF (10 MB max).',
+    'instructeur_compte_lie' => 'Instructor account',
+    'instructeur_compte_lie_aide' => 'Account of the approved instructor holder: it cannot be changed here.',
 ];
