@@ -1,10 +1,17 @@
 {{--
     Qualifications (rubrique XII) d'une licence, partagées par la licence et les deux authentifications.
-    Seules les qualifications encore valides sont affichées, avec la date d'expiration la plus récente.
+    Chaque famille affiche la date d'expiration la plus récente, regroupée par code.
+    Par défaut, seules les qualifications encore valides sont affichées. Les deux impressions
+    d'authentification passent `masquerExpirees => false` pour imprimer aussi les qualifications
+    expirées ; la licence conserve le comportement strict.
     Variables attendues : $demande, $currentDate (Carbon), $qualification_types, $qualification_amts,
     $qualification_atcs, $qualification_rpas, $qualification_ifr, $qualification_classe (collection),
-    $qualification_instructeur (collection), $qualification_examinateur (collection), $qualification_ulm.
+    $qualification_instructeur (collection), $qualification_examinateur (collection), $qualification_ulm,
+    $masquerExpirees (bool, true par défaut).
 --}}
+@php
+    $masquerExpirees = $masquerExpirees ?? true;
+@endphp
 @if (!empty($qualification_types) && $qualification_types->isNotEmpty())
     @php
         $groupedQualifications = [];
@@ -22,7 +29,7 @@
             }
             
             // Vérifier si la qualification est encore valide
-            if ($currentDate->lte($typeExpiryDate)) {
+            if (!$masquerExpirees || $currentDate->lte($typeExpiryDate)) {
                 // Grouper par codeAirCraft et garder la date d'expiration maximale
                 if (!isset($groupedQualifications[$codeAirCraft]) || 
                     $typeExpiryDate->gt($groupedQualifications[$codeAirCraft]['expiry_date'])) {
@@ -72,7 +79,7 @@
             $amtStartDate = \Carbon\Carbon::parse($qualification_amt->date_examen);
             $amtExpiryDate = $amtStartDate->copy()->addMonths(24)->endOfMonth();
             
-            if ($currentDate->lte($amtExpiryDate)) {
+            if (!$masquerExpirees || $currentDate->lte($amtExpiryDate)) {
                 // Clé « AMT + code » : deux AMT sans type d'aéronef ne doivent pas se fusionner
                 $libelleAmt = trim($qualification_amt->amt_display . ' ' . $qualification_amt->code);
                 if (!isset($groupedAmt[$libelleAmt]) || $amtExpiryDate->gt($groupedAmt[$libelleAmt]['expiry_date'])) {
@@ -101,7 +108,7 @@
             $atcStartDate = \Carbon\Carbon::parse($qualification_atc->date_examen);
             $atcExpiryDate = $atcStartDate->copy()->addMonths(24)->endOfMonth();
 
-            if ($currentDate->lte($atcExpiryDate)) {
+            if (!$masquerExpirees || $currentDate->lte($atcExpiryDate)) {
                 $atc = $qualification_atc->atc_display;
                 if (!isset($groupedAtc[$atc]) || $atcExpiryDate->gt($groupedAtc[$atc]['expiry_date'])) {
                     $groupedAtc[$atc] = [
@@ -130,7 +137,7 @@
             $rpaStartDate = \Carbon\Carbon::parse($qualification_rpa->date_examen);
             $rpaExpiryDate = $rpaStartDate->copy()->addMonths(12)->endOfMonth();
             
-            if ($currentDate->lte($rpaExpiryDate)) {
+            if (!$masquerExpirees || $currentDate->lte($rpaExpiryDate)) {
                 $rpa = $qualification_rpa->rpa;
                 if (!isset($groupedRpa[$rpa]) || $rpaExpiryDate->gt($groupedRpa[$rpa]['expiry_date'])) {
                     $groupedRpa[$rpa] = [
@@ -164,10 +171,10 @@
                 ->addMonths(12)
                 ->endOfMonth();
 
-            if ($currentDate->gt($ifrExpiryDate)) {
-                $ifrExpiryDate = null;
-            } else {
+            if (!$masquerExpirees || $currentDate->lte($ifrExpiryDate)) {
                 $ifrExpiryDate = $ifrExpiryDate->format('d-m-Y');
+            } else {
+                $ifrExpiryDate = null;
             }
         }
 
@@ -209,7 +216,7 @@
             $instructeurStartDate = \Carbon\Carbon::parse($qualification_inst->date_examen);
             $instExpiryDate = $instructeurStartDate->copy()->addMonths(24)->endOfMonth();
 
-            if ($currentDate->lte($instExpiryDate)) {
+            if (!$masquerExpirees || $currentDate->lte($instExpiryDate)) {
                 // Créer une clé unique basée sur le type, machine et code
                 $key = $qualification_inst->type_privilege . '|' . 
                        ($qualification_inst->machine ?? '') . '|' . 
@@ -292,7 +299,7 @@
                 $examExpiryDate = $examinateurStartDate->copy()->addMonths(12)->endOfMonth();
             }
             
-            if ($currentDate->lte($examExpiryDate)) {
+            if (!$masquerExpirees || $currentDate->lte($examExpiryDate)) {
                 // Créer une clé unique basée sur le type, machine et code
                 $key = $qualification_exam->type_privilege . '|' . 
                        ($qualification_exam->machine ?? '') . '|' . 
@@ -334,7 +341,7 @@
         $ulmStartDate = \Carbon\Carbon::parse($ulmStartDate);
         $ulmExpiryDate = $ulmStartDate->copy()->addMonths(12)->endOfMonth();
     @endphp
-    @if ($currentDate->lte($ulmExpiryDate))
+    @if (!$masquerExpirees || $currentDate->lte($ulmExpiryDate))
         @php
             $ulmExpiryDate = $ulmExpiryDate->format('d-m-Y');
         @endphp

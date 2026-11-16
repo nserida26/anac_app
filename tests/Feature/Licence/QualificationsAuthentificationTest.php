@@ -23,6 +23,8 @@ class QualificationsAuthentificationTest extends TestCase
 
     private const LIBELLE_AMT = 'Qualifications AMT';
 
+    private const LIBELLE_CLASSE = 'Qualification de Class';
+
     private User $titulaireCompte;
     private Demande $demande;
 
@@ -79,6 +81,22 @@ class QualificationsAuthentificationTest extends TestCase
         ]);
     }
 
+    /** Ajoute une qualification ULM passée à la date donnée. */
+    private function ulm(string $ulm, string $dateExamen): void
+    {
+        $qualificationClasse = DB::table('qualifications')->where('libelle', self::LIBELLE_CLASSE)->value('id')
+            ?? DB::table('qualifications')->insertGetId(['libelle' => self::LIBELLE_CLASSE]);
+
+        DB::table('qualification_demandeurs')->insert([
+            'demande_id' => $this->demande->id,
+            'qualification_id' => $qualificationClasse,
+            'centre_formation_id' => CentreFormation::create(['libelle' => 'Centre ' . uniqid(), 'user_id' => $this->compte('centre')->id])->id,
+            'lieu' => 'Nouakchott',
+            'date_examen' => $dateExamen,
+            'ulm' => $ulm,
+        ]);
+    }
+
     public function test_l_authentification_admin_affiche_le_type_d_aeronef_de_l_amt(): void
     {
         $this->amt(['B1(A)'], 'B190', now()->subMonths(6)->toDateString());
@@ -124,13 +142,38 @@ class QualificationsAuthentificationTest extends TestCase
             ->assertSee('B2 [', false);
     }
 
-    public function test_une_amt_expiree_n_apparait_plus_sur_l_authentification(): void
+    public function test_une_amt_expiree_reste_visible_sur_les_authentifications(): void
     {
         $this->amt(['B1(A)'], 'B190', now()->subMonths(30)->toDateString());
 
         $this->flushSession()->actingAs($this->compte('admin'))
             ->get(route('authentifications.imprimer', $this->demande->id))
             ->assertOk()
+            ->assertSee('B1(A) B190 [', false);
+
+        $this->flushSession()->actingAs($this->titulaireCompte)
+            ->get(route('user.imprimer', $this->demande->id))
+            ->assertOk()
+            ->assertSee('B1(A) B190 [', false);
+    }
+
+    public function test_une_amt_expiree_reste_absente_de_la_licence(): void
+    {
+        $this->amt(['B1(A)'], 'B190', now()->subMonths(30)->toDateString());
+
+        $this->flushSession()->actingAs($this->compte('admin'))
+            ->get(route('licences.imprimer', $this->demande->id))
+            ->assertOk()
             ->assertDontSee('B190', false);
+    }
+
+    public function test_un_ulm_expire_reste_visible_sur_l_authentification(): void
+    {
+        $this->ulm('X-ULM', now()->subMonths(13)->toDateString());
+
+        $this->flushSession()->actingAs($this->compte('admin'))
+            ->get(route('authentifications.imprimer', $this->demande->id))
+            ->assertOk()
+            ->assertSee('X-ULM [', false);
     }
 }

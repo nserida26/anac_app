@@ -255,7 +255,7 @@
                         @php
                             $currentDate = Carbon::now();
                         @endphp
-                        @include('licences.partials.qualifications')
+                        @include('licences.partials.qualifications', ['masquerExpirees' => false])
                     </p>
                     @if (!empty($competence_demandeur))
                         @php
