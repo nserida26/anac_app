@@ -144,19 +144,34 @@ class QualificationsAuthentificationTest extends TestCase
         $authentification->assertOk()->assertSee('B1(A) B190 [', false);
     }
 
-    public function test_seule_la_derniere_amt_est_imprimee(): void
+    public function test_deux_amt_sans_type_d_aeronef_restent_distinctes(): void
     {
-        $this->amt(['B2'], null, now()->subMonths(30)->toDateString());
-        $this->amt(['B1(A)'], 'B190', now()->subMonths(6)->toDateString());
+        $date = now()->subMonths(6)->toDateString();
+        $this->amt(['B1(A)'], null, $date);
+        $this->amt(['B2'], null, $date);
 
         $this->flushSession()->actingAs($this->compte('admin'))
             ->get(route('authentifications.imprimer', $this->demande->id))
             ->assertOk()
-            ->assertSee('B1(A) B190 [', false)
-            ->assertDontSee('B2 [', false);
+            ->assertSee('B1(A) [', false)
+            ->assertSee('B2 [', false);
     }
 
-    public function test_seul_le_dernier_type_machine_est_imprime(): void
+    public function test_une_amt_repetee_garde_son_dernier_examen(): void
+    {
+        $this->amt(['B1(A)'], null, now()->subMonths(30)->toDateString());
+        $this->amt(['B1(A)'], null, now()->subMonths(6)->toDateString());
+
+        $reponse = $this->flushSession()->actingAs($this->compte('admin'))
+            ->get(route('authentifications.imprimer', $this->demande->id))
+            ->assertOk();
+
+        $this->assertSame(1, substr_count($reponse->getContent(), 'B1(A) ['));
+        $reponse->assertSee(now()->subMonths(6)->addMonths(24)->endOfMonth()->format('d-m-Y'), false);
+        $reponse->assertDontSee(now()->subMonths(30)->addMonths(24)->endOfMonth()->format('d-m-Y'), false);
+    }
+
+    public function test_chaque_type_machine_est_imprime(): void
     {
         $this->typeMachine('A320', now()->subMonths(18)->toDateString());
         $this->typeMachine('B737 NG', now()->subMonths(2)->toDateString());
@@ -164,8 +179,22 @@ class QualificationsAuthentificationTest extends TestCase
         $this->flushSession()->actingAs($this->compte('admin'))
             ->get(route('authentifications.imprimer', $this->demande->id))
             ->assertOk()
-            ->assertSee('B737 NG [', false)
-            ->assertDontSee('A320 [', false);
+            ->assertSee('A320 [', false)
+            ->assertSee('B737 NG [', false);
+    }
+
+    public function test_un_type_machine_repete_garde_son_dernier_examen(): void
+    {
+        $this->typeMachine('A320', now()->subMonths(30)->toDateString());
+        $this->typeMachine('A320', now()->subMonths(2)->toDateString());
+
+        $reponse = $this->flushSession()->actingAs($this->compte('admin'))
+            ->get(route('authentifications.imprimer', $this->demande->id))
+            ->assertOk();
+
+        $this->assertSame(1, substr_count($reponse->getContent(), 'A320 ['));
+        $reponse->assertSee(now()->subMonths(2)->addMonths(12)->endOfMonth()->format('d-m-Y'), false);
+        $reponse->assertDontSee(now()->subMonths(30)->addMonths(12)->endOfMonth()->format('d-m-Y'), false);
     }
 
     public function test_une_amt_expiree_reste_visible_sur_les_authentifications(): void

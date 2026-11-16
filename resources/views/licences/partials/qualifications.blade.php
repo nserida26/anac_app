@@ -1,7 +1,7 @@
 {{--
     Qualifications (rubrique XII) d'une licence, partagées par la licence et les deux authentifications.
-    Seule la dernière qualification de chaque catégorie est imprimée (date d'examen la plus récente),
-    avec sa date d'expiration calculée.
+    Une entrée par type de qualification (code machine, valeur ATC/RPA, privilège), datée par l'examen
+    le plus récent de ce type, avec sa date d'expiration calculée.
     Par défaut, seules les qualifications encore valides sont affichées. Les deux impressions
     d'authentification passent `masquerExpirees => false` pour imprimer aussi les qualifications
     expirées ; la licence conserve le comportement strict.
@@ -15,8 +15,6 @@
 @endphp
 @if (!empty($qualification_types) && $qualification_types->isNotEmpty())
     @php
-        // Une seule qualification par catégorie : la plus récente.
-        $qualification_types = $qualification_types->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedQualifications = [];
         foreach ($qualification_types as $qualification_type) {
             $typeStartDate = \Carbon\Carbon::parse($qualification_type->date_examen);
@@ -33,10 +31,11 @@
             
             // Vérifier si la qualification est encore valide
             if (!$masquerExpirees || $currentDate->lte($typeExpiryDate)) {
-                // Grouper par codeAirCraft et garder la date d'expiration maximale
+                // Grouper par codeAirCraft et garder le dernier examen de ce type
                 if (!isset($groupedQualifications[$codeAirCraft]) || 
-                    $typeExpiryDate->gt($groupedQualifications[$codeAirCraft]['expiry_date'])) {
+                    $typeStartDate->gt($groupedQualifications[$codeAirCraft]['start_date'])) {
                     $groupedQualifications[$codeAirCraft] = [
+                        'start_date' => $typeStartDate,
                         'expiry_date' => $typeExpiryDate,
                         'formatted_date' => $typeExpiryDate->format('d-m-Y')
                     ];
@@ -77,7 +76,6 @@
 
 @if (!empty($qualification_amts) && $qualification_amts->isNotEmpty())
     @php
-        $qualification_amts = $qualification_amts->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedAmt = [];
         foreach ($qualification_amts as $qualification_amt) {
             $amtStartDate = \Carbon\Carbon::parse($qualification_amt->date_examen);
@@ -86,8 +84,9 @@
             if (!$masquerExpirees || $currentDate->lte($amtExpiryDate)) {
                 // Clé « AMT + code » : deux AMT sans type d'aéronef ne doivent pas se fusionner
                 $libelleAmt = trim($qualification_amt->amt_display . ' ' . $qualification_amt->code);
-                if (!isset($groupedAmt[$libelleAmt]) || $amtExpiryDate->gt($groupedAmt[$libelleAmt]['expiry_date'])) {
+                if (!isset($groupedAmt[$libelleAmt]) || $amtStartDate->gt($groupedAmt[$libelleAmt]['start_date'])) {
                     $groupedAmt[$libelleAmt] = [
+                        'start_date' => $amtStartDate,
                         'expiry_date' => $amtExpiryDate,
                         'formatted_date' => $amtExpiryDate->format('d-m-Y'),
                     ];
@@ -107,7 +106,6 @@
 
 @if (!empty($qualification_atcs) && $qualification_atcs->isNotEmpty())
     @php
-        $qualification_atcs = $qualification_atcs->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedAtc = [];
         foreach ($qualification_atcs as $qualification_atc) {
             $atcStartDate = \Carbon\Carbon::parse($qualification_atc->date_examen);
@@ -115,8 +113,9 @@
 
             if (!$masquerExpirees || $currentDate->lte($atcExpiryDate)) {
                 $atc = $qualification_atc->atc_display;
-                if (!isset($groupedAtc[$atc]) || $atcExpiryDate->gt($groupedAtc[$atc]['expiry_date'])) {
+                if (!isset($groupedAtc[$atc]) || $atcStartDate->gt($groupedAtc[$atc]['start_date'])) {
                     $groupedAtc[$atc] = [
+                        'start_date' => $atcStartDate,
                         'expiry_date' => $atcExpiryDate,
                         'formatted_date' => $atcExpiryDate->format('d-m-Y'),
                         'display' => $atc
@@ -137,7 +136,6 @@
 
 @if (!empty($qualification_rpas) && $qualification_rpas->isNotEmpty())
     @php
-        $qualification_rpas = $qualification_rpas->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedRpa = [];
         foreach ($qualification_rpas as $qualification_rpa) {
             $rpaStartDate = \Carbon\Carbon::parse($qualification_rpa->date_examen);
@@ -145,8 +143,9 @@
             
             if (!$masquerExpirees || $currentDate->lte($rpaExpiryDate)) {
                 $rpa = $qualification_rpa->rpa;
-                if (!isset($groupedRpa[$rpa]) || $rpaExpiryDate->gt($groupedRpa[$rpa]['expiry_date'])) {
+                if (!isset($groupedRpa[$rpa]) || $rpaStartDate->gt($groupedRpa[$rpa]['start_date'])) {
                     $groupedRpa[$rpa] = [
+                        'start_date' => $rpaStartDate,
                         'expiry_date' => $rpaExpiryDate,
                         'formatted_date' => $rpaExpiryDate->format('d-m-Y'),
                         'display' => $rpa
@@ -167,7 +166,6 @@
                         @if (!empty($qualification_ifr) || $qualification_classe->isNotEmpty())
 
     @php
-        $qualification_classe = $qualification_classe->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $ifrExpiryDate = null;
         $typeMoteur = '';
 
@@ -218,7 +216,6 @@
 @endif
 @if (!empty($qualification_instructeur))
     @php
-        $qualification_instructeur = $qualification_instructeur->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedInstructeur = [];
         foreach ($qualification_instructeur as $qualification_inst) {
             $instructeurStartDate = \Carbon\Carbon::parse($qualification_inst->date_examen);
@@ -231,8 +228,9 @@
                        ($qualification_inst->code ?? '');
                 
                 if (!isset($groupedInstructeur[$key]) || 
-                    $instExpiryDate->gt($groupedInstructeur[$key]['expiry_date'])) {
+                    $instructeurStartDate->gt($groupedInstructeur[$key]['start_date'])) {
                     $groupedInstructeur[$key] = [
+                        'start_date' => $instructeurStartDate,
                         'expiry_date' => $instExpiryDate,
                         'formatted_date' => $instExpiryDate->format('d-m-Y'),
                         'type' => $qualification_inst->type_privilege,
@@ -297,7 +295,6 @@
 
 @if (!empty($qualification_examinateur))
     @php
-        $qualification_examinateur = $qualification_examinateur->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedExaminateur = [];
         foreach ($qualification_examinateur as $qualification_exam) {
             $examinateurStartDate = \Carbon\Carbon::parse($qualification_exam->date_examen);
@@ -315,8 +312,9 @@
                        ($qualification_exam->code ?? '');
                 
                 if (!isset($groupedExaminateur[$key]) || 
-                    $examExpiryDate->gt($groupedExaminateur[$key]['expiry_date'])) {
+                    $examinateurStartDate->gt($groupedExaminateur[$key]['start_date'])) {
                     $groupedExaminateur[$key] = [
+                        'start_date' => $examinateurStartDate,
                         'expiry_date' => $examExpiryDate,
                         'formatted_date' => $examExpiryDate->format('d-m-Y'),
                         'type' => $qualification_exam->type_privilege,
