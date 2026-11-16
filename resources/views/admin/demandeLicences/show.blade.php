@@ -502,9 +502,9 @@
                             data-url="{{ route('demandes.imputer', $demande->id) }}"
                             data-choix="{{ implode(',', $headerImputation) }}"
                             data-code="{{ $demande->code }}"
-                            title="@lang($demande->imputationActive ? 'trans.reimputer' : 'trans.imputer')"
-                            aria-label="@lang($demande->imputationActive ? 'trans.reimputer' : 'trans.imputer')">
-                            <i class="fas fa-share" aria-hidden="true"></i>
+                            title="@lang($demande->imputationActive ? 'trans.reannoter' : 'trans.annotate')"
+                            aria-label="@lang($demande->imputationActive ? 'trans.reannoter' : 'trans.annotate')">
+                            <i class="fas fa-pen" aria-hidden="true"></i>
                         </button>
                     @endif
 

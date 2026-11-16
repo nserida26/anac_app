@@ -71,6 +71,17 @@ class ImputationDemandeTest extends TestCase
         ]);
     }
 
+    public function test_l_index_admin_affiche_le_bouton_annoter(): void
+    {
+        $this->demande();
+
+        $this->en($this->pel())
+            ->get(route('demandes'))
+            ->assertOk()
+            ->assertSee('Annoter')
+            ->assertDontSee('Imputer');
+    }
+
     public function test_le_pel_impute_a_un_evaluateur_et_l_historique_est_garde(): void
     {
         $pel = $this->pel();
