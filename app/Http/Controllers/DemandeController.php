@@ -1193,11 +1193,18 @@ class DemandeController extends Controller
                 ->select('qualification_demandeurs.atc', 'qualification_demandeurs.date_examen')
                 ->orderByDesc('qualification_demandeurs.id')
                 ->get();
+            // Le type d'aéronef (code) fait partie de la qualification AMT affichée
             $qualification_amts = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
+                ->leftJoin('type_avions', 'type_avions.id', 'qualification_demandeurs.type_avion_id')
                 ->where('qualifications.libelle', 'Qualifications AMT')
                 ->where('demandes.id', $id)
-                ->select('qualification_demandeurs.amt', 'qualification_demandeurs.date_examen')
+                ->select(
+                    'qualification_demandeurs.amt',
+                    'qualification_demandeurs.date_examen',
+                    'qualification_demandeurs.machine',
+                    'type_avions.code'
+                )
                 ->orderByDesc('qualification_demandeurs.id')
                 ->get();
 
@@ -1223,23 +1230,24 @@ class DemandeController extends Controller
                 ->where('qualifications.libelle', 'Qualification de Class')
                 ->where('demandes.id', $id)
                 ->orderByDesc('qualification_demandeurs.date_examen')
-                ->first();
+                ->get();
+            // Collections et jointure souple, comme sur la licence (partial licences.partials.qualifications)
             $qualification_instructeur = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
-                ->join('type_avions', 'type_avions.id', 'qualification_demandeurs.type_avion_id')
+                ->leftJoin('type_avions', 'type_avions.id', 'qualification_demandeurs.type_avion_id')
                 ->select('qualification_demandeurs.date_examen', 'qualification_demandeurs.machine', 'type_avions.code', 'qualification_demandeurs.type_privilege')
                 ->where('qualifications.libelle', 'Qualification instructeur')
                 ->where('demandes.id', $id)
                 ->orderByDesc('qualification_demandeurs.id')
-                ->first();
+                ->get();
             $qualification_examinateur = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
-                ->join('type_avions', 'type_avions.id', 'qualification_demandeurs.type_avion_id')
+                ->leftJoin('type_avions', 'type_avions.id', 'qualification_demandeurs.type_avion_id')
                 ->select('qualification_demandeurs.date_examen', 'qualification_demandeurs.machine', 'type_avions.code', 'qualification_demandeurs.type_privilege')
                 ->where('qualifications.libelle', 'Autorisation examinateur')
                 ->where('demandes.id', $id)
                 ->orderByDesc('qualification_demandeurs.id')
-                ->first();
+                ->get();
             $competence_demandeur = $expirationService->competenceLinguistiqueCourante($demande);
 
 

@@ -6,6 +6,8 @@ use App\Models\CentreFormation;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 
 /**
  * Class CentreFormationController
@@ -33,22 +35,23 @@ class CentreFormationController extends Controller
      */
     public function create()
     {
-        $users = User::role('centre')->pluck('email', 'id');
+        $users = $this->comptesCentre();
         $centreFormation = new CentreFormation();
         return view('admin.centre-formations.create', compact('centreFormation', 'users'));
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Crée un centre de formation. Un instructeur ne se crée pas ici mais par son agrément
+     * (InstructeurService) : le type est donc toujours « centre ».
      *
      * @param  \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request)
     {
-        request()->validate(CentreFormation::$rules);
+        $donnees = $request->validate($this->regles(true));
 
-        $centreFormation = CentreFormation::create($request->all());
+        CentreFormation::create($donnees + ['type' => CentreFormation::TYPE_CENTRE]);
 
         return redirect()->route('centre-formations.index')
             ->with('success', 'CentreFormation created successfully.');
@@ -75,24 +78,25 @@ class CentreFormationController extends Controller
      */
     public function edit($id)
     {
-        $users = User::role('centre')->pluck('email', 'id');
-        $centreFormation = CentreFormation::find($id);
+        $users = $this->comptesCentre();
+        $centreFormation = CentreFormation::with('user')->findOrFail($id);
 
         return view('admin.centre-formations.edit', compact('centreFormation', 'users'));
     }
 
     /**
-     * Update the specified resource in storage.
+     * Met à jour un centre (libellé et compte) ou un instructeur (libellé seulement :
+     * son compte est celui du titulaire agréé). Le type n'est jamais modifiable ici.
      *
      * @param  \Illuminate\Http\Request $request
      * @param  CentreFormation $centreFormation
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function update(Request $request, CentreFormation $centreFormation)
     {
-        request()->validate(CentreFormation::$rules);
+        $donnees = $request->validate($this->regles(!$centreFormation->estInstructeur()));
 
-        $centreFormation->update($request->all());
+        $centreFormation->update($donnees);
 
         return redirect()->route('centre-formations.index')
             ->with('success', 'CentreFormation updated successfully');
@@ -109,5 +113,32 @@ class CentreFormationController extends Controller
 
         return redirect()->route('centre-formations.index')
             ->with('success', 'CentreFormation deleted successfully');
+    }
+
+    /**
+     * Comptes proposés pour un centre : uniquement les comptes ayant le rôle « centre ».
+     *
+     * @return \Illuminate\Support\Collection<int, string> e-mails indexés par identifiant
+     */
+    private function comptesCentre(): Collection
+    {
+        return User::role('centre')->pluck('email', 'id');
+    }
+
+    /**
+     * Champs acceptés par le formulaire ; le type n'en fait jamais partie.
+     *
+     * @param  bool $avecCompte  faux pour un instructeur, dont le compte est fixé par l'agrément
+     * @return array<string, mixed>
+     */
+    private function regles(bool $avecCompte): array
+    {
+        $regles = ['libelle' => 'required|string|max:255'];
+
+        if ($avecCompte) {
+            $regles['user_id'] = ['nullable', Rule::in($this->comptesCentre()->keys()->all())];
+        }
+
+        return $regles;
     }
 }

@@ -1991,4 +1991,11 @@ return [
     'confirm_validate_license_message' => 'The foreign licence will be validated and its official document generated. Check the number, issue date and qualifications taken from the original licence.',
     'confirm_validate_license_impact' => 'The validation is recorded and the document can be printed and signed.',
     'delete_demande_message' => 'This application will be permanently removed from the PEL workflow, along with its related items. The applicant will have to submit a new application to replace it.',
+
+    // Espace centre/instructeur : modification des licences et dispositifs
+    'edit_device' => 'Edit device',
+    'dispositif_updated_successfully' => 'Device updated successfully.',
+    'keep_current_document_if_empty' => 'Leave empty to keep the current document. Format: PDF (10 MB max).',
+    'instructeur_compte_lie' => 'Instructor account',
+    'instructeur_compte_lie_aide' => 'Account of the approved instructor holder: it cannot be changed here.',
 ];

@@ -65,12 +65,16 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <button class="btn btn-info btn-sm view-licence" data-id="{{ $licence->id }}" title="@lang('trans.view')">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
                                     <a href="{{  asset('/uploads/' . $licence->document_justificatif) }}" class="btn btn-success btn-sm" target="_blank" title="@lang('trans.download_document')">
                                         <i class="fas fa-download"></i>
                                     </a>
+                                    <button type="button" class="btn btn-warning btn-sm edit-licence" title="@lang('trans.edit')"
+                                            data-action="{{ route('centre.licences.update', $licence->id) }}"
+                                            data-type-licence-id="{{ $licence->type_licence_id }}"
+                                            data-date-obtention="{{ $licence->date_obtention->format('Y-m-d') }}"
+                                            data-date-expiration="{{ $licence->date_expiration->format('Y-m-d') }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
                                 </td>
                             </tr>
                             @empty
@@ -156,6 +160,66 @@
         </div>
     </div>
 </div>
+
+{{-- Modal de modification d'une licence (une seule, remplie depuis les attributs data-* du bouton) --}}
+<div class="modal fade" id="editLicenceModal" tabindex="-1" role="dialog" aria-labelledby="editLicenceModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form id="editLicenceForm" action="" method="POST" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editLicenceModalLabel">
+                        <i class="fas fa-edit"></i> @lang('trans.edit_licence')
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="edit_type_licence_id">@lang('trans.licence_type') <span class="text-danger">*</span></label>
+                        <select class="form-control" id="edit_type_licence_id" name="type_licence_id" required>
+                            @foreach($typeLicences as $typeLicence)
+                                <option value="{{ $typeLicence->id }}">{{ $typeLicence->nom }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="edit_date_obtention">@lang('trans.obtention_date') <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="edit_date_obtention" name="date_obtention" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="edit_date_expiration">@lang('trans.expiry_date') <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="edit_date_expiration" name="date_expiration" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_document_justificatif">@lang('trans.supporting_document')</label>
+                        <div class="custom-file">
+                            <input type="file" class="custom-file-input" id="edit_document_justificatif" name="document_justificatif" accept=".pdf">
+                            <label class="custom-file-label" for="edit_document_justificatif">@lang('trans.choose_file')</label>
+                        </div>
+                        <small class="form-text text-muted">@lang('trans.keep_current_document_if_empty')</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                        <i class="fas fa-times"></i> @lang('trans.cancel')
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> @lang('trans.save')
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('script')
@@ -173,6 +237,17 @@ $(document).ready(function() {
         $(this).next('.custom-file-label').addClass("selected").html(fileName);
     });
     
+    // Modification : remplir la modal partagée depuis la ligne choisie
+    $(document).on('click', '.edit-licence', function() {
+        const bouton = $(this);
+        $('#editLicenceForm').attr('action', bouton.data('action'));
+        $('#edit_type_licence_id').val(String(bouton.data('type-licence-id')));
+        $('#edit_date_obtention').val(bouton.data('date-obtention'));
+        $('#edit_date_expiration').val(bouton.data('date-expiration'));
+        $('#edit_document_justificatif').val('').next('.custom-file-label').html('@lang("trans.choose_file")');
+        $('#editLicenceModal').modal('show');
+    });
+
     // Validation des dates
     $('#date_expiration').on('change', function() {
         let dateObtention = $('#date_obtention').val();

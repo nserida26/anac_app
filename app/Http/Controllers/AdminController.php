@@ -764,7 +764,8 @@ class AdminController extends Controller
 
         if ($licence->licence_valide) {
             # code...
-            $medical_certificat = $demande->medicalExaminations()->orderByDesc('date_examen')->first();
+            // Même certificat que sur la licence : le dernier validé
+            $medical_certificat = $demande->medicalExaminations()->orderByDesc('id')->where('valider', true)->first();
 
             $qualification_ulm = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
@@ -789,11 +790,18 @@ class AdminController extends Controller
                 ->select('qualification_demandeurs.atc', 'qualification_demandeurs.date_examen')
                 ->orderByDesc('qualification_demandeurs.id')
                 ->get();
+            // Le type d'aéronef (code) fait partie de la qualification AMT affichée
             $qualification_amts = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
+                ->leftJoin('type_avions', 'type_avions.id', 'qualification_demandeurs.type_avion_id')
                 ->where('qualifications.libelle', 'Qualifications AMT')
                 ->where('demandes.id', $id)
-                ->select('qualification_demandeurs.amt', 'qualification_demandeurs.date_examen')
+                ->select(
+                    'qualification_demandeurs.amt',
+                    'qualification_demandeurs.date_examen',
+                    'qualification_demandeurs.machine',
+                    'type_avions.code'
+                )
                 ->orderByDesc('qualification_demandeurs.id')
                 ->get();
 

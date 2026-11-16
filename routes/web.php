@@ -732,7 +732,6 @@ Route::middleware(['auth:web', 'verified', 'role:centre|instructeur'])->prefix('
     // Gestion des licences du centre
     Route::get('/licences', [CentreController::class, 'licences'])->name('licences');
     Route::post('/licences/store', [CentreController::class, 'storeLicence'])->name('licences.store');
-    Route::get('/licences/{id}/edit', [CentreController::class, 'editLicence'])->name('licences.edit');
     Route::put('/licences/{id}', [CentreController::class, 'updateLicence'])->name('licences.update');
     Route::delete('/licences/{id}', [CentreController::class, 'destroyLicence'])->name('licences.destroy');
     // Gestion des examinateurs
@@ -742,6 +741,7 @@ Route::middleware(['auth:web', 'verified', 'role:centre|instructeur'])->prefix('
     // Gestion des dispositifs
     Route::get('/dispositifs', [CentreController::class, 'dispositifs'])->name('dispositifs');
     Route::post('/dispositifs/store', [CentreController::class, 'storeDispositif'])->name('dispositifs.store');
+    Route::put('/dispositifs/{id}', [CentreController::class, 'updateDispositif'])->name('dispositifs.update');
      // Routes pour la recherche de demandeurs
     Route::get('/search/demandeurs', [CentreController::class, 'searchDemandeurs'])->name('search.demandeurs');
     Route::get('/search/by-licence', [CentreController::class, 'searchByLicence'])->name('search.by.licence');
