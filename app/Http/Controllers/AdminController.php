@@ -840,8 +840,12 @@ class AdminController extends Controller
 
         if ($licence->licence_valide) {
             # code...
-            // Même certificat que sur la licence : le dernier validé
-            $medical_certificat = $demande->medicalExaminations()->orderByDesc('id')->where('valider', true)->first();
+            // Dernier certificat validé ; à défaut, le dernier certificat saisi, afin que
+            // l'authentification affiche toujours l'aptitude médicale la plus récente.
+            $medical_certificat = $demande->medicalExaminations()
+                ->orderByRaw('COALESCE(valider, 0) DESC')
+                ->orderByDesc('id')
+                ->first();
 
             $qualification_ulm = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
