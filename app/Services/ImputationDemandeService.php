@@ -40,15 +40,53 @@ class ImputationDemandeService
             return [];
         }
 
+        $dejaAnnotees = $this->destinationsAnnotees($demande);
+
         if ($auteur->estPel() && $demande->estVisiteMedicale() && $etat->dsv_annoter) {
-            return [ImputationDemande::VERS_EVALUATEUR, ImputationDemande::VERS_SMA, ImputationDemande::TRAITEE_PAR_PEL];
+            // Une seule annotation par acteur : le PEL ne réannote pas ce qu'il a déjà annoté.
+            if ($this->aDejaAnnote($demande, ImputationDemande::ROLE_PEL)) {
+                return [];
+            }
+
+            return array_values(array_diff(
+                [ImputationDemande::VERS_EVALUATEUR, ImputationDemande::VERS_SMA],
+                $dejaAnnotees
+            ));
         }
 
         if ($auteur->hasRole('sma') && $etat->pel_annoter && $demande->valideurMedical() === ImputationDemande::ROLE_SMA) {
-            return [ImputationDemande::VERS_EVALUATEUR];
+            if ($this->aDejaAnnote($demande, ImputationDemande::ROLE_SMA)) {
+                return [];
+            }
+
+            return array_values(array_diff([ImputationDemande::VERS_EVALUATEUR], $dejaAnnotees));
         }
 
         return [];
+    }
+
+    /**
+     * Types de destination déjà annotés pour cette demande, historique compris :
+     * une destination déjà utilisée ne reçoit pas une seconde annotation.
+     *
+     * @param  Demande  $demande  Demande examinée.
+     * @return array<int, string>  Types d'imputation déjà attribués.
+     */
+    public function destinationsAnnotees(Demande $demande): array
+    {
+        return $demande->imputations()->pluck('type')->unique()->values()->all();
+    }
+
+    /**
+     * L'acteur de ce rôle a-t-il déjà annoté cette demande ?
+     *
+     * @param  Demande  $demande  Demande examinée.
+     * @param  string  $role  Rôle de l'acteur (ROLE_PEL ou ROLE_SMA).
+     * @return bool
+     */
+    public function aDejaAnnote(Demande $demande, string $role): bool
+    {
+        return $demande->imputations()->where('role_auteur', $role)->exists();
     }
 
     public function estValidee(Demande $demande): bool
@@ -61,6 +99,9 @@ class ImputationDemandeService
     {
         if ($this->estValidee($demande)) {
             return __('trans.imputation_demande_deja_validee');
+        }
+        if ($this->aDejaAnnote($demande, $auteur->estPel() ? ImputationDemande::ROLE_PEL : ImputationDemande::ROLE_SMA)) {
+            return __('trans.imputation_deja_annottee');
         }
         if (!in_array($type, $this->choixPour($auteur, $demande), true)) {
             return __('trans.imputation_non_autorisee');

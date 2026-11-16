@@ -119,24 +119,44 @@ class ImputationDemandeTest extends TestCase
         $this->assertSame('sma', $demande->valideurMedical());
     }
 
-    public function test_le_pel_peut_traiter_lui_meme_et_la_sma_n_a_plus_la_main(): void
+    public function test_le_pel_ne_peut_plus_traiter_lui_meme(): void
     {
         $demande = $this->demande();
-        $this->imputer($this->pel(), $demande, ImputationDemande::TRAITEE_PAR_PEL)->assertSessionHas('success');
 
-        $demande->refresh();
-        $this->assertSame('pel', $demande->valideurMedical());
-        $this->assertNull($demande->evaluateur_id);
+        $this->imputer($this->pel(), $demande, ImputationDemande::TRAITEE_PAR_PEL)->assertSessionHasErrors('type');
+        $this->assertSame(0, $demande->imputations()->count());
+    }
 
-        $this->imputer($this->compte('sma'), $demande, ImputationDemande::VERS_EVALUATEUR, $this->compte('evaluateur'))
+    public function test_le_pel_ne_peut_pas_reannoter_apres_avoir_annote(): void
+    {
+        $demande = $this->demande();
+        $pel = $this->pel();
+
+        $this->imputer($pel, $demande, ImputationDemande::VERS_SMA)->assertSessionHas('success');
+
+        // Le bouton disparaît de la liste, et un second envoi est refusé côté serveur.
+        $this->en($pel)->get(route('demandes'))->assertOk()
+            ->assertDontSee(route('demandes.imputer', $demande->id), false);
+        $this->imputer($pel, $demande, ImputationDemande::VERS_EVALUATEUR, $this->compte('evaluateur'))
             ->assertSessionHas('error');
+        $this->assertSame(1, $demande->imputations()->count());
+    }
+
+    public function test_la_fiche_affiche_a_qui_la_demande_est_annotee(): void
+    {
+        $demande = $this->demande();
+        $this->imputer($this->pel(), $demande, ImputationDemande::VERS_SMA)->assertSessionHas('success');
+
+        $this->en($this->pel())->get(route('demandes.show', $demande->id))->assertOk()
+            ->assertSee('Annotée à')
+            ->assertSee('Section de médecine aéronautique');
     }
 
     public function test_la_sma_ne_peut_imputer_qu_a_un_evaluateur(): void
     {
         $demande = $this->demande(Demande::TYPE_VISITE_MEDICALE, ['dsv_annoter' => true, 'pel_annoter' => true]);
 
-        $this->imputer($this->compte('sma'), $demande, ImputationDemande::TRAITEE_PAR_PEL)->assertSessionHas('error');
+        $this->imputer($this->compte('sma'), $demande, ImputationDemande::TRAITEE_PAR_PEL)->assertSessionHasErrors('type');
         $this->imputer($this->compte('sma'), $demande, ImputationDemande::VERS_SMA)->assertSessionHas('error');
         $this->assertSame(0, $demande->imputations()->count());
     }
@@ -153,7 +173,7 @@ class ImputationDemandeTest extends TestCase
     {
         $demande = $this->demande(1);
 
-        $this->imputer($this->pel(), $demande, ImputationDemande::TRAITEE_PAR_PEL)->assertSessionHas('error');
+        $this->imputer($this->pel(), $demande, ImputationDemande::VERS_SMA)->assertSessionHas('error');
     }
 
     public function test_un_admin_sans_permission_pel_ne_peut_pas_imputer(): void

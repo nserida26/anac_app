@@ -679,6 +679,8 @@
                         <span class="anac-hero__label">@lang('trans.status')</span>
                         @lang('trans.workflow_status_' . $demande->etat_workflow)
                     </span>
+
+                    @include('imputations.etat', ['demande' => $demande])
                 </div>
             </div>
         </div>

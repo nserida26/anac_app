@@ -32,14 +32,16 @@
                         @foreach ([
                             \App\Models\ImputationDemande::VERS_EVALUATEUR => ['trans.imputer_vers_evaluateur', 'trans.annotate_vers_evaluateur_text', 'fas fa-user-md'],
                             \App\Models\ImputationDemande::VERS_SMA => ['trans.imputer_vers_sma', 'trans.annotate_vers_sma_text', 'fas fa-hospital'],
-                            \App\Models\ImputationDemande::TRAITEE_PAR_PEL => ['trans.imputer_traiter_moi_meme', 'trans.annotate_traiter_moi_meme_text', 'fas fa-user-check'],
                         ] as $type => [$titre, $texte, $icone])
                             <label class="anac-choice" data-type="{{ $type }}">
                                 <input type="radio" id="imputation_type_{{ $type }}" name="type"
                                     value="{{ $type }}" required>
                                 <span class="anac-choice__icon"><i class="{{ $icone }}"
                                         aria-hidden="true"></i></span>
-                                <span class="anac-choice__title">@lang($titre)</span>
+                                <span class="anac-choice__title">
+                                    @lang($titre)
+                                    <span class="anac-choice__badge" hidden>@lang('trans.annotate_already')</span>
+                                </span>
                                 <span class="anac-choice__text">@lang($texte)</span>
                             </label>
                         @endforeach
@@ -71,7 +73,7 @@
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">
                     <i class="fas fa-times" aria-hidden="true"></i> @lang('trans.cancel')
                 </button>
-                <button type="submit" class="btn anac-action anac-action--blue">
+                <button type="submit" class="btn anac-action anac-action--blue" id="imputationSubmit">
                     <i class="fas fa-pen" aria-hidden="true"></i> @lang('trans.annotate')
                 </button>
             </div>
@@ -84,21 +86,32 @@
         // Bootstrap 4 (AdminLTE) : ouverture par jQuery, depuis les boutons imputations.bouton (.js-imputer).
         $(document).on('click', '.js-imputer', function() {
             var $bouton = $(this);
-            ouvrirImputation($bouton.data('url'), String($bouton.data('choix')).split(','), $bouton.data('code'));
+            var dejaAnnotees = String($bouton.data('deja-annotees') || '').split(',').filter(Boolean);
+            ouvrirImputation($bouton.data('url'), String($bouton.data('choix')).split(','), $bouton.data('code'),
+                dejaAnnotees);
         });
 
-        function ouvrirImputation(url, choix, code) {
+        function ouvrirImputation(url, choix, code, dejaAnnotees) {
             var $form = $('#imputationForm').attr('action', url);
             $form[0].reset();
             $('#imputationCode').text(code || '');
-            $('#imputationTypes [data-type]').each(function() {
-                $(this).toggle(choix.indexOf($(this).data('type')) !== -1);
+            $('#imputationTypes .anac-choice').each(function() {
+                var $carte = $(this);
+                var type = String($carte.data('type'));
+                var dejaAnnotee = dejaAnnotees.indexOf(type) !== -1;
+                var proposee = choix.indexOf(type) !== -1;
+
+                // Une destination déjà annotée reste visible, verrouillée et badgée.
+                $carte.toggle(proposee || dejaAnnotee).toggleClass('is-locked', dejaAnnotee);
+                $carte.find('input[name="type"]').prop('disabled', dejaAnnotee || !proposee);
+                $carte.find('.anac-choice__badge').prop('hidden', !dejaAnnotee);
             });
             $('#imputationTypes .anac-choice').removeClass('is-selected');
             // Un seul choix (SMA) : sélectionné d'office
             if (choix.length === 1) {
                 $('#imputation_type_' + choix[0]).prop('checked', true).closest('.anac-choice').addClass('is-selected');
             }
+            $('#imputationSubmit').prop('disabled', choix.length === 0);
             majChampEvaluateur();
             $('#imputationModal').modal('show');
         }

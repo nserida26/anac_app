@@ -16,7 +16,7 @@ class ImputationDemandeController extends Controller
     public function store(Request $request, Demande $demande, ImputationDemandeService $imputations)
     {
         $donnees = $request->validate([
-            'type' => ['required', Rule::in([ImputationDemande::VERS_EVALUATEUR, ImputationDemande::VERS_SMA, ImputationDemande::TRAITEE_PAR_PEL])],
+            'type' => ['required', Rule::in([ImputationDemande::VERS_EVALUATEUR, ImputationDemande::VERS_SMA])],
             'destinataire_id' => 'nullable|required_if:type,' . ImputationDemande::VERS_EVALUATEUR . '|integer|exists:users,id',
             'commentaire' => 'nullable|string|max:2000',
         ]);

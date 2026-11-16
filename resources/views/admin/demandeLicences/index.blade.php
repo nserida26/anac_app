@@ -131,6 +131,7 @@
                                             <span class="badge {{ $badgeClass }}">
                                                 @lang('trans.workflow_status_' . $etatDemande)
                                             </span>
+                                            @include('imputations.etat', ['demande' => $demande])
                                         </td>
 
                                         <td data-label="@lang('trans.paiements')">
