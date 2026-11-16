@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\AvecPagination;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use App\Models\Activity;
@@ -71,6 +72,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class AdminController extends Controller
 {
+    use AvecPagination;
+
 
     protected $dsvNotificationService;
     protected $dtaNotificationService;
@@ -521,53 +524,126 @@ class AdminController extends Controller
             return redirect()->back()->with('error', $e->getMessage());
         }
     }
+    /**
+     * Cartes de stagiaire délivrées : recherche, période de délivrance et
+     * pagination côté serveur.
+     *
+     * @param  \Illuminate\Http\Request $request
+     * @return \Illuminate\View\View
+     */
     public function carteStagiares(Request $request)
     {
-        $query = CarteStagiare::query();
-
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
         $dateFrom = $request->input('date_from');
         $dateTo = $request->input('date_to');
-        if ($dateFrom && $dateTo) {
-            $query->whereBetween('date_deliverance', [
-                Carbon::parse($dateFrom)->startOfDay(),
-                Carbon::parse($dateTo)->endOfDay(),
-            ]);
-        } elseif ($dateFrom) {
-            $query->where('date_deliverance', '>=', Carbon::parse($dateFrom)->startOfDay());
-        } elseif ($dateTo) {
-            $query->where('date_deliverance', '<=', Carbon::parse($dateTo)->endOfDay());
-        }
 
-        $cartes = $query->orderBy('date_deliverance', 'desc')->get();
+        $cartes = CarteStagiare::query()
+            ->when($dateFrom && $dateTo, function ($query) use ($dateFrom, $dateTo) {
+                $query->whereBetween('date_deliverance', [
+                    Carbon::parse($dateFrom)->startOfDay(),
+                    Carbon::parse($dateTo)->endOfDay(),
+                ]);
+            })
+            ->when($dateFrom && ! $dateTo, function ($query) use ($dateFrom) {
+                $query->where('date_deliverance', '>=', Carbon::parse($dateFrom)->startOfDay());
+            })
+            ->when(! $dateFrom && $dateTo, function ($query) use ($dateTo) {
+                $query->where('date_deliverance', '<=', Carbon::parse($dateTo)->endOfDay());
+            })
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $terme = '%' . $recherche . '%';
 
-        return view('admin.stagiares.index', compact('cartes', 'dateFrom', 'dateTo'));
+                $query->where(function ($sousRequete) use ($terme) {
+                    $sousRequete->where('numero_carte', 'LIKE', $terme)
+                        ->orWhere('np', 'LIKE', $terme);
+                });
+            })
+            ->orderByDesc('date_deliverance')
+            ->paginate($perPage)
+            ->withQueryString();
 
-        //
+        $perPageOptions = $this->perPageOptions;
+        $activeFilterCount = collect(['date_from', 'date_to'])
+            ->filter(function ($champ) use ($request) {
+                return $request->filled($champ);
+            })
+            ->count();
+
+        return view('admin.stagiares.index', compact(
+            'cartes',
+            'dateFrom',
+            'dateTo',
+            'perPage',
+            'perPageOptions',
+            'activeFilterCount',
+            'recherche'
+        ));
     }
 
-
+    /**
+     * Validations de licence délivrées : recherche, période, type de licence et
+     * pagination côté serveur.
+     *
+     * @param  \Illuminate\Http\Request $request
+     * @return \Illuminate\View\View
+     */
     public function validations(Request $request)
     {
-        $query = ValidationLicence::query();
-
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
         $dateFrom = $request->input('date_from');
         $dateTo = $request->input('date_to');
-        if ($dateFrom && $dateTo) {
-            $query->whereBetween('date_delivrance_licence', [
-                Carbon::parse($dateFrom)->startOfDay(),
-                Carbon::parse($dateTo)->endOfDay(),
-            ]);
-        } elseif ($dateFrom) {
-            $query->where('date_delivrance_licence', '>=', Carbon::parse($dateFrom)->startOfDay());
-        } elseif ($dateTo) {
-            $query->where('date_delivrance_licence', '<=', Carbon::parse($dateTo)->endOfDay());
-        }
 
-        $validations = $query->orderBy('date_delivrance_licence', 'desc')->get();
+        $validations = ValidationLicence::query()
+            ->with(['typeLicence', 'demande.demandeur'])
+            ->when($dateFrom && $dateTo, function ($query) use ($dateFrom, $dateTo) {
+                $query->whereBetween('date_delivrance_licence', [
+                    Carbon::parse($dateFrom)->startOfDay(),
+                    Carbon::parse($dateTo)->endOfDay(),
+                ]);
+            })
+            ->when($dateFrom && ! $dateTo, function ($query) use ($dateFrom) {
+                $query->where('date_delivrance_licence', '>=', Carbon::parse($dateFrom)->startOfDay());
+            })
+            ->when(! $dateFrom && $dateTo, function ($query) use ($dateTo) {
+                $query->where('date_delivrance_licence', '<=', Carbon::parse($dateTo)->endOfDay());
+            })
+            ->when($request->filled('type_licence'), function ($query) use ($request) {
+                $query->where('type_licence_id', $request->input('type_licence'));
+            })
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $terme = '%' . $recherche . '%';
 
-        return view('admin.validations.index', compact('validations', 'dateFrom', 'dateTo'));
+                $query->where(function ($sousRequete) use ($terme) {
+                    $sousRequete->where('num_licence', 'LIKE', $terme)
+                        ->orWhereHas('demande.demandeur', function ($demandeur) use ($terme) {
+                            $demandeur->where('np', 'LIKE', $terme);
+                        });
+                });
+            })
+            ->orderByDesc('date_delivrance_licence')
+            ->paginate($perPage)
+            ->withQueryString();
 
-        //
+        $typeLicences = TypeLicence::orderBy('nom')->get();
+        $perPageOptions = $this->perPageOptions;
+        $activeFilterCount = collect(['date_from', 'date_to', 'type_licence'])
+            ->filter(function ($champ) use ($request) {
+                return $request->filled($champ);
+            })
+            ->count();
+
+        return view('admin.validations.index', compact(
+            'validations',
+            'dateFrom',
+            'dateTo',
+            'typeLicences',
+            'perPage',
+            'perPageOptions',
+            'activeFilterCount',
+            'recherche'
+        ));
     }
 
     public function showLicence(Licence $licence)
@@ -2793,6 +2869,7 @@ class AdminController extends Controller
     public function allExaminateurs(Request $request)
     {
         $type = $this->typeExaminateur($request);
+        $recherche = trim((string) $request->input('q'));
         $query = $this->examinateursDeclares($type)->with(['centre', 'validePar']);
 
         // Filtres
@@ -2800,17 +2877,21 @@ class AdminController extends Controller
             $query->where('statut_validation', $request->statut);
         }
 
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('nom', 'LIKE', "%{$search}%")
-                    ->orWhere('prenom', 'LIKE', "%{$search}%")
-                    ->orWhere('email', 'LIKE', "%{$search}%")
-                    ->orWhere('numero_licence_examinateur', 'LIKE', "%{$search}%");
+        if ($recherche !== '') {
+            $terme = '%' . $recherche . '%';
+
+            $query->where(function ($requete) use ($terme) {
+                $requete->where('nom', 'LIKE', $terme)
+                    ->orWhere('prenom', 'LIKE', $terme)
+                    ->orWhere('email', 'LIKE', $terme)
+                    ->orWhere('numero_licence_examinateur', 'LIKE', $terme);
             });
         }
 
-        $examinateurs = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
+        $perPage = $this->perPage($request);
+        $perPageOptions = $this->perPageOptions;
+
+        $examinateurs = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
 
         $stats = [
             'total' => $this->examinateursDeclares($type)->count(),
@@ -2819,7 +2900,14 @@ class AdminController extends Controller
             'rejected' => $this->examinateursDeclares($type)->where('statut_validation', 'refuse')->count()
         ];
 
-        return view('admin.centre-examinateurs.index', compact('examinateurs', 'stats', 'type'));
+        return view('admin.centre-examinateurs.index', compact(
+            'examinateurs',
+            'stats',
+            'type',
+            'perPage',
+            'perPageOptions',
+            'recherche'
+        ));
     }
 
     /**

@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\TypeDocument;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Concerns\AvecPagination;
 use App\Http\Controllers\Controller;
 use App\Models\TypeDemande;
+use App\Models\TypeDocument;
 use App\Models\TypeLicence;
+use Illuminate\Http\Request;
 
 /**
  * Class TypeDocumentController
@@ -14,18 +15,56 @@ use App\Models\TypeLicence;
  */
 class TypeDocumentController extends Controller
 {
+    use AvecPagination;
+
     /**
-     * Display a listing of the resource.
+     * Liste des types de document, avec recherche, filtres et pagination serveur.
      *
+     * @param  \Illuminate\Http\Request $request
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $typeDocuments = TypeDocument::with('typeDemande', 'typeLicence')->paginate();
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
 
+        $typeDocuments = TypeDocument::with('typeDemande', 'typeLicence')
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $terme = '%' . $recherche . '%';
 
-        return view('admin.type-documents.index', compact('typeDocuments'))
-            ->with('i', (request()->input('page', 1) - 1) * $typeDocuments->perPage());
+                $query->where(function ($sousRequete) use ($terme) {
+                    $sousRequete->where('nom_fr', 'LIKE', $terme)
+                        ->orWhere('nom_en', 'LIKE', $terme);
+                });
+            })
+            ->when($request->filled('type_demande'), function ($query) use ($request) {
+                $query->where('type_demande_id', $request->input('type_demande'));
+            })
+            ->when($request->filled('type_licence'), function ($query) use ($request) {
+                $query->where('type_licence_id', $request->input('type_licence'));
+            })
+            ->orderBy('nom_fr')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $typeDemandes = TypeDemande::orderBy('nom_fr')->get();
+        $typeLicences = TypeLicence::orderBy('nom')->get();
+        $perPageOptions = $this->perPageOptions;
+        $activeFilterCount = collect(['type_demande', 'type_licence'])
+            ->filter(function ($champ) use ($request) {
+                return $request->filled($champ);
+            })
+            ->count();
+
+        return view('admin.type-documents.index', compact(
+            'typeDocuments',
+            'typeDemandes',
+            'typeLicences',
+            'perPage',
+            'perPageOptions',
+            'activeFilterCount',
+            'recherche'
+        ));
     }
 
     /**
@@ -38,6 +77,7 @@ class TypeDocumentController extends Controller
         $typeDocument = new TypeDocument();
         $typeDemandes = TypeDemande::all();
         $typeLicences = TypeLicence::all();
+
         return view('admin.type-documents.create', compact('typeDocument', 'typeDemandes', 'typeLicences'));
     }
 

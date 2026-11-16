@@ -1,124 +1,132 @@
-{{-- resources/views/admin/examinateurs/index.blade.php --}}
 @extends('layouts.admin')
 
 @section('title')
-    @lang('trans.all_examiners')
+    @lang('trans.examiners_management')
 @endsection
 
 @section('contentheader')
     @lang('trans.examiners_management')
 @endsection
 
-@section('content')
-<div class="container-fluid">
-    @include('admin.centre-examinateurs.partials.onglets', ['routeOnglet' => 'admin.examinateurs.index'])
+@section('contentheaderlink')
+    <a href="{{ route('admin.examinateurs.index', ['type' => $type]) }}"> @lang('trans.all_examiners') </a>
+@endsection
 
-    {{-- Filtres --}}
-    <div class="row mb-3">
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-body">
-                    <form method="GET" class="form-inline">
-                        <input type="hidden" name="type" value="{{ $type }}">
-                        <div class="form-group mr-2">
-                            <label class="mr-2">@lang('trans.status'):</label>
-                            <select class="form-control" name="statut">
-                                <option value="">@lang('trans.all')</option>
-                                <option value="en_attente" {{ request('statut') == 'en_attente' ? 'selected' : '' }}>
-                                    @lang('trans.pending')
-                                </option>
-                                <option value="valide" {{ request('statut') == 'valide' ? 'selected' : '' }}>
-                                    @lang('trans.validated')
-                                </option>
-                                <option value="refuse" {{ request('statut') == 'refuse' ? 'selected' : '' }}>
-                                    @lang('trans.rejected')
-                                </option>
-                            </select>
+@section('contentheaderactive')
+    @lang('trans.all_examiners')
+@endsection
+
+@section('content')
+    <div class="container-fluid">
+        @include('admin.centre-examinateurs.partials.onglets', ['routeOnglet' => 'admin.examinateurs.index'])
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <x-anac-list-toolbar :action="route('admin.examinateurs.index', ['type' => $type])"
+                            :q="$recherche" :per-page="$perPage"
+                            :active-filter-count="request()->filled('statut') ? 1 : 0"
+                            :parametres="['type' => $type]" filter-target="centreExaminateurFiltersModal" />
+
+                        <div class="d-flex justify-content-end mb-2">
+                            <a href="{{ route('admin.examinateurs.pending', ['type' => $type]) }}"
+                                class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-user-clock" aria-hidden="true"></i>
+                                @lang('trans.pending_validation') ({{ $stats['pending'] }})
+                            </a>
                         </div>
-                        
-                        
-                        
-                        <div class="form-group mr-2">
-                            <input type="text" 
-                                   class="form-control" 
-                                   name="search" 
-                                   placeholder="@lang('trans.search')"
-                                   value="{{ request('search') }}">
+
+                        <div class="table-responsive">
+                            <table class="table anac-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">@lang('trans.examiner')</th>
+                                        <th scope="col">
+                                            @lang($type === 'medical' ? 'trans.medical_expertise_centre' : 'trans.training_center')
+                                        </th>
+                                        <th scope="col">
+                                            @lang($type === 'medical' ? 'trans.approval_number' : 'trans.licence_number')
+                                        </th>
+                                        <th scope="col">@lang('trans.validity')</th>
+                                        <th scope="col">@lang('trans.status')</th>
+                                        <th scope="col" class="text-right">@lang('trans.actions')</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($examinateurs as $examinateur)
+                                        <tr>
+                                            <td>
+                                                {{ $examinateur->nom }} {{ $examinateur->prenom }}<br>
+                                                <small class="text-muted">{{ $examinateur->email }}</small>
+                                            </td>
+                                            <td>{{ optional($examinateur->centre)->libelle ?? '—' }}</td>
+                                            <td>{{ $examinateur->numero_licence_examinateur ?? '—' }}</td>
+                                            <td>
+                                                {{ optional($examinateur->date_debut_validite)->format('d/m/Y') ?? '—' }}
+                                                &ndash;
+                                                {{ optional($examinateur->date_fin_validite)->format('d/m/Y') ?? '—' }}
+                                            </td>
+                                            <td>
+                                                @if ($examinateur->statut_validation === 'en_attente')
+                                                    <span class="badge badge-warning">@lang('trans.pending')</span>
+                                                @elseif ($examinateur->statut_validation === 'valide')
+                                                    <span class="badge badge-success">@lang('trans.validated')</span>
+                                                @else
+                                                    <span class="badge badge-danger">@lang('trans.rejected')</span>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                <div class="anac-actions justify-content-end">
+                                                    <a href="{{ route('admin.examinateurs.show', ['id' => $examinateur->id, 'type' => $type]) }}"
+                                                        class="btn anac-action anac-action--blue anac-action--hint"
+                                                        aria-label="@lang('trans.view')">
+                                                        <i class="fas fa-eye" aria-hidden="true"></i>
+                                                        <span>@lang('trans.view')</span>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6">
+                                                <div class="anac-empty">
+                                                    <i class="far fa-folder-open" aria-hidden="true"></i>
+                                                    <p class="mb-0">@lang('trans.no_results')</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
                         </div>
-                        
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-filter"></i> @lang('trans.filter')
-                        </button>
-                        <a href="{{ route('admin.examinateurs.index', ['type' => $type]) }}" class="btn btn-secondary ml-2">
-                            <i class="fas fa-times"></i> @lang('trans.reset')
-                        </a>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    {{-- Liste --}}
-    <div class="row">
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">@lang('trans.examiners_list')</h3>
-                    <div class="card-tools">
-                        <a href="{{ route('admin.examinateurs.pending', ['type' => $type]) }}" class="btn btn-warning btn-sm">
-                            <i class="fas fa-user-clock"></i> @lang('trans.pending_validation') ({{ $stats['pending'] }})
-                        </a>
                     </div>
-                </div>
-                <div class="card-body table-responsive p-0">
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>@lang('trans.examiner')</th>
-                                <th>@lang($type === 'medical' ? 'trans.medical_expertise_centre' : 'trans.training_center')</th>
-                                <th>@lang($type === 'medical' ? 'trans.approval_number' : 'trans.licence_number')</th>
-                                <th>@lang('trans.validity_period')</th>
-                                <th>@lang('trans.status')</th>
-                                <th>@lang('trans.actions')</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($examinateurs as $examinateur)
-                            <tr>
-                                <td>{{ $loop->iteration }}</td>
-                                <td>
-                                    {{ $examinateur->nom }} {{ $examinateur->prenom }}<br>
-                                    <small>{{ $examinateur->email }}</small>
-                                </td>
-                                <td>{{ $examinateur->centre->libelle ?? 'N/A' }}</td>
-                                <td>{{ $examinateur->numero_licence_examinateur }}</td>
-                                <td>
-                                    {{ $examinateur->date_debut_validite->format('d/m/Y') }} - 
-                                    {{ $examinateur->date_fin_validite->format('d/m/Y') }}
-                                </td>
-                                <td>
-                                    @if($examinateur->statut_validation == 'en_attente')
-                                        <span class="badge badge-warning">@lang('trans.pending')</span>
-                                    @elseif($examinateur->statut_validation == 'valide')
-                                        <span class="badge badge-success">@lang('trans.validated')</span>
-                                    @else
-                                        <span class="badge badge-danger">@lang('trans.rejected')</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    <a href="{{ route('admin.examinateurs.show', ['id' => $examinateur->id, 'type' => $type]) }}"
-                                       class="btn btn-info btn-sm">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+
+                    @if ($examinateurs->hasPages())
+                        <div class="card-footer anac-pagination-bar">
+                            {{ $examinateurs->links() }}
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
     </div>
-</div>
+
+    <x-anac-filter-modal id="centreExaminateurFiltersModal"
+        :action="route('admin.examinateurs.index', ['type' => $type])" :q="$recherche" :per-page="$perPage"
+        :per-page-options="$perPageOptions" :reset-url="route('admin.examinateurs.index', ['type' => $type])">
+        <input type="hidden" name="type" value="{{ $type }}">
+
+        <div class="form-group">
+            <label for="filter_centre_examinateur_statut">@lang('trans.status')</label>
+            <select name="statut" id="filter_centre_examinateur_statut" class="custom-select">
+                <option value="">@lang('trans.all')</option>
+                @foreach (['en_attente' => 'trans.pending', 'valide' => 'trans.validated', 'refuse' => 'trans.rejected'] as $statut => $libelle)
+                    <option value="{{ $statut }}" {{ request('statut') === $statut ? 'selected' : '' }}>
+                        @lang($libelle)
+                    </option>
+                @endforeach
+            </select>
+        </div>
+    </x-anac-filter-modal>
 @endsection

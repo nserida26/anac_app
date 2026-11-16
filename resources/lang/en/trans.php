@@ -1998,4 +1998,14 @@ return [
     'keep_current_document_if_empty' => 'Leave empty to keep the current document. Format: PDF (10 MB max).',
     'instructeur_compte_lie' => 'Instructor account',
     'instructeur_compte_lie_aide' => 'Account of the approved instructor holder: it cannot be changed here.',
+    // Server-side paginated lists (administration redesign)
+    'name_fr' => 'Name (FR)',
+    'name_en' => 'Name (EN)',
+    'numero' => 'Number',
+    'libelle' => 'Label',
+    'section' => 'Section',
+    'ordre_affichage' => 'Order',
+    // Settings (list redesign)
+    'cle' => 'Key',
+    'valeur' => 'Value',
 ];

@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\Evaluateur;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Concerns\AvecPagination;
 use App\Http\Controllers\Controller;
+use App\Models\Evaluateur;
 use App\Models\User;
+use Illuminate\Http\Request;
 
 /**
  * Class EvaluateurController
@@ -13,17 +14,38 @@ use App\Models\User;
  */
 class EvaluateurController extends Controller
 {
+    use AvecPagination;
+
     /**
-     * Display a listing of the resource.
+     * Liste des évaluateurs, avec recherche et pagination côté serveur.
      *
+     * @param  \Illuminate\Http\Request $request
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $evaluateurs = Evaluateur::paginate();
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
 
-        return view('admin.evaluateurs.index', compact('evaluateurs'))
-            ->with('i', (request()->input('page', 1) - 1) * $evaluateurs->perPage());
+        $evaluateurs = Evaluateur::with('user')
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $terme = '%' . $recherche . '%';
+
+                $query->where(function ($sousRequete) use ($terme) {
+                    $sousRequete->where('np', 'LIKE', $terme)
+                        ->orWhereHas('user', function ($utilisateur) use ($terme) {
+                            $utilisateur->where('email', 'LIKE', $terme);
+                        });
+                });
+            })
+            ->orderBy('np')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $users = $this->comptesEvaluateur();
+        $perPageOptions = $this->perPageOptions;
+
+        return view('admin.evaluateurs.index', compact('evaluateurs', 'users', 'perPage', 'perPageOptions', 'recherche'));
     }
 
     /**
@@ -33,8 +55,9 @@ class EvaluateurController extends Controller
      */
     public function create()
     {
-        $users = User::role('evaluateur')->pluck('email', 'id');
+        $users = $this->comptesEvaluateur();
         $evaluateur = new Evaluateur();
+
         return view('admin.evaluateurs.create', compact('evaluateur', 'users'));
     }
 
@@ -76,7 +99,8 @@ class EvaluateurController extends Controller
     public function edit($id)
     {
         $evaluateur = Evaluateur::find($id);
-        $users = User::role('evaluateur')->pluck('email', 'id');
+        $users = $this->comptesEvaluateur();
+
         return view('admin.evaluateurs.edit', compact('evaluateur', 'users'));
     }
 
@@ -104,9 +128,19 @@ class EvaluateurController extends Controller
      */
     public function destroy($id)
     {
-        $evaluateur = Evaluateur::find($id)->delete();
+        Evaluateur::find($id)->delete();
 
         return redirect()->route('evaluateurs.index')
             ->with('success', 'Evaluateur deleted successfully');
+    }
+
+    /**
+     * Comptes pouvant être rattachés à un évaluateur.
+     *
+     * @return \Illuminate\Support\Collection<int, string>
+     */
+    private function comptesEvaluateur()
+    {
+        return User::role('evaluateur')->pluck('email', 'id');
     }
 }

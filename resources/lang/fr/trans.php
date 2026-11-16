@@ -2323,4 +2323,14 @@ return [
     'keep_current_document_if_empty' => 'Laissez vide pour conserver le document actuel. Format : PDF (10 Mo max).',
     'instructeur_compte_lie' => 'Compte de l\'instructeur',
     'instructeur_compte_lie_aide' => 'Compte du titulaire agréé instructeur : il ne se modifie pas ici.',
+    // Listes paginées côté serveur (refonte de l'administration)
+    'name_fr' => 'Nom (FR)',
+    'name_en' => 'Nom (EN)',
+    'numero' => 'Numéro',
+    'libelle' => 'Libellé',
+    'section' => 'Section',
+    'ordre_affichage' => 'Ordre',
+    // Réglages (refonte des listes)
+    'cle' => 'Clé',
+    'valeur' => 'Valeur',
 ];

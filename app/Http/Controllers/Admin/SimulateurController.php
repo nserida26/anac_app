@@ -2,18 +2,69 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\AvecPagination;
 use App\Http\Controllers\Controller;
+use App\Models\CentreFormation;
 use App\Models\Simulateur;
 use App\Models\TypeAvion;
 use Illuminate\Http\Request;
-use App\Models\CentreFormation;
 
 class SimulateurController extends Controller
 {
-    public function index()
+    use AvecPagination;
+
+    /** Compagnies proposées par le formulaire et le filtre. */
+    private const COMPAGNIES = ['Global', 'MAI', 'CLASS AVIATION'];
+
+    /**
+     * Liste des simulateurs, avec recherche, filtres et pagination côté serveur.
+     *
+     * Les données du formulaire sont chargées ici : la création et l'édition se
+     * font dans des modales, sans quitter la liste.
+     *
+     * @param  \Illuminate\Http\Request $request
+     * @return \Illuminate\View\View
+     */
+    public function index(Request $request)
     {
-        $simulateurs = Simulateur::with('typeAvion')->orderBy('libelle')->get();
-        return view('admin.simulateurs.index', compact('simulateurs'));
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
+
+        $simulateurs = Simulateur::with('typeAvion')
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $query->where('libelle', 'LIKE', '%' . $recherche . '%');
+            })
+            ->when($request->filled('type_avion'), function ($query) use ($request) {
+                $query->where('type_avion_id', $request->input('type_avion'));
+            })
+            ->when($request->filled('compagnie'), function ($query) use ($request) {
+                $query->where('compagnie', $request->input('compagnie'));
+            })
+            ->orderBy('libelle')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $typeAvions = TypeAvion::orderBy('code')->get();
+        $centres = CentreFormation::centres()->pluck('libelle', 'id');
+        $compagnies = self::COMPAGNIES;
+        $perPageOptions = $this->perPageOptions;
+
+        $activeFilterCount = collect(['type_avion', 'compagnie'])
+            ->filter(function ($champ) use ($request) {
+                return $request->filled($champ);
+            })
+            ->count();
+
+        return view('admin.simulateurs.index', compact(
+            'simulateurs',
+            'typeAvions',
+            'centres',
+            'compagnies',
+            'perPage',
+            'perPageOptions',
+            'activeFilterCount',
+            'recherche'
+        ));
     }
 
     public function create()
@@ -21,7 +72,8 @@ class SimulateurController extends Controller
         $simulateur = new Simulateur();
         $centres = CentreFormation::centres()->pluck('libelle', 'id');
         $typeAvions = TypeAvion::orderBy('code')->get();
-        $compagnies = ['Global', 'MAI', 'CLASS AVIATION'];
+        $compagnies = self::COMPAGNIES;
+
         return view('admin.simulateurs.create', compact('simulateur', 'centres', 'typeAvions', 'compagnies'));
     }
 
@@ -50,8 +102,9 @@ class SimulateurController extends Controller
     public function edit(Simulateur $simulateur)
     {
         $typeAvions = TypeAvion::orderBy('code')->get();
-        $compagnies = ['Global', 'MAI', 'CLASS AVIATION'];
+        $compagnies = self::COMPAGNIES;
         $centres = CentreFormation::centres()->pluck('libelle', 'id');
+
         return view('admin.simulateurs.edit', compact('centres', 'simulateur', 'typeAvions', 'compagnies'));
     }
 
@@ -75,6 +128,7 @@ class SimulateurController extends Controller
     public function destroy(Simulateur $simulateur)
     {
         $simulateur->delete();
+
         return redirect()->route('simulateurs.index')->with('success', 'Simulateur supprimé avec succès.');
     }
 }

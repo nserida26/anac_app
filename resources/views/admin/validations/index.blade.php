@@ -1,145 +1,130 @@
 @extends('layouts.admin')
+
 @section('title')
-    @lang('trans.dashboard_admin')
+    @lang('trans.validations')
 @endsection
+
 @section('contentheader')
-    @lang('trans.dashboard_admin')
+    @lang('trans.validations')
 @endsection
+
 @section('contentheaderlink')
-    <a href="">
-        @lang('trans.dashboard_admin') </a>
+    <a href="{{ route('validations') }}"> @lang('trans.validations') </a>
 @endsection
+
 @section('contentheaderactive')
-    @lang('trans.dashboard_admin')
+    @lang('trans.validations')
 @endsection
-@push('css')
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-responsive/css/responsive.bootstrap4.min.css') }}">
-@endpush
+
 @section('content')
     <div class="container-fluid">
         <div class="row">
-
-            <div class="col-md-12">
+            <div class="col-12">
                 <div class="card">
-                    <div class="card-header">
-                        @lang('trans.validations')
-                        @if($dateFrom || $dateTo)
-                            <span class="badge badge-info ml-2">@lang('trans.date_range'): {{ $dateFrom }} - {{ $dateTo }}</span>
-                        @endif
-                    </div>
                     <div class="card-body">
-                        <div class="filter-section" style="background:#f8f9fa;padding:15px;border-radius:5px;margin-bottom:20px;">
-                            <form method="GET" action="{{ route('validations') }}" class="row align-items-end">
-                                <div class="col-md-3">
-                                    <div class="form-group mb-0">
-                                        <label>@lang('trans.from')</label>
-                                        <input type="date" name="date_from" class="form-control" value="{{ $dateFrom }}">
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="form-group mb-0">
-                                        <label>@lang('trans.to')</label>
-                                        <input type="date" name="date_to" class="form-control" value="{{ $dateTo }}">
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="fas fa-filter"></i> @lang('trans.apply_filters')
-                                    </button>
-                                    <a href="{{ route('validations') }}" class="btn btn-secondary">@lang('trans.reset_filters')</a>
-                                </div>
-                            </form>
-                        </div>
+                        <x-anac-list-toolbar :action="route('validations')" :q="$recherche" :per-page="$perPage"
+                            :active-filter-count="$activeFilterCount" filter-target="validationFiltersModal" />
+
                         <div class="table-responsive">
-                            <table class="table table-bordered table-striped" id="validations">
+                            <table class="table anac-table">
                                 <thead>
                                     <tr>
-
-                                        <th>@lang('trans.category')</th>
-                                        <th>@lang('trans.type')</th>
-                                        <th>@lang('trans.license_number')</th>
-                                        <th>@lang('trans.fl_name')</th>
-                                        <th>@lang('trans.date')</th>
-                                        <th>@lang('trans.start_date')</th>
-                                        <th>@lang('trans.end_date')</th>
-                                        <th>@lang('trans.actions')</th>
+                                        <th scope="col">@lang('trans.category')</th>
+                                        <th scope="col">@lang('trans.type')</th>
+                                        <th scope="col">@lang('trans.license_number')</th>
+                                        <th scope="col">@lang('trans.fl_name')</th>
+                                        <th scope="col">@lang('trans.date')</th>
+                                        <th scope="col">@lang('trans.start_date')</th>
+                                        <th scope="col">@lang('trans.end_date')</th>
+                                        <th scope="col" class="text-right">@lang('trans.actions')</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @foreach ($validations as $validation)
+                                    @forelse ($validations as $validation)
                                         <tr>
-                                            <td>{{ $validation->typeLicence->categorie }}</td>
-                                            <td>{{ $validation->typeLicence->nom }}</td>
-                                            <td>{{ $validation->num_licence }}</td>
-                                            <td>{{ $validation->demande->demandeur->np ?? 'NR' }}</td>
-                                            <td>{{ date('d/m/Y', strtotime($validation->date_delivrance_licence)) }}</td>
-                                            <td>{{ date('d/m/Y', strtotime($validation->date_debut_validite)) }}</td>
-                                            <td>{{ date('d/m/Y', strtotime($validation->date_fin_validite)) }}</td>
-                                            
+                                            <td>{{ optional($validation->typeLicence)->categorie ?? '—' }}</td>
+                                            <td>{{ optional($validation->typeLicence)->nom ?? '—' }}</td>
+                                            <td><span class="anac-code">{{ $validation->num_licence }}</span></td>
+                                            <td>{{ optional(optional($validation->demande)->demandeur)->np ?? '—' }}</td>
+                                            <td>{{ optional($validation->date_delivrance_licence)->format('d/m/Y') ?? '—' }}</td>
+                                            <td>{{ optional($validation->date_debut_validite)->format('d/m/Y') ?? '—' }}</td>
+                                            <td>{{ optional($validation->date_fin_validite)->format('d/m/Y') ?? '—' }}</td>
                                             <td>
-                                                <a href="{{ route('admin.validation', $validation) }}"
-                                                                    class="btn btn-primary btn-sm" target="_blank">
-                                                                    @lang('trans.print')
-                                                                </a>
-                                                <form action="{{ route('validations.supprimer', $validation) }}" method="POST"
-                                                    class="d-inline">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <button type="submit" class="btn btn-danger btn-sm"
-                                                        onclick="return confirm('Confirmer la suppression  de la validation ?')">@lang('trans.delete')</button>
-                                                </form>
+                                                <div class="anac-actions justify-content-end">
+                                                    <a href="{{ route('admin.validation', $validation) }}" target="_blank"
+                                                        rel="noopener"
+                                                        class="btn anac-action anac-action--grey anac-action--hint"
+                                                        aria-label="@lang('trans.print')">
+                                                        <i class="fas fa-print" aria-hidden="true"></i>
+                                                        <span>@lang('trans.print')</span>
+                                                    </a>
+
+                                                    <button type="button"
+                                                        class="btn anac-action anac-action--red anac-action--hint js-confirm-delete"
+                                                        data-modal="#deleteValidationModal"
+                                                        data-form="#deleteValidationForm"
+                                                        data-detail="#deleteValidationDetail"
+                                                        data-action="{{ route('validations.supprimer', $validation) }}"
+                                                        data-label="{{ $validation->num_licence }}"
+                                                        aria-label="@lang('trans.delete')">
+                                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                                        <span>@lang('trans.delete')</span>
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
-                                    @endforeach
+                                    @empty
+                                        <tr>
+                                            <td colspan="8">
+                                                <div class="anac-empty">
+                                                    <i class="far fa-folder-open" aria-hidden="true"></i>
+                                                    <p class="mb-0">@lang('trans.no_results')</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endforelse
                                 </tbody>
                             </table>
-
                         </div>
-
                     </div>
+
+                    @if ($validations->hasPages())
+                        <div class="card-footer anac-pagination-bar">
+                            {{ $validations->links() }}
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
     </div>
+
+    <x-anac-filter-modal id="validationFiltersModal" :action="route('validations')" :q="$recherche"
+        :per-page="$perPage" :per-page-options="$perPageOptions" :reset-url="route('validations')">
+        <div class="form-group">
+            <label for="filter_validation_du">@lang('trans.from')</label>
+            <input type="date" name="date_from" id="filter_validation_du" class="form-control"
+                value="{{ $dateFrom }}">
+        </div>
+
+        <div class="form-group">
+            <label for="filter_validation_au">@lang('trans.to')</label>
+            <input type="date" name="date_to" id="filter_validation_au" class="form-control" value="{{ $dateTo }}">
+        </div>
+
+        <div class="form-group">
+            <label for="filter_validation_type_licence">@lang('trans.type_licence')</label>
+            <select name="type_licence" id="filter_validation_type_licence" class="custom-select">
+                <option value="">@lang('trans.all')</option>
+                @foreach ($typeLicences as $typeLicence)
+                    <option value="{{ $typeLicence->id }}"
+                        {{ (string) request('type_licence') === (string) $typeLicence->id ? 'selected' : '' }}>
+                        {{ $typeLicence->nom ?? $typeLicence->name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+    </x-anac-filter-modal>
+
+    <x-anac-delete-modal id="deleteValidationModal" form-id="deleteValidationForm" method="PATCH"
+        :detail-label="__('trans.license_number')" />
 @endsection
-@push('script')
-    <script src="{{ asset('assets/admin/plugins/datatables/jquery.dataTables.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/dataTables.responsive.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/responsive.bootstrap4.min.js') }}"></script>
-@endpush
-@push('custom')
-    <script>
-        $(function() {
-            var table = $('#validations').DataTable({
-                "paging": true,
-                "lengthChange": false,
-                "searching": true,
-                "ordering": true,
-                "info": true,
-                "autoWidth": false,
-                "responsive": true,
-                "columnDefs": [{
-                        "targets": [7],
-                        "orderable": false,
-                        "searchable": false
-                    }
-                ]
-
-            });
-
-            // Add simple search inputs for other columns
-            table.columns().every(function(index) {
-                if (index !== 7) {
-                    var column = this;
-                    var $input = $('<input type="text" placeholder="@lang("trans.search")" class="form-control form-control-sm">')
-                        .appendTo($(column.header()))
-                        .on('keyup change', function() {
-                            column.search(this.value).draw();
-                        });
-                }
-            });
-        });
-    </script>
-@endpush

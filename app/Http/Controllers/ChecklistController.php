@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\AvecPagination;
 use App\Models\Checklist;
 use App\Models\TypeDemande;
 use App\Models\TypeLicence;
@@ -10,39 +11,64 @@ use Illuminate\Support\Facades\DB;
 
 class ChecklistController extends Controller
 {
-public function index(Request $request)
-{
-    $query = Checklist::query();
-    
-    // Search filter
-    if ($request->filled('search')) {
-        $search = $request->search;
-        $query->where(function($q) use ($search) {
-            $q->where('numero', 'LIKE', "%{$search}%")
-              ->orWhere('libelle', 'LIKE', "%{$search}%");
-        });
+    use AvecPagination;
+
+    /**
+     * Liste des checklists, avec recherche, filtres et pagination côté serveur.
+     *
+     * La recherche porte sur le numéro et le libellé ; les filtres par type de
+     * demande et type de licence sont appliqués en base. Le nombre d'éléments par
+     * page est normalisé par le trait AvecPagination et conservé par
+     * withQueryString().
+     *
+     * @param  \Illuminate\Http\Request $request
+     * @return \Illuminate\View\View
+     */
+    public function index(Request $request)
+    {
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
+
+        $checklists = Checklist::query()
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $terme = '%' . $recherche . '%';
+
+                $query->where(function ($sousRequete) use ($terme) {
+                    $sousRequete->where('numero', 'LIKE', $terme)
+                        ->orWhere('libelle', 'LIKE', $terme);
+                });
+            })
+            ->when($request->filled('type_demande'), function ($query) use ($request) {
+                $query->where('type_demande_id', $request->input('type_demande'));
+            })
+            ->when($request->filled('type_licence'), function ($query) use ($request) {
+                $query->where('type_licence_id', $request->input('type_licence'));
+            })
+            ->with(['typeDemande', 'typeLicence'])
+            ->orderBy('numero')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $typeDemandes = TypeDemande::orderBy('nom_fr')->get();
+        $typeLicences = TypeLicence::orderBy('nom')->get();
+        $perPageOptions = $this->perPageOptions;
+
+        $activeFilterCount = collect(['type_demande', 'type_licence'])
+            ->filter(function ($champ) use ($request) {
+                return $request->filled($champ);
+            })
+            ->count();
+
+        return view('admin.checklists.index', compact(
+            'checklists',
+            'typeDemandes',
+            'typeLicences',
+            'perPage',
+            'perPageOptions',
+            'activeFilterCount',
+            'recherche'
+        ));
     }
-    
-    // Type Demande filter
-    if ($request->filled('type_demande')) {
-        $query->where('type_demande_id', $request->type_demande);
-    }
-    
-    // Type Licence filter
-    if ($request->filled('type_licence')) {
-        $query->where('type_licence_id', $request->type_licence);
-    }
-    
-    $checklists = $query->with(['typeDemande', 'typeLicence'])
-                        ->orderBy('numero', 'asc')
-                        ->paginate(15);
-    
-    // Get all type demandes and licences for filter dropdowns
-    $typeDemandes = TypeDemande::orderBy('nom_fr')->get();
-    $typeLicences = TypeLicence::orderBy('nom')->get();
-    
-    return view('admin.checklists.index', compact('checklists', 'typeDemandes', 'typeLicences'));
-}
 
     /**
      * Show the form for creating a new resource.

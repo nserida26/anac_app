@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\Setting;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Concerns\AvecPagination;
 use App\Http\Controllers\Controller;
-use App\Models\Licence;
+use App\Models\Setting;
 use App\Models\TypeDemande;
 use App\Models\TypeLicence;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * Class SettingController
@@ -15,17 +16,39 @@ use App\Models\TypeLicence;
  */
 class SettingController extends Controller
 {
+    use AvecPagination;
+
     /**
-     * Display a listing of the resource.
+     * Liste des réglages, avec recherche et pagination côté serveur.
      *
+     * La recherche porte sur la clé et sur la valeur. Les combinaisons proposées
+     * à la création sont chargées ici aussi, pour la modale de création/édition.
+     *
+     * @param  \Illuminate\Http\Request $request
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $settings = Setting::paginate();
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
 
-        return view('admin.settings.index', compact('settings'))
-            ->with('i', (request()->input('page', 1) - 1) * $settings->perPage());
+        $settings = Setting::query()
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $terme = '%' . $recherche . '%';
+
+                $query->where(function ($sousRequete) use ($terme) {
+                    $sousRequete->where('key', 'LIKE', $terme)
+                        ->orWhere('value', 'LIKE', $terme);
+                });
+            })
+            ->orderBy('key')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $options = $this->options();
+        $perPageOptions = $this->perPageOptions;
+
+        return view('admin.settings.index', compact('settings', 'options', 'perPage', 'perPageOptions', 'recherche'));
     }
 
     /**
@@ -35,21 +58,9 @@ class SettingController extends Controller
      */
     public function create()
     {
-        $licences = TypeLicence::all();
-        $demandes = TypeDemande::all();
-        $options = collect();
-
-        foreach ($licences as $licence) {
-            foreach ($demandes as $demande) {
-                $options->push([
-                    'key' => $demande->nom_fr . '-' . $licence->nom, // Combinaison des IDs
-                    'nom' => $demande->nom_fr . '-' . $licence->nom, // Combinaison des noms
-                ]);
-            }
-        }
-        // Transformer en tableau pour Form::select
-        $options = $options->pluck('nom', 'key');
+        $options = $this->options();
         $setting = new Setting();
+
         return view('admin.settings.create', compact('setting', 'options'));
     }
 
@@ -91,8 +102,9 @@ class SettingController extends Controller
     public function edit($id)
     {
         $setting = Setting::find($id);
+        $options = $this->options();
 
-        return view('admin.settings.edit', compact('setting'));
+        return view('admin.settings.edit', compact('setting', 'options'));
     }
 
     /**
@@ -123,5 +135,24 @@ class SettingController extends Controller
 
         return redirect()->route('settings.index')
             ->with('success', 'Setting deleted successfully');
+    }
+
+    /**
+     * Combinaisons « type de demande – type de licence » proposées comme clé.
+     *
+     * @return \Illuminate\Support\Collection<string, string>
+     */
+    private function options(): Collection
+    {
+        $options = collect();
+
+        foreach (TypeLicence::all() as $licence) {
+            foreach (TypeDemande::all() as $demande) {
+                $cle = $demande->nom_fr . '-' . $licence->nom;
+                $options->put($cle, $cle);
+            }
+        }
+
+        return $options;
     }
 }

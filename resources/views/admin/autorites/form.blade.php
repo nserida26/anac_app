@@ -1,12 +1,6 @@
 <div class="box box-info padding-1">
     <div class="box-body">
-        
-        <div class="form-group">
-            {{ Form::label('libelle') }}
-            {{ Form::text('libelle', $autorite->libelle, ['class' => 'form-control' . ($errors->has('libelle') ? ' is-invalid' : ''), 'placeholder' => 'Libelle']) }}
-            {!! $errors->first('libelle', '<div class="invalid-feedback">:message</div>') !!}
-        </div>
-
+        @include('admin.autorites._champs', ['autorite' => $autorite])
     </div>
     <div class="box-footer mt20">
         <button type="submit" class="btn btn-primary">{{ __('Submit') }}</button>

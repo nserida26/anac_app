@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\AvecPagination;
 use App\Http\Controllers\Controller;
 use App\Models\TypeDemande;
 use Illuminate\Http\Request;
@@ -13,17 +14,40 @@ use Illuminate\Http\Request;
  */
 class TypeDemandeController extends Controller
 {
+    use AvecPagination;
+
     /**
-     * Display a listing of the resource.
+     * Liste des types de demande, avec recherche libre et pagination côté serveur.
      *
+     * La recherche porte sur les deux libellés (français et anglais) : c'est le
+     * seul filtre utile sur un référentiel de deux colonnes. Le nombre d'éléments
+     * par page est normalisé par le trait AvecPagination et conservé par
+     * withQueryString() d'une page à l'autre.
+     *
+     * @param  \Illuminate\Http\Request $request
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $typeDemandes = TypeDemande::paginate();
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
 
-        return view('admin.type-demandes.index', compact('typeDemandes'))
-            ->with('i', (request()->input('page', 1) - 1) * $typeDemandes->perPage());
+        $typeDemandes = TypeDemande::query()
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $terme = '%' . $recherche . '%';
+
+                $query->where(function ($sousRequete) use ($terme) {
+                    $sousRequete->where('nom_fr', 'LIKE', $terme)
+                        ->orWhere('nom_en', 'LIKE', $terme);
+                });
+            })
+            ->orderBy('nom_fr')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $perPageOptions = $this->perPageOptions;
+
+        return view('admin.type-demandes.index', compact('typeDemandes', 'perPage', 'perPageOptions', 'recherche'));
     }
 
     /**

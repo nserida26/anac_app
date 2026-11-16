@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\AvecPagination;
+use App\Http\Controllers\Controller;
 use App\Models\Autorite;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 
 /**
  * Class AutoriteController
@@ -12,17 +13,30 @@ use App\Http\Controllers\Controller;
  */
 class AutoriteController extends Controller
 {
+    use AvecPagination;
+
     /**
-     * Display a listing of the resource.
+     * Liste des autorités, avec recherche et pagination côté serveur.
      *
+     * @param  \Illuminate\Http\Request $request
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $autorites = Autorite::paginate();
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
 
-        return view('admin.autorites.index', compact('autorites'))
-            ->with('i', (request()->input('page', 1) - 1) * $autorites->perPage());
+        $autorites = Autorite::query()
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $query->where('libelle', 'LIKE', '%' . $recherche . '%');
+            })
+            ->orderBy('libelle')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $perPageOptions = $this->perPageOptions;
+
+        return view('admin.autorites.index', compact('autorites', 'perPage', 'perPageOptions', 'recherche'));
     }
 
     /**

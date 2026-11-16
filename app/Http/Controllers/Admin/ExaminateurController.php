@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\AvecPagination;
 use App\Http\Controllers\Controller;
 use App\Models\CentreMedical;
 use App\Models\Examinateur;
@@ -15,16 +16,53 @@ use Illuminate\Http\Request;
  */
 class ExaminateurController extends Controller
 {
+    use AvecPagination;
+
     /**
-     * Display a listing of the resource.
+     * Liste des examinateurs individuels, avec recherche, filtre par centre médical
+     * et pagination côté serveur.
      *
+     * @param  \Illuminate\Http\Request $request
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $examinateurs = Examinateur::individuels()->with(['user', 'centreMedical'])->paginate();
-        return view('admin.examinateurs.index', compact('examinateurs'))
-            ->with('i', (request()->input('page', 1) - 1) * $examinateurs->perPage());
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
+
+        $examinateurs = Examinateur::individuels()
+            ->with(['user', 'centreMedical'])
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $terme = '%' . $recherche . '%';
+
+                $query->where(function ($sousRequete) use ($terme) {
+                    $sousRequete->where('np', 'LIKE', $terme)
+                        ->orWhereHas('user', function ($utilisateur) use ($terme) {
+                            $utilisateur->where('email', 'LIKE', $terme);
+                        });
+                });
+            })
+            ->when($request->filled('centre_medical'), function ($query) use ($request) {
+                $query->where('centre_medical_id', $request->input('centre_medical'));
+            })
+            ->orderBy('np')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $users = $this->comptesExaminateur();
+        $centres = CentreMedical::orderBy('libelle')->pluck('libelle', 'id');
+        $perPageOptions = $this->perPageOptions;
+        $activeFilterCount = $request->filled('centre_medical') ? 1 : 0;
+
+        return view('admin.examinateurs.index', compact(
+            'examinateurs',
+            'users',
+            'centres',
+            'perPage',
+            'perPageOptions',
+            'activeFilterCount',
+            'recherche'
+        ));
     }
 
     /**
@@ -35,8 +73,9 @@ class ExaminateurController extends Controller
     public function create()
     {
         $examinateur = new Examinateur();
-        $centres =  CentreMedical::pluck('libelle', 'id');
-        $users = User::role('examinateur')->pluck('email', 'id');
+        $centres = CentreMedical::pluck('libelle', 'id');
+        $users = $this->comptesExaminateur();
+
         return view('admin.examinateurs.create', compact('examinateur', 'users', 'centres'));
     }
 
@@ -78,8 +117,9 @@ class ExaminateurController extends Controller
     public function edit($id)
     {
         $examinateur = Examinateur::individuels()->findOrFail($id);
-        $users = User::role('examinateur')->pluck('email', 'id');
-        $centres =  CentreMedical::pluck('libelle', 'id');
+        $users = $this->comptesExaminateur();
+        $centres = CentreMedical::pluck('libelle', 'id');
+
         return view('admin.examinateurs.edit', compact('examinateur', 'users', 'centres'));
     }
 
@@ -113,5 +153,15 @@ class ExaminateurController extends Controller
 
         return redirect()->route('examinateurs.index')
             ->with('success', 'Examinateur deleted successfully');
+    }
+
+    /**
+     * Comptes pouvant être rattachés à un examinateur.
+     *
+     * @return \Illuminate\Support\Collection<int, string>
+     */
+    private function comptesExaminateur()
+    {
+        return User::role('examinateur')->pluck('email', 'id');
     }
 }

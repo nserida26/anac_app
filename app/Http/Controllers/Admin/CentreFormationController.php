@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\CentreFormation;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Concerns\AvecPagination;
 use App\Http\Controllers\Controller;
+use App\Models\CentreFormation;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
@@ -15,17 +16,44 @@ use Illuminate\Validation\Rule;
  */
 class CentreFormationController extends Controller
 {
+    use AvecPagination;
+
     /**
-     * Display a listing of the resource.
+     * Liste des centres et instructeurs, avec recherche, filtre par type et
+     * pagination côté serveur. Les comptes du formulaire sont chargés ici pour
+     * les modales de création et d'édition.
      *
+     * @param  \Illuminate\Http\Request $request
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $centreFormations = CentreFormation::paginate();
+        $recherche = trim((string) $request->input('q'));
+        $perPage = $this->perPage($request);
 
-        return view('admin.centre-formations.index', compact('centreFormations'))
-            ->with('i', (request()->input('page', 1) - 1) * $centreFormations->perPage());
+        $centreFormations = CentreFormation::with('user')
+            ->when($recherche !== '', function ($query) use ($recherche) {
+                $query->where('libelle', 'LIKE', '%' . $recherche . '%');
+            })
+            ->when($request->filled('type'), function ($query) use ($request) {
+                $query->where('type', $request->input('type'));
+            })
+            ->orderBy('libelle')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $users = $this->comptesCentre();
+        $perPageOptions = $this->perPageOptions;
+        $activeFilterCount = $request->filled('type') ? 1 : 0;
+
+        return view('admin.centre-formations.index', compact(
+            'centreFormations',
+            'users',
+            'perPage',
+            'perPageOptions',
+            'activeFilterCount',
+            'recherche'
+        ));
     }
 
     /**
@@ -37,6 +65,7 @@ class CentreFormationController extends Controller
     {
         $users = $this->comptesCentre();
         $centreFormation = new CentreFormation();
+
         return view('admin.centre-formations.create', compact('centreFormation', 'users'));
     }
 
