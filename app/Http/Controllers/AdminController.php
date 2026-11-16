@@ -930,7 +930,7 @@ class AdminController extends Controller
 
 
 
-            return view('admin.licences.auth', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat'));
+            return view('admin.licences.auth', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'qualification_rpas', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat'));
         } else {
             return redirect()->back()->with('error', 'Licence n\' est pas encore valide.');
         }
@@ -1031,7 +1031,7 @@ class AdminController extends Controller
 
 
 
-            return view('admin.licences.preview', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat'));
+            return view('admin.licences.preview', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'qualification_rpas', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat'));
         } else {
             return redirect()->back()->with('error', 'Licence n\' est pas encore valide.');
         }
