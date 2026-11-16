@@ -25,6 +25,8 @@ class QualificationsAuthentificationTest extends TestCase
 
     private const LIBELLE_CLASSE = 'Qualification de Class';
 
+    private const LIBELLE_TYPE_MACHINE = 'Qualification Type Machine';
+
     private User $titulaireCompte;
     private Demande $demande;
 
@@ -81,6 +83,19 @@ class QualificationsAuthentificationTest extends TestCase
         ]);
     }
 
+    /** Ajoute une qualification de type machine (code d'aéronef) passée à la date donnée. */
+    private function typeMachine(string $code, string $dateExamen): void
+    {
+        DB::table('qualification_demandeurs')->insert([
+            'demande_id' => $this->demande->id,
+            'qualification_id' => DB::table('qualifications')->where('libelle', self::LIBELLE_TYPE_MACHINE)->value('id'),
+            'centre_formation_id' => CentreFormation::create(['libelle' => 'Centre ' . uniqid(), 'user_id' => $this->compte('centre')->id])->id,
+            'lieu' => 'Nouakchott',
+            'date_examen' => $dateExamen,
+            'type_avion_id' => DB::table('type_avions')->insertGetId(['code' => $code]),
+        ]);
+    }
+
     /** Ajoute une qualification ULM passée à la date donnée. */
     private function ulm(string $ulm, string $dateExamen): void
     {
@@ -129,17 +144,28 @@ class QualificationsAuthentificationTest extends TestCase
         $authentification->assertOk()->assertSee('B1(A) B190 [', false);
     }
 
-    public function test_deux_amt_sans_type_d_aeronef_restent_distinctes(): void
+    public function test_seule_la_derniere_amt_est_imprimee(): void
     {
-        $date = now()->subMonths(6)->toDateString();
-        $this->amt(['B1(A)'], null, $date);
-        $this->amt(['B2'], null, $date);
+        $this->amt(['B2'], null, now()->subMonths(30)->toDateString());
+        $this->amt(['B1(A)'], 'B190', now()->subMonths(6)->toDateString());
 
         $this->flushSession()->actingAs($this->compte('admin'))
             ->get(route('authentifications.imprimer', $this->demande->id))
             ->assertOk()
-            ->assertSee('B1(A) [', false)
-            ->assertSee('B2 [', false);
+            ->assertSee('B1(A) B190 [', false)
+            ->assertDontSee('B2 [', false);
+    }
+
+    public function test_seul_le_dernier_type_machine_est_imprime(): void
+    {
+        $this->typeMachine('A320', now()->subMonths(18)->toDateString());
+        $this->typeMachine('B737 NG', now()->subMonths(2)->toDateString());
+
+        $this->flushSession()->actingAs($this->compte('admin'))
+            ->get(route('authentifications.imprimer', $this->demande->id))
+            ->assertOk()
+            ->assertSee('B737 NG [', false)
+            ->assertDontSee('A320 [', false);
     }
 
     public function test_une_amt_expiree_reste_visible_sur_les_authentifications(): void

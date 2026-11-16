@@ -1,6 +1,7 @@
 {{--
     Qualifications (rubrique XII) d'une licence, partagées par la licence et les deux authentifications.
-    Chaque famille affiche la date d'expiration la plus récente, regroupée par code.
+    Seule la dernière qualification de chaque catégorie est imprimée (date d'examen la plus récente),
+    avec sa date d'expiration calculée.
     Par défaut, seules les qualifications encore valides sont affichées. Les deux impressions
     d'authentification passent `masquerExpirees => false` pour imprimer aussi les qualifications
     expirées ; la licence conserve le comportement strict.
@@ -14,6 +15,8 @@
 @endphp
 @if (!empty($qualification_types) && $qualification_types->isNotEmpty())
     @php
+        // Une seule qualification par catégorie : la plus récente.
+        $qualification_types = $qualification_types->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedQualifications = [];
         foreach ($qualification_types as $qualification_type) {
             $typeStartDate = \Carbon\Carbon::parse($qualification_type->date_examen);
@@ -74,6 +77,7 @@
 
 @if (!empty($qualification_amts) && $qualification_amts->isNotEmpty())
     @php
+        $qualification_amts = $qualification_amts->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedAmt = [];
         foreach ($qualification_amts as $qualification_amt) {
             $amtStartDate = \Carbon\Carbon::parse($qualification_amt->date_examen);
@@ -103,6 +107,7 @@
 
 @if (!empty($qualification_atcs) && $qualification_atcs->isNotEmpty())
     @php
+        $qualification_atcs = $qualification_atcs->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedAtc = [];
         foreach ($qualification_atcs as $qualification_atc) {
             $atcStartDate = \Carbon\Carbon::parse($qualification_atc->date_examen);
@@ -132,6 +137,7 @@
 
 @if (!empty($qualification_rpas) && $qualification_rpas->isNotEmpty())
     @php
+        $qualification_rpas = $qualification_rpas->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedRpa = [];
         foreach ($qualification_rpas as $qualification_rpa) {
             $rpaStartDate = \Carbon\Carbon::parse($qualification_rpa->date_examen);
@@ -161,6 +167,7 @@
                         @if (!empty($qualification_ifr) || $qualification_classe->isNotEmpty())
 
     @php
+        $qualification_classe = $qualification_classe->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $ifrExpiryDate = null;
         $typeMoteur = '';
 
@@ -211,6 +218,7 @@
 @endif
 @if (!empty($qualification_instructeur))
     @php
+        $qualification_instructeur = $qualification_instructeur->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedInstructeur = [];
         foreach ($qualification_instructeur as $qualification_inst) {
             $instructeurStartDate = \Carbon\Carbon::parse($qualification_inst->date_examen);
@@ -289,6 +297,7 @@
 
 @if (!empty($qualification_examinateur))
     @php
+        $qualification_examinateur = $qualification_examinateur->sortByDesc(fn ($q) => (string) $q->date_examen)->take(1);
         $groupedExaminateur = [];
         foreach ($qualification_examinateur as $qualification_exam) {
             $examinateurStartDate = \Carbon\Carbon::parse($qualification_exam->date_examen);

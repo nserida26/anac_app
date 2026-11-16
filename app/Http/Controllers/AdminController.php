@@ -849,7 +849,7 @@ class AdminController extends Controller
                 ->where('demandes.id', $id)
                 ->whereNotNull('qualification_demandeurs.ulm')
                 ->select('qualification_demandeurs.ulm', 'qualification_demandeurs.date_examen')
-                ->orderByDesc('qualification_demandeurs.id')
+                ->orderByDesc('qualification_demandeurs.date_examen')
                 ->first();
             $qualification_rpas = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
@@ -951,7 +951,7 @@ class AdminController extends Controller
                 ->where('demandes.id', $id)
                 ->whereNotNull('qualification_demandeurs.ulm')
                 ->select('qualification_demandeurs.ulm', 'qualification_demandeurs.date_examen')
-                ->orderByDesc('qualification_demandeurs.id')
+                ->orderByDesc('qualification_demandeurs.date_examen')
                 ->first();
             $qualification_rpas = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
