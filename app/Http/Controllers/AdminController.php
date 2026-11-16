@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\AvecPagination;
+use App\Services\CertificatMedicalService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use App\Models\Activity;
@@ -830,7 +831,7 @@ class AdminController extends Controller
     }
 
 
-    public function imprimerAuth(LicenceExpirationService $expirationService, $id)
+    public function imprimerAuth(LicenceExpirationService $expirationService, CertificatMedicalService $certificatMedical, $id)
     {
         $demande  = Demande::find($id);
 
@@ -840,12 +841,7 @@ class AdminController extends Controller
 
         if ($licence->licence_valide) {
             # code...
-            // Dernier certificat validé ; à défaut, le dernier certificat saisi, afin que
-            // l'authentification affiche toujours l'aptitude médicale la plus récente.
-            $medical_certificat = $demande->medicalExaminations()
-                ->orderByRaw('COALESCE(valider, 0) DESC')
-                ->orderByDesc('id')
-                ->first();
+            $medical_certificat = $certificatMedical->pourImpression($demande);
 
             $qualification_ulm = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')

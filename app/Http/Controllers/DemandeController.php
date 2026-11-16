@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CertificatMedicalService;
 use App\Services\DemandeLicenceFilters;
 use App\Services\LicenceExpirationService;
 use App\Services\ModificationDemandeService;
@@ -1156,7 +1157,7 @@ class DemandeController extends Controller
         ]);
     }
 
-    public function imprimer(LicenceExpirationService $expirationService, $id)
+    public function imprimer(LicenceExpirationService $expirationService, CertificatMedicalService $certificatMedical, $id)
     {
         $demande = $this->demandeDuDemandeurConnecte($id);
 
@@ -1166,10 +1167,7 @@ class DemandeController extends Controller
 
         if ($demande->authentificationDisponible()) {
             # code...
-            $medical_certificat = $demande->medicalExaminations()->orderByDesc('id')->where(
-                'valider',
-                true
-            )->first();
+            $medical_certificat = $certificatMedical->pourImpression($demande);
             $qualification_ulm = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
                 ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
                 ->where('qualifications.libelle', 'Qualification de Class')
