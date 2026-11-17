@@ -3358,3 +3358,470 @@ body.anac-app .anac-footer {
 .anac-app .anac-card-header .anac-card-head__actions {
     margin-left: auto;
 }
+
+/* ═══ Fiche d'un titulaire (registre) — modale ═══ */
+.anac-app .infos-titulaire__dialog {
+    max-width: 1040px;
+}
+
+.anac-app .infos-titulaire__content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 3.5rem);
+}
+
+.anac-app .infos-titulaire__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.4rem;
+    border-top: 3px solid var(--anac-accent);
+    border-bottom: none;
+    background: linear-gradient(135deg, var(--anac-primary) 0%, var(--anac-primary-light) 100%);
+    color: var(--anac-white);
+}
+
+.anac-app .infos-titulaire__identity {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.anac-app .infos-titulaire__avatar {
+    flex: 0 0 auto;
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.anac-app .infos-titulaire__avatar--initiales {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--anac-white);
+}
+
+.anac-app .infos-titulaire__name {
+    margin: 0 0 0.4rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--anac-white);
+}
+
+.anac-app .infos-titulaire__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.anac-app .infos-titulaire__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.anac-app .infos-titulaire__chip--accent {
+    background: var(--anac-accent);
+    color: var(--anac-primary);
+}
+
+.anac-app .infos-titulaire__close {
+    margin: 0 0 0 1rem;
+    align-self: flex-start;
+    color: var(--anac-white);
+    opacity: 0.75;
+    text-shadow: none;
+}
+
+.anac-app .infos-titulaire__close:hover,
+.anac-app .infos-titulaire__close:focus {
+    color: var(--anac-white);
+    opacity: 1;
+}
+
+.anac-app .infos-titulaire .modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 1.15rem 1.4rem;
+    background: var(--anac-gray-50);
+}
+
+.anac-app .infos-titulaire__card {
+    height: 100%;
+    padding: 1rem 1.1rem;
+    background: var(--anac-white);
+    border: 1px solid var(--anac-gray-200);
+    border-radius: var(--anac-radius-sm);
+    box-shadow: var(--anac-shadow-sm);
+}
+
+.anac-app .infos-titulaire__card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--anac-gray-600);
+}
+
+.anac-app .infos-titulaire__card-title i {
+    color: var(--anac-accent);
+}
+
+.anac-app .infos-titulaire__count {
+    margin-left: auto;
+    padding: 0.05rem 0.5rem;
+    border-radius: 999px;
+    background: var(--anac-gray-100);
+    color: var(--anac-primary);
+    font-size: 0.75rem;
+    letter-spacing: 0;
+}
+
+.anac-app .infos-titulaire__echeance {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.9rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid #efe3c2;
+    border-radius: var(--anac-radius-sm);
+    background: linear-gradient(135deg, #fdf8ea 0%, #faf1d8 100%);
+}
+
+.anac-app .infos-titulaire__echeance-label {
+    display: block;
+    margin-bottom: 0.1rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #9c7c1a;
+}
+
+.anac-app .infos-titulaire__echeance-date {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--anac-primary);
+}
+
+.anac-app .infos-titulaire__badge {
+    font-size: 0.78rem;
+    padding: 0.35rem 0.7rem;
+}
+
+.anac-app .infos-titulaire__tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+}
+
+.anac-app .infos-titulaire__tile {
+    padding-bottom: 0.6rem;
+    border-bottom: 1px dashed var(--anac-gray-200);
+}
+
+.anac-app .infos-titulaire__tile--wide {
+    grid-column: 1 / -1;
+}
+
+.anac-app .infos-titulaire__tile-label {
+    display: block;
+    margin-bottom: 0.15rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--anac-gray-600);
+}
+
+.anac-app .infos-titulaire__tile-value {
+    color: var(--anac-primary);
+    font-weight: 600;
+}
+
+.anac-app .infos-titulaire__table thead th {
+    border-top: none;
+    border-bottom: 1px solid var(--anac-gray-200);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--anac-gray-600);
+    white-space: nowrap;
+}
+
+.anac-app .infos-titulaire__table tbody td {
+    border-color: var(--anac-gray-100);
+    vertical-align: middle;
+}
+
+.anac-app .infos-titulaire__table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.anac-app .infos-titulaire__footer {
+    background: var(--anac-white);
+}
+
+@media (max-width: 991.98px) {
+    .anac-app .infos-titulaire__tiles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .anac-app .infos-titulaire__header {
+        padding: 0.9rem 1rem;
+    }
+
+    .anac-app .infos-titulaire__avatar {
+        width: 52px;
+        height: 52px;
+        font-size: 1.1rem;
+    }
+
+    .anac-app .infos-titulaire__name {
+        font-size: 1rem;
+    }
+
+    .anac-app .infos-titulaire .modal-body {
+        padding: 1rem;
+    }
+
+    .anac-app .infos-titulaire__content {
+        max-height: calc(100vh - 1rem);
+    }
+}
+
+/* ═══ Indicateurs : variante « alerte » ═══ */
+.anac-app .anac-kpi--red .anac-kpi__icon {
+    background: #fdecec;
+    color: #c0392b;
+}
+
+/* Le lien « Voir tout » ferme la carte, aligné à droite et séparé du contenu. */
+.anac-app .anac-kpi__link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin-top: auto;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--anac-gray-100);
+    color: var(--anac-primary-light);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.anac-app .anac-kpi__link i {
+    transition: transform 0.2s ease;
+}
+
+.anac-app .anac-kpi__link:hover,
+.anac-app .anac-kpi__link:focus {
+    color: var(--anac-accent-hover);
+    text-decoration: none;
+}
+
+.anac-app .anac-kpi__link:hover i,
+.anac-app .anac-kpi__link:focus i {
+    transform: translateX(3px);
+}
+
+/* ═══ Bandeau « À surveiller » ═══ */
+.anac-app .anac-alerts {
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+    background: var(--anac-white);
+    border: 1px solid var(--anac-gray-200);
+    border-left: 3px solid #dc3545;
+    border-radius: var(--anac-radius);
+    box-shadow: var(--anac-shadow-sm);
+}
+
+.anac-app .anac-alerts__head {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.85rem 1.15rem;
+    background: linear-gradient(135deg, #fdf3f3 0%, #fbeaea 100%);
+    border-bottom: 1px solid #f3d7d7;
+}
+
+.anac-app .anac-alerts__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: rgba(220, 53, 69, 0.12);
+    color: #c0392b;
+    font-size: 0.85rem;
+}
+
+.anac-app .anac-alerts__title {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #a5301f;
+}
+
+.anac-app .anac-alerts__count {
+    margin-left: auto;
+    min-width: 22px;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--anac-white);
+    color: #c0392b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.anac-app .anac-alerts__list {
+    display: flex;
+    flex-direction: column;
+}
+
+.anac-app .anac-alerts__row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.8rem 1.15rem;
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+}
+
+.anac-app .anac-alerts__row + .anac-alerts__row {
+    border-top: 1px solid var(--anac-gray-100);
+}
+
+.anac-app .anac-alerts__row:hover,
+.anac-app .anac-alerts__row:focus {
+    background: var(--anac-gray-50);
+    text-decoration: none;
+}
+
+.anac-app .anac-alerts__dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #fdecec;
+    color: #c0392b;
+    font-size: 0.75rem;
+}
+
+.anac-app .anac-alerts__text {
+    flex: 1 1 auto;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--anac-primary);
+}
+
+.anac-app .anac-alerts__cta {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--anac-gray-200);
+    border-radius: 999px;
+    color: var(--anac-primary);
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: var(--anac-transition);
+}
+
+.anac-app .anac-alerts__row:hover .anac-alerts__cta,
+.anac-app .anac-alerts__row:focus .anac-alerts__cta {
+    background: var(--anac-primary);
+    border-color: var(--anac-primary);
+    color: var(--anac-white);
+}
+
+@media (max-width: 575.98px) {
+    .anac-app .anac-alerts__row {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .anac-app .anac-alerts__text {
+        flex-basis: calc(100% - 44px);
+    }
+
+    .anac-app .anac-alerts__cta {
+        margin-left: 44px;
+    }
+}
+
+/* Grilles des tableaux de bord SMA/SLA et évaluateur : nombre de colonnes maîtrisé
+   pour éviter une carte orpheline en fin de rangée. */
+@media (min-width: 1200px) {
+    .anac-app .anac-kpi-grid--dash {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .anac-app .anac-kpi-grid--dash5 {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .anac-app .anac-kpi-grid--dash,
+    .anac-app .anac-kpi-grid--dash5 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .anac-app .anac-kpi-grid--dash,
+    .anac-app .anac-kpi-grid--dash5 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Hiérarchie du bandeau : alerte lisible, en-tête plus compact. */
+.anac-app .anac-alerts__head {
+    padding: 0.7rem 1.15rem;
+}
+
+.anac-app .anac-alerts__text {
+    font-size: 0.92rem;
+    line-height: 1.35;
+}
+
+/* Toutes les cartes d'un tableau de bord gardent la même hauteur. */
+.anac-app .anac-kpi-grid--dash,
+.anac-app .anac-kpi-grid--dash5 {
+    grid-auto-rows: max-content;
+}

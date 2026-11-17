@@ -119,11 +119,31 @@
     if ($isSecSpace) {
         $secNav[] = [
             'route' => $role === 'sla' ? 'sla' : 'sma',
-            'active' => ['sma', 'sma.*', 'sla', 'sla.*'],
+            'active' => [$role === 'sla' ? 'sla' : 'sma'],
             'icon' => 'fas fa-tachometer-alt',
             'label' => __('trans.dashboard'),
         ];
+        // Les tableaux (demandes, rapports) ont leurs propres pages.
+        $secNav[] = [
+            'route' => $role === 'sla' ? 'sla.demandes' : 'sma.demandes',
+            'active' => [$role === 'sla' ? 'sla.demandes*' : 'sma.demandes*'],
+            'icon' => 'fas fa-clipboard-list',
+            'label' => __('trans.demandes'),
+        ];
         if (auth()->user()->hasRole('sma')) {
+            $secNav[] = [
+                'route' => 'sma.examens',
+                'active' => ['sma.examens*'],
+                'icon' => 'fas fa-stethoscope',
+                'label' => __('trans.exams'),
+            ];
+            // Visites médicales que le PEL a annotées à la section.
+            $secNav[] = [
+                'route' => 'sma.visites-annotees',
+                'active' => ['sma.visites-annotees*'],
+                'icon' => 'fas fa-file-medical',
+                'label' => __('trans.visites_imputees_sma'),
+            ];
             $secNav[] = [
                 'route' => 'registre.titulaires',
                 'active' => ['registre.titulaires*'],
@@ -329,12 +349,16 @@
             $pageIcon = 'fas fa-notes-medical';
         } elseif (request()->routeIs('evaluateur.demandes.index')) {
             $pageIcon = 'fas fa-file-medical';
-        } elseif (request()->routeIs('evaluateur.demandes.show')) {
+        } elseif (request()->routeIs('evaluateur.demandes.show', 'sma.visites-annotees')) {
             $pageIcon = 'fas fa-file-medical-alt';
         } elseif (request()->routeIs('evaluateur.show')) {
             $pageIcon = 'fas fa-notes-medical';
         } elseif (request()->routeIs('evaluateur.profile', 'sec.profile')) {
             $pageIcon = 'fas fa-id-card';
+        } elseif (request()->routeIs('sma.demandes', 'sla.demandes')) {
+            $pageIcon = 'fas fa-clipboard-list';
+        } elseif (request()->routeIs('sma.examens')) {
+            $pageIcon = 'fas fa-stethoscope';
         } elseif (request()->routeIs('registre.titulaires')) {
             $pageIcon = 'fas fa-book-medical';
         } elseif ($isDirSpace) {

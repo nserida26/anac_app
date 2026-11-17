@@ -37,21 +37,79 @@ class SmaSlaController extends Controller
         $this->notificationService = $notificationService;
     }
     /**
-     * Display a listing of the resource.
+     * Tableau de bord de l'espace SMA / SLA : uniquement les indicateurs, les
+     * listes (demandes, rapports) ont leurs propres pages paginées.
      *
-     * @return \Illuminate\Http\Response
+     * @return \Illuminate\View\View
      */
     public function index()
     {
-        //
-        $evaluateurs = app(\App\Services\ImputationDemandeService::class)->evaluateurs();
-        $demandes = Demande::with(['demandeur', 'etatDemande', 'imputationActive'])->where('status', '<>', 'En attente')->get();
-        // Les rapports médicaux ne sont visibles que de la SMA (pas de la SLA ni de l'admin).
-        $examens = Auth::user()->hasRole('sma')
-            ? ExamenMedical::transmis()->with(['demandeur', 'examinateur', 'evaluateur', 'centreMedical'])->latest()->get()
-            : collect();
+        // L'admin ouvre les deux tableaux de bord : l'espace suit alors l'URL consultée,
+        // pour que ses cartes pointent vers des listes auxquelles il a réellement accès.
+        $espace = Auth::user()->hasRole('sla')
+            ? 'sla'
+            : (Auth::user()->hasRole('admin') && request()->routeIs('sla') ? 'sla' : 'sma');
 
-        return view('sec.index', compact('demandes', 'evaluateurs', 'examens'));
+        $demandes = app(\App\Services\CircuitDemandeService::class)->compteurs($espace);
+
+        $cartes = [
+            [
+                'couleur' => 'amber', 'icone' => 'fas fa-clipboard-list', 'valeur' => $demandes['a_traiter'],
+                'libelle' => 'trans.demandes_a_traiter', 'route' => $espace . '.demandes',
+                'parametres' => ['statut' => 'a_traiter'],
+            ],
+            [
+                'couleur' => 'green', 'icone' => 'fas fa-clipboard-check', 'valeur' => $demandes['validees'],
+                'libelle' => 'trans.demandes_validees', 'route' => $espace . '.demandes',
+                'parametres' => ['statut' => 'validee'],
+            ],
+        ];
+
+        $alertes = [];
+
+        if ($espace === 'sma') {
+            $serviceRapports = app(\App\Services\RapportsTransmisService::class);
+            $rapports = $serviceRapports->compteurs();
+            $enRetard = $serviceRapports->compterEnRetard();
+            $rapportsDuMois = $serviceRapports->compterValidesCeMois();
+            $demandesDuMois = app(\App\Services\CircuitDemandeService::class)->compterValideesCeMois('sma');
+
+            $cartes[] = [
+                'couleur' => 'blue', 'icone' => 'fas fa-stethoscope', 'valeur' => $rapports['a_valider'],
+                'libelle' => 'trans.rapports_a_valider', 'route' => 'sma.examens',
+                'parametres' => ['statut' => 'a_valider'],
+            ];
+            $cartes[] = [
+                'couleur' => 'green', 'icone' => 'fas fa-file-medical-alt', 'valeur' => $rapports['valides'],
+                'libelle' => 'trans.rapports_valides', 'route' => 'sma.examens',
+                'parametres' => ['statut' => 'valide'],
+            ];
+            $cartes[] = [
+                'couleur' => 'red', 'icone' => 'fas fa-exclamation-triangle', 'valeur' => $enRetard,
+                'libelle' => 'trans.rapports_en_retard', 'route' => 'sma.examens',
+                'parametres' => ['statut' => 'a_valider', 'retard' => 1],
+            ];
+            $cartes[] = [
+                'couleur' => 'blue', 'icone' => 'fas fa-calendar-check', 'valeur' => $rapportsDuMois,
+                'libelle' => 'trans.rapports_traites_ce_mois', 'route' => 'sma.examens',
+                'parametres' => ['statut' => 'valide'],
+            ];
+            $cartes[] = [
+                'couleur' => 'green', 'icone' => 'fas fa-clipboard-check', 'valeur' => $demandesDuMois,
+                'libelle' => 'trans.demandes_validees_ce_mois', 'route' => 'sma.demandes',
+                'parametres' => ['statut' => 'validee'],
+            ];
+
+            if ($enRetard > 0) {
+                $alertes[] = [
+                    'texte' => trans_choice('trans.alerte_rapports_retard', $enRetard, ['nombre' => $enRetard]),
+                    'route' => 'sma.examens',
+                    'parametres' => ['statut' => 'a_valider', 'retard' => 1],
+                ];
+            }
+        }
+
+        return view('sec.tableau-de-bord', compact('cartes', 'espace', 'alertes'));
     }
 
     /**

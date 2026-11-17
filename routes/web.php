@@ -335,6 +335,11 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
             ->get('/registre-titulaires', App\Http\Controllers\Evaluateur\RegistreController::class)
             ->name('registre.titulaires');
 
+        // Visites médicales annotées par le PEL à la section de médecine aéronautique
+        Route::middleware(['auth:web', 'verified', 'role:sma'])
+            ->get('/sec/sma/visites-annotees', [App\Http\Controllers\Sma\VisiteAnnoteeController::class, 'index'])
+            ->name('sma.visites-annotees');
+
         Route::middleware(['auth:web', 'verified', 'role:sma|sla|admin'])
             ->prefix('sec')
             ->group(function () {
@@ -344,6 +349,12 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                 Route::put('/profile/password', [App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('sec.profile.password');
 
                 Route::get('/sma', [App\Http\Controllers\SmaSlaController::class, 'index'])->name('sma');
+                // Listes dédiées de la section : demandes du circuit SMA et rapports médicaux.
+                // L'admin ouvre ces listes depuis les deux tableaux de bord : il garde l'accès.
+                Route::get('/sma/demandes', [App\Http\Controllers\Sec\DemandeListeController::class, 'sma'])
+                    ->middleware('role:sma|admin')->name('sma.demandes');
+                Route::get('/sma/examens', [App\Http\Controllers\Sec\RapportMedicalController::class, 'index'])
+                    ->middleware('role:sma|admin')->name('sma.examens');
                 Route::get('/sma/show/{id}', [App\Http\Controllers\SmaSlaController::class, 'show'])->name('sma.show');
                 Route::patch('/sma/valider/{id}', [App\Http\Controllers\SmaSlaController::class, 'validerSma'])->name('sma.valider');
                 // Imputation d'une demande (SMA → évaluateur ; PEL → évaluateur, SMA ou lui-même pour une visite médicale)
@@ -352,6 +363,9 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                 Route::get('/sma/examens/{examen}', [App\Http\Controllers\SmaSlaController::class, 'showExamen'])->name('sma.examen.show');
 
                 Route::get('/sla', [App\Http\Controllers\SmaSlaController::class, 'index'])->name('sla');
+                // Liste dédiée de la SLA : tout le circuit sauf les visites médicales.
+                Route::get('/sla/demandes', [App\Http\Controllers\Sec\DemandeListeController::class, 'sla'])
+                    ->middleware('role:sla|admin')->name('sla.demandes');
                 Route::get('/sla/show/{id}', [App\Http\Controllers\SmaSlaController::class, 'show'])->name('sla.show');
                 Route::patch('/sla/valider/{id}', [App\Http\Controllers\SmaSlaController::class, 'validerSla'])->name('sla.valider');
                 Route::post('/rejeter', [App\Http\Controllers\SmaSlaController::class, 'handleApproval'])->name('handle_approval');

@@ -7,6 +7,7 @@ use App\Models\Demande;
 use App\Models\Evaluateur;
 use App\Models\ImputationDemande;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -56,6 +57,29 @@ class ImputationDemandeService
         }
 
         return [];
+    }
+
+    /**
+     * Visites médicales du circuit SMA : celles que le PEL a annotées à la section
+     * (imputation active de type « sma ») et celles de l'ancien circuit, où seule
+     * `etat_demande.pel_annoter` garde la trace du passage au PEL.
+     *
+     * La requête sert la liste « Visites annotées » de l'espace SMA ; elle reste un
+     * `Builder` pour que recherche, statut et période s'appliquent en base.
+     *
+     * @return Builder
+     */
+    public function visitesAnnoteesSma(): Builder
+    {
+        return Demande::query()
+            ->where('type_demande_id', Demande::TYPE_VISITE_MEDICALE)
+            ->whereHas('etatDemande', fn (Builder $etat) => $etat->where('pel_annoter', true))
+            ->where(function (Builder $query) {
+                $query->whereHas('imputations', fn (Builder $imputation) => $imputation
+                    ->where('active', true)
+                    ->where('type', ImputationDemande::VERS_SMA))
+                    ->orWhereDoesntHave('imputations', fn (Builder $imputation) => $imputation->where('active', true));
+            });
     }
 
     /**
