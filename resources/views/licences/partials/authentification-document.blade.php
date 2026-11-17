@@ -1,7 +1,8 @@
 {{--
     Authentification de licence : document officiel imprimable (A4), monochrome.
     Partagé par l'impression admin (admin.licences.auth) et par celle du titulaire
-    (user.licences.authentification.print), qui reçoivent les mêmes variables.
+    (user.licences.authentification.print), qui reçoivent les mêmes variables et
+    incluent ce document depuis leurs vues respectives.
     Seul le logo de l'ANAC est un élément graphique ; photo, signature, cachet et
     QR code sont des données du dossier.
 
@@ -53,9 +54,7 @@
         : null;
 
     $photo = $licence->photo ? asset('uploads/' . $licence->photo) : null;
-    $signatureTitulaire = $licence->signature ? asset('uploads/' . $licence->signature) : null;
     $signatureAutorite = $licence->signature_dg ? asset('uploads/' . $licence->signature_dg) : null;
-    $cachet = $licence->cachet ? asset('uploads/' . $licence->cachet) : null;
     $reference = $licence->numero_licence ?: ($demande->code ?? '—');
 @endphp
 <!DOCTYPE html>
@@ -408,6 +407,7 @@
             gap: 0;
             margin-top: 5mm;
             break-inside: avoid;
+            align-items: flex-end;
         }
 
         .signatures > div {
@@ -646,24 +646,6 @@
 
         {{-- Signatures et contrôle ──────────────────────────────────────── --}}
         <section class="signatures">
-            <div>
-                <div class="libelle">Signature of holder</div>
-                <div class="zone">
-                    @if ($signatureTitulaire)
-                        <img src="{{ $signatureTitulaire }}" alt="Signature of holder">
-                    @endif
-                </div>
-                <div class="ligne">{{ $licence->np ?: '—' }}</div>
-            </div>
-            <div>
-                <div class="libelle">Seal of authority</div>
-                <div class="zone">
-                    @if ($cachet)
-                        <img src="{{ $cachet }}" alt="Seal of authority">
-                    @endif
-                </div>
-                <div class="ligne">ANAC — Nouakchott</div>
-            </div>
             <div>
                 <div class="libelle">Licence issuer signature</div>
                 <div class="zone">
