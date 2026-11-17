@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Evaluateur;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,6 +37,116 @@ class ProfileController extends Controller
     public function show()
     {
         return view('dir.profile');
+    }
+
+    /**
+     * Profil de l'examinateur médical, dans son propre espace : identité et
+     * mot de passe, sur le modèle du profil du service PEL.
+     *
+     * @return \Illuminate\View\View
+     */
+    public function showExaminateur()
+    {
+        return view('examinateur.profile');
+    }
+
+    /**
+     * Met à jour l'identité de l'examinateur connecté et, si les champs de mot
+     * de passe sont remplis, son mot de passe (même parcours que le profil PEL).
+     *
+     * @param  Request  $request
+     * @return \Illuminate\Http\RedirectResponse
+     *
+     * @throws ValidationException
+     */
+    public function updateExaminateur(Request $request)
+    {
+        $this->saveProfile($request);
+
+        return redirect()->route('examinateur.profile')->withSuccess(__('trans.profile_updated'));
+    }
+
+    /**
+     * Profil de l'évaluateur médical, dans son propre espace : identité et
+     * mot de passe, sur le modèle du profil de la DTA.
+     *
+     * @return \Illuminate\View\View
+     */
+    public function showEvaluateur()
+    {
+        return view('evaluateur.profile');
+    }
+
+    /**
+     * Met à jour l'identité de l'évaluateur connecté depuis son espace.
+     *
+     * La table `users` ne contient ni nom ni prénom : le nom complet est porté
+     * par la fiche évaluateur (créée au besoin), l'e-mail et le WhatsApp par le
+     * compte. Le mot de passe est géré séparément par {@see self::updatePassword()}.
+     *
+     * @param  Request  $request
+     * @return \Illuminate\Http\RedirectResponse
+     *
+     * @throws ValidationException
+     */
+    public function updateEvaluateur(Request $request)
+    {
+        $user = User::findOrFail(Auth::user()->id);
+
+        $request->validate([
+            'np' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'whatsapp' => ['nullable', 'string', 'max:30'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ]);
+
+        $user->email = $request->input('email');
+        $user->whatsapp = $request->input('whatsapp');
+        $this->enregistrerPhoto($request, $user);
+        $user->save();
+
+        Evaluateur::pourCompte($user)->update(['np' => $request->input('np')]);
+
+        return redirect()->route('evaluateur.profile')->withSuccess(__('trans.profile_updated'));
+    }
+
+    /**
+     * Profil du service SMA / SLA, dans son espace : identité du compte
+     * (e-mail et WhatsApp, la table `users` ne portant ni nom ni prénom) et
+     * mot de passe, sur le modèle du profil de l'évaluateur.
+     *
+     * @return \Illuminate\View\View
+     */
+    public function showSec()
+    {
+        return view('sec.profile');
+    }
+
+    /**
+     * Met à jour l'identité du compte SMA / SLA connecté. Le mot de passe est
+     * géré séparément par {@see self::updatePassword()}.
+     *
+     * @param  Request  $request
+     * @return \Illuminate\Http\RedirectResponse
+     *
+     * @throws ValidationException
+     */
+    public function updateSec(Request $request)
+    {
+        $user = User::findOrFail(Auth::user()->id);
+
+        $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'whatsapp' => ['nullable', 'string', 'max:30'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ]);
+
+        $user->email = $request->input('email');
+        $user->whatsapp = $request->input('whatsapp');
+        $this->enregistrerPhoto($request, $user);
+        $user->save();
+
+        return redirect()->route('sec.profile')->withSuccess(__('trans.profile_updated'));
     }
 
     /**
@@ -148,6 +259,34 @@ class ProfileController extends Controller
         }
 
         $user->save();
+    }
+
+    /**
+     * Enregistre la nouvelle photo de profil dans `public/uploads` et supprime
+     * l'ancienne (sauf fichier par défaut). La colonne `users.photo` ne stocke
+     * que le nom du fichier, comme les autres téléversements du projet.
+     *
+     * @param  Request  $request
+     * @param  User  $user
+     * @return void
+     */
+    private function enregistrerPhoto(Request $request, User $user): void
+    {
+        if (! $request->hasFile('photo')) {
+            return;
+        }
+
+        $anciennePhoto = $user->photo;
+        $fichier = $request->file('photo');
+        $nomFichier = time() . '_' . uniqid() . '.' . $fichier->getClientOriginalExtension();
+        $fichier->move(public_path('uploads'), $nomFichier);
+
+        $user->photo = $nomFichier;
+
+        if ($anciennePhoto && $anciennePhoto !== $nomFichier
+            && file_exists(public_path('uploads/' . $anciennePhoto))) {
+            @unlink(public_path('uploads/' . $anciennePhoto));
+        }
     }
 
     /**

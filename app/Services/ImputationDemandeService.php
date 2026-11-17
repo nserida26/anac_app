@@ -13,9 +13,10 @@ use Illuminate\Support\Facades\DB;
 /**
  * Imputation des demandes à l'étape médicale, avec historique (qui, quoi, à qui, quand).
  *  - la SMA impute à un évaluateur médical de l'ANAC ;
- *  - pour une visite médicale (type 5), le PEL impute à un évaluateur, à la SMA,
- *    ou garde la demande pour la traiter lui-même.
- * Une réimputation désactive la précédente sans l'effacer. Pas de notification WhatsApp.
+ *  - pour une visite médicale (type 5), le PEL impute à un évaluateur ou à la SMA.
+ * Une même destination n'est annotée qu'une fois, mais un acteur peut réannoter
+ * vers une autre destination encore libre. Une réimputation désactive la
+ * précédente sans l'effacer. Pas de notification WhatsApp.
  */
 class ImputationDemandeService
 {
@@ -43,11 +44,7 @@ class ImputationDemandeService
         $dejaAnnotees = $this->destinationsAnnotees($demande);
 
         if ($auteur->estPel() && $demande->estVisiteMedicale() && $etat->dsv_annoter) {
-            // Une seule annotation par acteur : le PEL ne réannote pas ce qu'il a déjà annoté.
-            if ($this->aDejaAnnote($demande, ImputationDemande::ROLE_PEL)) {
-                return [];
-            }
-
+            // Les destinations déjà annotées sont retirées : le bouton reste tant qu'il en reste une.
             return array_values(array_diff(
                 [ImputationDemande::VERS_EVALUATEUR, ImputationDemande::VERS_SMA],
                 $dejaAnnotees
@@ -55,10 +52,6 @@ class ImputationDemandeService
         }
 
         if ($auteur->hasRole('sma') && $etat->pel_annoter && $demande->valideurMedical() === ImputationDemande::ROLE_SMA) {
-            if ($this->aDejaAnnote($demande, ImputationDemande::ROLE_SMA)) {
-                return [];
-            }
-
             return array_values(array_diff([ImputationDemande::VERS_EVALUATEUR], $dejaAnnotees));
         }
 
@@ -78,15 +71,21 @@ class ImputationDemandeService
     }
 
     /**
-     * L'acteur de ce rôle a-t-il déjà annoté cette demande ?
+     * Libellé lisible du destinataire d'une annotation : la SMA, le nom de
+     * l'évaluateur saisi, ou le type d'imputation à défaut de destinataire.
      *
-     * @param  Demande  $demande  Demande examinée.
-     * @param  string  $role  Rôle de l'acteur (ROLE_PEL ou ROLE_SMA).
-     * @return bool
+     * @param  ImputationDemande  $imputation  Annotation en cours.
+     * @return string
      */
-    public function aDejaAnnote(Demande $demande, string $role): bool
+    public function libelleDestinataire(ImputationDemande $imputation): string
     {
-        return $demande->imputations()->where('role_auteur', $role)->exists();
+        if ($imputation->type === ImputationDemande::VERS_SMA) {
+            return __('trans.imputation_type_sma');
+        }
+
+        return $imputation->destinataire
+            ? $this->nom($imputation->destinataire)
+            : __('trans.imputation_type_' . $imputation->type);
     }
 
     public function estValidee(Demande $demande): bool
@@ -100,7 +99,7 @@ class ImputationDemandeService
         if ($this->estValidee($demande)) {
             return __('trans.imputation_demande_deja_validee');
         }
-        if ($this->aDejaAnnote($demande, $auteur->estPel() ? ImputationDemande::ROLE_PEL : ImputationDemande::ROLE_SMA)) {
+        if (in_array($type, $this->destinationsAnnotees($demande), true)) {
             return __('trans.imputation_deja_annottee');
         }
         if (!in_array($type, $this->choixPour($auteur, $demande), true)) {

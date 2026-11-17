@@ -10,10 +10,13 @@
     'resetUrl' => null,
     // Paramètres d'URL à conserver lors d'une recherche (ex. ?type=formation).
     'parametres' => [],
+    // Nom du paramètre de recherche : les espaces historiques utilisent « search ».
+    'param' => 'q',
+    'placeholder' => null,
 ])
 
 @php
-    $terme = (string) ($q ?? request('q'));
+    $terme = (string) ($q ?? request($param));
     $taille = $perPage ?? request('per_page');
     $nbFiltres = (int) $activeFilterCount;
     $urlReset = $resetUrl ?? $action;
@@ -25,8 +28,8 @@
      libellé de l'écran. --}}
 <div {{ $attributes->merge(['class' => 'd-flex flex-wrap align-items-center justify-content-between mb-2']) }}>
     <form method="GET" action="{{ $action }}" class="form-inline flex-grow-1 mb-0">
-        <input type="text" name="q" value="{{ $terme }}" class="form-control form-control-sm mr-2 mb-2"
-            placeholder="@lang('trans.search')" aria-label="@lang('trans.search')">
+        <input type="text" name="{{ $param }}" value="{{ $terme }}" class="form-control form-control-sm mr-2 mb-2"
+            placeholder="{{ $placeholder ?? __('trans.search') }}" aria-label="{{ $placeholder ?? __('trans.search') }}">
 
         {{-- Le nombre d'éléments par page doit survivre à une recherche. --}}
         @if ($taille)

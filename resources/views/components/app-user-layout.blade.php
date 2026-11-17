@@ -8,6 +8,8 @@
 @php
     $isDirSpace = $space === 'dir';
     $isAdminSpace = $space === 'admin';
+    $isEvaluateurSpace = $space === 'evaluateur';
+    $isSecSpace = $space === 'sec';
     $role = auth()->user()->getRoleNames()->first();
     $demandeur = auth()->user()->demandeur;
 
@@ -37,7 +39,9 @@
         ? route('dashboard')
         : ($isDirSpace
             ? route($dirHomeRoutes[$role] ?? 'dir.demandeAutorisations')
-            : route('user'));
+            : ($isEvaluateurSpace
+                ? route('evaluateur')
+                : ($isSecSpace ? route($role === 'sla' ? 'sla' : 'sma') : route('user'))));
 
     // Liens de navigation de l'espace /dir, adaptés au rôle connecté.
     $dirNav = [];
@@ -78,6 +82,56 @@
         'icon' => 'fas fa-stamp',
         'label' => __('trans.approbation_applications'),
     ];
+
+    // Espace évaluateur médical : tableau de bord, visites imputées, registre.
+    $evaluateurNav = [];
+    if ($isEvaluateurSpace) {
+        $evaluateurNav = [
+            [
+                'route' => 'evaluateur',
+                'active' => ['evaluateur'],
+                'icon' => 'fas fa-tachometer-alt',
+                'label' => __('trans.espace_evaluateur'),
+            ],
+            [
+                'route' => 'evaluateur.rapports.index',
+                'active' => ['evaluateur.rapports.*'],
+                'icon' => 'fas fa-notes-medical',
+                'label' => __('trans.rapports_medicaux'),
+            ],
+            [
+                'route' => 'evaluateur.demandes.index',
+                'active' => ['evaluateur.demandes.*'],
+                'icon' => 'fas fa-file-medical',
+                'label' => __('trans.visites_imputees'),
+            ],
+            [
+                'route' => 'registre.titulaires',
+                'active' => ['registre.titulaires*'],
+                'icon' => 'fas fa-book-medical',
+                'label' => __('trans.registre_titulaires'),
+            ],
+        ];
+    }
+
+    // Espace SMA / SLA : tableau de bord et, pour la SMA, registre des titulaires.
+    $secNav = [];
+    if ($isSecSpace) {
+        $secNav[] = [
+            'route' => $role === 'sla' ? 'sla' : 'sma',
+            'active' => ['sma', 'sma.*', 'sla', 'sla.*'],
+            'icon' => 'fas fa-tachometer-alt',
+            'label' => __('trans.dashboard'),
+        ];
+        if (auth()->user()->hasRole('sma')) {
+            $secNav[] = [
+                'route' => 'registre.titulaires',
+                'active' => ['registre.titulaires*'],
+                'icon' => 'fas fa-book-medical',
+                'label' => __('trans.registre_titulaires'),
+            ];
+        }
+    }
 
     // Espace /admin : accès directs dans la topbar, reste du menu dans un
     // déroulant « Gestion ». Les entrées reprennent les habilitations manage-*
@@ -269,6 +323,20 @@
             $pageIcon = 'fas fa-stamp';
         } elseif (request()->routeIs('dir.sc')) {
             $pageIcon = 'fas fa-signature';
+        } elseif (request()->routeIs('evaluateur')) {
+            $pageIcon = 'fas fa-tachometer-alt';
+        } elseif (request()->routeIs('evaluateur.rapports.*')) {
+            $pageIcon = 'fas fa-notes-medical';
+        } elseif (request()->routeIs('evaluateur.demandes.index')) {
+            $pageIcon = 'fas fa-file-medical';
+        } elseif (request()->routeIs('evaluateur.demandes.show')) {
+            $pageIcon = 'fas fa-file-medical-alt';
+        } elseif (request()->routeIs('evaluateur.show')) {
+            $pageIcon = 'fas fa-notes-medical';
+        } elseif (request()->routeIs('evaluateur.profile', 'sec.profile')) {
+            $pageIcon = 'fas fa-id-card';
+        } elseif (request()->routeIs('registre.titulaires')) {
+            $pageIcon = 'fas fa-book-medical';
         } elseif ($isDirSpace) {
             $pageIcon = 'fas fa-tachometer-alt';
         }
@@ -287,15 +355,15 @@
     <link href="{{ asset('assets/admin/imgs/logo.png') }}" rel="icon" type="image/png">
     <link href="{{ asset('assets/admin/fonts/SansPro/SansPro.min.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/admin/plugins/fontawesome-free/css/all.min.css') }}">
-    @if ($isAdminSpace)
-        {{-- Les vues /admin s'appuient encore sur AdminLTE (small-box, card-tools,
+    @if ($isAdminSpace || $isSecSpace)
+        {{-- Les vues /admin et /sec s'appuient encore sur AdminLTE (small-box, card-tools,
              data-card-widget) : ses feuilles sont chargées avant la charte ANAC,
              qui les surcharge. L'ordre reprend celui du layout AdminLTE historique. --}}
         <link rel="stylesheet" href="{{ asset('assets/admin/dist/css/adminlte.min.css') }}">
     @endif
     <link rel="stylesheet" href="{{ asset('assets/admin/css/bootstrap-4.0.0-dist/css/bootstrap.css') }}">
     <link rel="stylesheet" href="{{ asset('css/custom-design.css') }}">
-    @if ($isDirSpace || $isAdminSpace)
+    @if ($isDirSpace || $isAdminSpace || $isEvaluateurSpace || $isSecSpace)
         {{-- Thème commun des modales ANAC : en-tête dégradé, filet or, champs et
              boutons arrondis. Partagé par /dir et /admin pour des modales identiques. --}}
         @include('dir.partials.modals-theme')
@@ -347,6 +415,20 @@
                 @endif
             @elseif ($isDirSpace)
                 @foreach ($dirNav as $item)
+                    <a href="{{ route($item['route']) }}"
+                       class="anac-topbar__link {{ request()->routeIs(...$item['active']) ? 'is-active' : '' }}">
+                        <i class="{{ $item['icon'] }}"></i> {{ $item['label'] }}
+                    </a>
+                @endforeach
+            @elseif ($isEvaluateurSpace)
+                @foreach ($evaluateurNav as $item)
+                    <a href="{{ route($item['route']) }}"
+                       class="anac-topbar__link {{ request()->routeIs(...$item['active']) ? 'is-active' : '' }}">
+                        <i class="{{ $item['icon'] }}"></i> {{ $item['label'] }}
+                    </a>
+                @endforeach
+            @elseif ($isSecSpace)
+                @foreach ($secNav as $item)
                     <a href="{{ route($item['route']) }}"
                        class="anac-topbar__link {{ request()->routeIs(...$item['active']) ? 'is-active' : '' }}">
                         <i class="{{ $item['icon'] }}"></i> {{ $item['label'] }}
@@ -426,6 +508,20 @@
                             </a>
                             <div class="dropdown-divider"></div>
                         @endif
+                    @elseif ($isEvaluateurSpace)
+                        {{-- L'évaluateur gère son profil (identité et mot de passe) dans son espace. --}}
+                        <a class="dropdown-item" href="{{ route('evaluateur.profile') }}">
+                            <i class="fas fa-id-card"></i>
+                            @lang('trans.my_profile')
+                        </a>
+                        <div class="dropdown-divider"></div>
+                    @elseif ($isSecSpace)
+                        {{-- Le service SMA/SLA gère son profil (identité et mot de passe). --}}
+                        <a class="dropdown-item" href="{{ route('sec.profile') }}">
+                            <i class="fas fa-id-card"></i>
+                            @lang('trans.my_profile')
+                        </a>
+                        <div class="dropdown-divider"></div>
                     @else
                         <a class="dropdown-item" href="{{ url('user/profile') }}">
                             <i class="fas fa-user"></i>
@@ -507,8 +603,8 @@
     {{-- ═══ SCRIPTS ═══ --}}
     <script src="{{ asset('assets/admin/plugins/jquery/jquery.min.js') }}"></script>
     <script src="{{ asset('assets/admin/plugins/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-    @if ($isAdminSpace)
-        {{-- Widgets AdminLTE encore utilisés par les vues /admin non refondues. --}}
+    @if ($isAdminSpace || $isSecSpace)
+        {{-- Widgets AdminLTE encore utilisés par les vues /admin et /sec non refondues. --}}
         <script src="{{ asset('assets/admin/plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js') }}"></script>
         <script src="{{ asset('assets/admin/dist/js/adminlte.min.js') }}"></script>
         <script src="{{ asset('assets/admin/js/general.js') }}"></script>

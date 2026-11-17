@@ -127,19 +127,23 @@ class ImputationDemandeTest extends TestCase
         $this->assertSame(0, $demande->imputations()->count());
     }
 
-    public function test_le_pel_ne_peut_pas_reannoter_apres_avoir_annote(): void
+    public function test_le_pel_peut_reannoter_vers_une_autre_destination_pas_a_la_meme(): void
     {
         $demande = $this->demande();
         $pel = $this->pel();
 
         $this->imputer($pel, $demande, ImputationDemande::VERS_SMA)->assertSessionHas('success');
 
-        // Le bouton disparaît de la liste, et un second envoi est refusé côté serveur.
+        // Le bouton reste disponible : il reste une destination libre.
         $this->en($pel)->get(route('demandes'))->assertOk()
-            ->assertDontSee(route('demandes.imputer', $demande->id), false);
+            ->assertSee(route('demandes.imputer', $demande->id), false);
+
         $this->imputer($pel, $demande, ImputationDemande::VERS_EVALUATEUR, $this->compte('evaluateur'))
-            ->assertSessionHas('error');
-        $this->assertSame(1, $demande->imputations()->count());
+            ->assertSessionHas('success');
+
+        // La même destination ne peut pas être annotée deux fois.
+        $this->imputer($pel, $demande, ImputationDemande::VERS_SMA)->assertSessionHas('error');
+        $this->assertSame(2, $demande->imputations()->count());
     }
 
     public function test_la_fiche_affiche_a_qui_la_demande_est_annotee(): void

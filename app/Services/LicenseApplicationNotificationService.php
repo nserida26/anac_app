@@ -420,7 +420,7 @@ MSG;
                 $applicantName,
                 $demandeNumber,
                 $expiryDate ?? $actionConfig['default_deadline'],
-                route('evaluateur')
+                route('evaluateur.rapports.index')
             ],
             $actionConfig['template'][app()->getLocale()]
         );
@@ -430,7 +430,7 @@ MSG;
             $message,
             [
                 'buttons' => [
-                    ['type' => 'url', 'text' => 'View Report', 'url' => route('evaluateur')],
+                    ['type' => 'url', 'text' => 'View Report', 'url' => route('evaluateur.rapports.index')],
                     ['type' => 'reply', 'text' => 'Approve'],
                     ['type' => 'reply', 'text' => 'Request Changes']
                 ],

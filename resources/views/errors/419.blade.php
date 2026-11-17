@@ -1,5 +1,6 @@
-@extends('errors::minimal')
+@extends('errors.layout')
 
-@section('title', __('Page Expired'))
+@section('title', __('trans.error_419_title'))
+@section('icon', 'fas fa-hourglass-half')
 @section('code', '419')
-@section('message', __('Page Expired'))
+@section('message', __('trans.error_419_message'))

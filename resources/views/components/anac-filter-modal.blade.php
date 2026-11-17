@@ -8,10 +8,12 @@
     'perPageOptions' => [10, 15, 25, 50, 100],
     'resetUrl' => null,
     'submitLabel' => null,
+    // Nom du paramètre de recherche : les espaces historiques utilisent « search ».
+    'param' => 'q',
 ])
 
 @php
-    $terme = (string) ($q ?? request('q'));
+    $terme = (string) ($q ?? request($param));
     $taille = (int) ($perPage ?? request('per_page', 15));
     $urlReset = $resetUrl ?? $action;
 @endphp
@@ -34,7 +36,7 @@
 
             <form method="GET" action="{{ $action }}">
                 {{-- La recherche courante ne doit pas être perdue. --}}
-                <input type="hidden" name="q" value="{{ $terme }}">
+                <input type="hidden" name="{{ $param }}" value="{{ $terme }}">
 
                 <div class="modal-body">
                     {{ $slot }}

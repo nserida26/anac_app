@@ -1,5 +1,6 @@
-@extends('errors::minimal')
+@extends('errors.layout')
 
-@section('title', __('Too Many Requests'))
+@section('title', __('trans.error_429_title'))
+@section('icon', 'fas fa-gauge-high')
 @section('code', '429')
-@section('message', __('Too Many Requests'))
+@section('message', __('trans.error_429_message'))

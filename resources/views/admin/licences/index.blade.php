@@ -159,6 +159,24 @@
             color: var(--anac-gray-600, #6b7684);
             font-size: 0.8rem;
         }
+        /* Colonne regroupée « Type / Catégorie » : type en évidence, catégorie en pastille. */
+        .anac-licence-kind {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .anac-licence-kind__type { font-weight: 600; }
+        .anac-licence-kind__category {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.1rem 0.45rem;
+            border-radius: 999px;
+            background: var(--anac-gray-100, #f4f6f9);
+            color: var(--anac-gray-600, #6b7684);
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
         .tooltip-inner {
             max-width: 350px;
             text-align: left;
@@ -217,8 +235,8 @@
                             <table class="table anac-table anac-table--dir">
                                 <thead>
                                     <tr>
-                                        <th scope="col">@lang('trans.category')</th>
-                                        <th scope="col">@lang('trans.type')</th>
+                                        {{-- Type et catégorie regroupés dans une seule colonne, comme le « Flight Type » du DTA. --}}
+                                        <th scope="col">@lang('trans.type') / @lang('trans.category')</th>
                                         <th scope="col">@lang('trans.license_number')</th>
                                         <th scope="col">@lang('trans.fl_name')</th>
                                         <th scope="col" class="col-secondary">@lang('trans.dob')</th>
@@ -242,10 +260,18 @@
                                             };
                                         @endphp
                                         <tr>
-                                            <td data-label="@lang('trans.category')">
-                                                {{ $licence->categorie_licence ?? 'N/A' }}
+                                            <td data-label="@lang('trans.type') / @lang('trans.category')">
+                                                <span class="anac-licence-kind">
+                                                    @if ($licence->type_licence)
+                                                        <span class="anac-licence-kind__type">{{ $licence->type_licence }}</span>
+                                                    @else
+                                                        <span class="text-muted">N/A</span>
+                                                    @endif
+                                                    @if ($licence->categorie_licence)
+                                                        <span class="anac-licence-kind__category">{{ $licence->categorie_licence }}</span>
+                                                    @endif
+                                                </span>
                                             </td>
-                                            <td data-label="@lang('trans.type')">{{ $licence->type_licence ?? 'N/A' }}</td>
                                             <td data-label="@lang('trans.license_number')">
                                                 <span class="anac-code">{{ $licence->numero_licence ?? 'N/A' }}</span>
                                             </td>
@@ -277,6 +303,15 @@
                                             </td>
                                             <td>
                                                 <div class="anac-actions justify-content-end">
+                                                    <button type="button"
+                                                        class="btn anac-action anac-action--blue anac-action--hint"
+                                                        data-toggle="modal"
+                                                        data-target="#licenceDetailsModal{{ $licence->id }}"
+                                                        aria-label="@lang('trans.action_hint_licence_details')">
+                                                        <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                                        <span>@lang('trans.action_hint_licence_details')</span>
+                                                    </button>
+
                                                     <a href="{{ route('licences.show', $licence) }}"
                                                         class="btn anac-action anac-action--blue anac-action--hint"
                                                         aria-label="@lang('trans.view')">
@@ -366,7 +401,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="10">
+                                            <td colspan="9">
                                                 <div class="anac-empty">
                                                     <i class="far fa-folder-open" aria-hidden="true"></i>
                                                     <p class="mb-1">
@@ -826,6 +861,8 @@
             </div>
         </div>
     </div>
+
+    @include('admin.licences.partials.details-modal', ['licence' => $licence])
 @endforeach
 
 

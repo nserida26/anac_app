@@ -48,11 +48,11 @@
                     <!-- Dropdown - User Information -->
                     <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in"
                         aria-labelledby="userDropdown">
-                        {{-- <a class="dropdown-item" href="{{ url('user/profile') }}">
+                        <a class="dropdown-item" href="{{ route('examinateur.profile') }}">
                             <i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i>
-                            {{ __('Profile') }}
+                            @lang('trans.my_profile')
                         </a>
-                        <div class="dropdown-divider"></div> --}}
+                        <div class="dropdown-divider"></div>
                         @foreach (LaravelLocalization::getSupportedLocales() as $localeCode => $properties)
                             <a class="dropdown-item {{ LaravelLocalization::getCurrentLocale() == $localeCode ? 'active' : '' }}"
                                 rel="alternate" hreflang="{{ $localeCode }}"

@@ -22,15 +22,27 @@ class RegistreTitulairesService
 
     public const TRIS = ['np', 'date_examen', 'echeance'];
     public const FILTRES_VALIDITE = ['valide', 'bientot', 'expiree'];
+    /** Tailles de page autorisées. */
+    public const PAR_PAGE = [10, 20, 50];
 
     /**
-     * @param array{search?: ?string, validite?: ?string, tri?: ?string, sens?: ?string} $filtres
+     * @param array{search?: ?string, validite?: ?string, tri?: ?string, sens?: ?string,
+     *              type_licence?: ?string, lieu?: ?string, echeance_du?: ?string,
+     *              echeance_au?: ?string, visite_du?: ?string, visite_au?: ?string} $filtres
      */
     public function paginer(array $filtres, int $parPage = 20): LengthAwarePaginator
     {
+        // Une taille de page hors liste retombe sur la valeur par défaut.
+        $parPage = in_array($parPage, self::PAR_PAGE, true) ? $parPage : 20;
         $tri = in_array($filtres['tri'] ?? null, self::TRIS, true) ? $filtres['tri'] : 'echeance';
         $sens = ($filtres['sens'] ?? null) === 'desc' ? 'desc' : 'asc';
         $recherche = trim((string) ($filtres['search'] ?? ''));
+        $typeLicence = trim((string) ($filtres['type_licence'] ?? ''));
+        $lieu = trim((string) ($filtres['lieu'] ?? ''));
+        $echeanceDu = $this->dateFiltre($filtres['echeance_du'] ?? null);
+        $echeanceAu = $this->dateFiltre($filtres['echeance_au'] ?? null);
+        $visiteDu = $this->dateFiltre($filtres['visite_du'] ?? null);
+        $visiteAu = $this->dateFiltre($filtres['visite_au'] ?? null);
         $aujourdhui = today()->toDateString();
         $alerte = today()->addDays(self::SEUIL_ALERTE_JOURS)->toDateString();
 
@@ -41,6 +53,17 @@ class RegistreTitulairesService
                     ->orWhereExists(fn ($l) => $l->from('licences')->whereColumn('licences.demandeur_id', 'registre.demandeur_id')
                         ->where('licences.numero_licence', 'LIKE', $terme)));
             })
+            // Type de licence détenu par le titulaire (une licence par type).
+            ->when($typeLicence !== '', fn ($q) => $q->whereExists(fn ($l) => $l->from('licences')
+                ->whereColumn('licences.demandeur_id', 'registre.demandeur_id')
+                ->where('licences.type_licence', $typeLicence)))
+            // Centre médical ou examinateur (saisie libre sur le libellé affiché).
+            ->when($lieu !== '', fn ($q) => $q->where('lieu', 'LIKE', '%' . $lieu . '%'))
+            // Échéance et dernière visite sur une période.
+            ->when($echeanceDu !== null, fn ($q) => $q->whereDate('echeance', '>=', $echeanceDu))
+            ->when($echeanceAu !== null, fn ($q) => $q->whereDate('echeance', '<=', $echeanceAu))
+            ->when($visiteDu !== null, fn ($q) => $q->whereDate('date_examen', '>=', $visiteDu))
+            ->when($visiteAu !== null, fn ($q) => $q->whereDate('date_examen', '<=', $visiteAu))
             ->when(($filtres['validite'] ?? null) === 'expiree', fn ($q) => $q->where('echeance', '<', $aujourdhui))
             ->when(($filtres['validite'] ?? null) === 'bientot', fn ($q) => $q->whereBetween('echeance', [$aujourdhui, $alerte]))
             ->when(($filtres['validite'] ?? null) === 'valide', fn ($q) => $q->where('echeance', '>', $alerte))
@@ -48,6 +71,22 @@ class RegistreTitulairesService
             ->orderBy('np')
             ->paginate($parPage)
             ->withQueryString();
+    }
+
+    /**
+     * Date de filtre valide au format Y-m-d, sinon null (paramètre d'URL ignoré).
+     *
+     * @param  mixed $valeur Valeur brute du paramètre.
+     */
+    private function dateFiltre($valeur): ?string
+    {
+        if (! is_string($valeur) || $valeur === '') {
+            return null;
+        }
+
+        $date = \DateTime::createFromFormat('Y-m-d', $valeur);
+
+        return $date !== false && $date->format('Y-m-d') === $valeur ? $valeur : null;
     }
 
     /** Statut d'échéance d'une ligne : valide, bientot ou expiree. */

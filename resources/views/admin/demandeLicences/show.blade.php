@@ -498,13 +498,14 @@
                     @endif
 
                     @if ($demande->estVisiteMedicale() && $headerImputation)
-                        <button type="button" class="btn anac-action anac-action--yellow js-imputer"
+                        <button type="button" class="btn anac-action anac-action--blue js-imputer"
                             data-url="{{ route('demandes.imputer', $demande->id) }}"
                             data-choix="{{ implode(',', $headerImputation) }}"
                             data-code="{{ $demande->code }}"
-                            title="@lang($demande->imputationActive ? 'trans.reannoter' : 'trans.annotate')"
-                            aria-label="@lang($demande->imputationActive ? 'trans.reannoter' : 'trans.annotate')">
-                            <i class="fas fa-pen" aria-hidden="true"></i>
+                            data-deja-annotees="{{ implode(',', app(\App\Services\ImputationDemandeService::class)->destinationsAnnotees($demande)) }}"
+                            title="@lang('trans.annotate')"
+                            aria-label="@lang('trans.annotate')">
+                            <i class="fas fa-edit" aria-hidden="true"></i>
                         </button>
                     @endif
 
@@ -534,28 +535,28 @@
                         </form>
                     @endif
 
-                    @if (optional($headerEtat)->pel_annoter && !optional($headerEtat)->sm_valider)
+                    @if ($demande->estVisiteMedicale() && optional($headerEtat)->pel_annoter && !optional($headerEtat)->sm_valider)
                         <form action="{{ route('update-state-licence', $demande->id) }}" method="POST" class="d-inline">
                             @csrf
                             <input type="hidden" name="action" value="sm_valider">
                             <input type="hidden" name="is_approved" value="1">
                             <button type="submit" class="btn anac-action anac-action--green"
                                 onclick="return confirm('Confirmer la validation par la section de médecine aéronautique ?')"
-                                title="@lang('trans.validate_sma')" aria-label="@lang('trans.validate_sma')">
-                                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                aria-label="@lang('trans.validate')">
+                                <i class="fas fa-stethoscope" aria-hidden="true"></i>
                             </button>
                         </form>
                     @endif
 
-                    @if (optional($headerEtat)->pel_annoter && !optional($headerEtat)->sl_valider)
+                    @if (! $demande->estVisiteMedicale() && optional($headerEtat)->pel_annoter && !optional($headerEtat)->sl_valider)
                         <form action="{{ route('update-state-licence', $demande->id) }}" method="POST" class="d-inline">
                             @csrf
                             <input type="hidden" name="action" value="sl_valider">
                             <input type="hidden" name="is_approved" value="1">
                             <button type="submit" class="btn anac-action anac-action--green"
                                 onclick="return confirm('Confirmer la validation par le service des licences aéronautiques ?')"
-                                title="@lang('trans.validate_sla')" aria-label="@lang('trans.validate_sla')">
-                                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                aria-label="@lang('trans.validate')">
+                                <i class="fas fa-stamp" aria-hidden="true"></i>
                             </button>
                         </form>
                     @endif

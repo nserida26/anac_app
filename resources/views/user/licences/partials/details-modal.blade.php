@@ -2,6 +2,7 @@
 {{-- Détails d'une demande de licence (design identique au modal de détails des autorisations). --}}
 @php
     $etatDemande = $demande->etat_workflow;
+    $annotation = $demande->estVisiteMedicale() ? $demande->imputationActive : null;
     $etatsConnus = ['draft', 'submitted', 'under_review', 'service_approved', 'paid', 'payment_confirmed', 'printed', 'rejected'];
     $badgeClass = in_array($etatDemande, $etatsConnus, true) ? 'badge-' . $etatDemande : 'badge-secondary';
     $dateDemande = $demande->date ? \Carbon\Carbon::parse($demande->date)->format('d/m/Y') : 'N/A';
@@ -56,6 +57,38 @@
                             <span class="badge {{ $badgeClass }}">
                                 @lang('trans.workflow_status_' . $etatDemande)
                             </span>
+                        </span>
+                    </div>
+
+                    @if ($annotation)
+                        <div class="anac-detail-row">
+                            <span class="anac-detail-label"><i class="fas fa-pen"></i> @lang('trans.annotee_a')</span>
+                            <span class="anac-detail-value">
+                                {{ app(\App\Services\ImputationDemandeService::class)->libelleDestinataire($annotation) }}
+                                — {{ $annotation->created_at->format('d/m/Y H:i') }}
+                            </span>
+                        </div>
+                    @endif
+
+                    <div class="anac-detail-row">
+                        <span class="anac-detail-label"><i class="fas fa-credit-card"></i> @lang('trans.paiements')</span>
+                        <span class="anac-detail-value">
+                            @if (!empty(optional($demande->ordre)->statut))
+                                <span class="badge badge--neutral">{{ $demande->ordre->statut }}</span>
+                            @else
+                                <span class="text-muted">&mdash;</span>
+                            @endif
+                        </span>
+                    </div>
+
+                    <div class="anac-detail-row">
+                        <span class="anac-detail-label"><i class="fas fa-signature"></i> @lang('trans.signed')</span>
+                        <span class="anac-detail-value">
+                            @if (empty(optional($demande->demandeur)->signature))
+                                <span class="badge badge-danger">@lang('trans.no')</span>
+                            @else
+                                <span class="badge badge-success">@lang('trans.yes')</span>
+                            @endif
                         </span>
                     </div>
 

@@ -54,8 +54,6 @@
                                     <th scope="col" class="col-secondary">@lang('trans.type_application')</th>
                                     <th scope="col" class="col-secondary">@lang('trans.type_license')</th>
                                     <th scope="col">@lang('trans.status')</th>
-                                    <th scope="col">@lang('trans.paiements')</th>
-                                    <th scope="col">@lang('trans.signed')</th>
                                     <th scope="col" class="text-right">@lang('trans.actions')</th>
                                 </tr>
                             </thead>
@@ -131,25 +129,6 @@
                                             <span class="badge {{ $badgeClass }}">
                                                 @lang('trans.workflow_status_' . $etatDemande)
                                             </span>
-                                            @include('imputations.etat', ['demande' => $demande])
-                                        </td>
-
-                                        <td data-label="@lang('trans.paiements')">
-                                            @if (!empty(optional($demande->ordre)->statut))
-                                                <span class="badge badge--neutral">
-                                                    {{ $demande->ordre->statut }}
-                                                </span>
-                                            @else
-                                                <span class="text-muted">&mdash;</span>
-                                            @endif
-                                        </td>
-
-                                        <td data-label="@lang('trans.signed')">
-                                            @if (empty(optional($demande->demandeur)->signature))
-                                                <span class="badge badge-danger">@lang('trans.no')</span>
-                                            @else
-                                                <span class="badge badge-success">@lang('trans.yes')</span>
-                                            @endif
                                         </td>
 
                                         <td>
@@ -158,17 +137,17 @@
                                                     class="btn anac-action anac-action--blue anac-action--hint"
                                                     data-toggle="modal"
                                                     data-target="#detailsModal-{{ $demande->id }}"
-                                                    aria-label="@lang('trans.action_details_title')">
+                                                    aria-label="@lang('trans.action_hint_details')">
                                                     <i class="fas fa-info-circle" aria-hidden="true"></i>
-                                                    <span>@lang('trans.action_details_title')</span>
+                                                    <span>@lang('trans.action_hint_details')</span>
                                                 </button>
 
                                                 @if (optional($etat)->demandeur_cree_demande)
                                                     <a href="{{ route('demandes.show', $demande->id) }}"
                                                         class="btn anac-action anac-action--grey anac-action--hint"
-                                                        aria-label="@lang('trans.view')">
+                                                        aria-label="@lang('trans.action_hint_open')">
                                                         <i class="fas fa-eye" aria-hidden="true"></i>
-                                                        <span>@lang('trans.view')</span>
+                                                        <span>@lang('trans.action_hint_open')</span>
                                                     </a>
                                                 @endif
 
@@ -177,15 +156,18 @@
                                                         class="btn anac-action anac-action--pink anac-action--hint"
                                                         data-toggle="modal"
                                                         data-target="#issuesModal-{{ $demande->id }}"
-                                                        aria-label="@lang('trans.view_issues')">
+                                                        aria-label="@lang('trans.action_hint_issues')">
                                                         <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
-                                                        <span>@lang('trans.view_issues')</span>
+                                                        <span>@lang('trans.action_hint_issues')</span>
                                                     </button>
                                                 @endif
 
                                                 @if ($demande->estVisiteMedicale())
                                                     {{-- Visite médicale : le PEL impute (évaluateur, SMA) ou la traite lui-même ; réimputation possible. --}}
-                                                    @include('imputations.bouton', ['demande' => $demande])
+                                                    @include('imputations.bouton', [
+                                                        'demande' => $demande,
+                                                        'libelleImputation' => __('trans.action_hint_annotate'),
+                                                    ])
                                                 @elseif (($isSMA && $canAnnotate) || ($isSLA && $canAnnotate))
                                                     <button type="button"
                                                         class="btn anac-action anac-action--blue anac-action--hint"
@@ -202,9 +184,9 @@
                                                         data-confirm-impact="@lang('trans.confirm_annotate_impact')"
                                                         data-confirm-label="@lang('trans.annotate')"
                                                         data-confirm-variant="btn-primary"
-                                                        aria-label="@lang('trans.annotate')">
+                                                        aria-label="@lang('trans.action_hint_annotate')">
                                                         <i class="fas fa-edit" aria-hidden="true"></i>
-                                                        <span>@lang('trans.annotate')</span>
+                                                        <span>@lang('trans.action_hint_annotate')</span>
                                                     </button>
                                                 @endif
 
@@ -224,13 +206,14 @@
                                                         data-confirm-impact="@lang('trans.confirm_pel_validate_impact')"
                                                         data-confirm-label="@lang('trans.validate')"
                                                         data-confirm-variant="btn-success"
-                                                        aria-label="@lang('trans.validate')">
+                                                        aria-label="@lang('trans.action_hint_validate_pel')">
                                                         <i class="fas fa-check-circle" aria-hidden="true"></i>
-                                                        <span>@lang('trans.validate')</span>
+                                                        <span>@lang('trans.action_hint_validate_pel')</span>
                                                     </button>
                                                 @endif
 
-                                                @if (optional($etat)->pel_annoter && !optional($etat)->sm_valider)
+                                                @if ($demande->estVisiteMedicale() && optional($etat)->pel_annoter && !optional($etat)->sm_valider)
+                                                    {{-- Icône seule, infobulle décrivant l'action et la section. --}}
                                                     <button type="button"
                                                         class="btn anac-action anac-action--green anac-action--hint"
                                                         data-toggle="modal" data-target="#confirmActionModal"
@@ -240,19 +223,20 @@
                                                         data-code="{{ $demande->code ?? 'N/A' }}"
                                                         data-applicant="{{ optional($demande->demandeur)->np ?? 'N/A' }}"
                                                         data-type="{{ LaravelLocalization::getCurrentLocale() === 'fr' ? optional($demande->typeLicence)->fr : optional($demande->typeLicence)->en }}"
-                                                        data-confirm-icon="fas fa-check-circle"
+                                                        data-confirm-icon="fas fa-stethoscope"
                                                         data-confirm-title="@lang('trans.confirm_sma_validate_title')"
                                                         data-confirm-message="@lang('trans.confirm_sma_validate_message')"
                                                         data-confirm-impact="@lang('trans.confirm_sma_validate_impact')"
-                                                        data-confirm-label="@lang('trans.validate_sma')"
+                                                        data-confirm-label="@lang('trans.validate')"
                                                         data-confirm-variant="btn-success"
-                                                        aria-label="@lang('trans.validate_sma')">
-                                                        <i class="fas fa-check-circle" aria-hidden="true"></i>
-                                                        <span>@lang('trans.validate_sma')</span>
+                                                        aria-label="@lang('trans.action_hint_validate_sma')">
+                                                        <i class="fas fa-stethoscope" aria-hidden="true"></i>
+                                                        <span>@lang('trans.action_hint_validate_sma')</span>
                                                     </button>
                                                 @endif
 
-                                                @if (optional($etat)->pel_annoter && !optional($etat)->sl_valider)
+                                                @if (! $demande->estVisiteMedicale() && optional($etat)->pel_annoter && !optional($etat)->sl_valider)
+                                                    {{-- Icône seule, infobulle décrivant l'action et la section. --}}
                                                     <button type="button"
                                                         class="btn anac-action anac-action--green anac-action--hint"
                                                         data-toggle="modal" data-target="#confirmActionModal"
@@ -262,15 +246,15 @@
                                                         data-code="{{ $demande->code ?? 'N/A' }}"
                                                         data-applicant="{{ optional($demande->demandeur)->np ?? 'N/A' }}"
                                                         data-type="{{ LaravelLocalization::getCurrentLocale() === 'fr' ? optional($demande->typeLicence)->fr : optional($demande->typeLicence)->en }}"
-                                                        data-confirm-icon="fas fa-check-circle"
+                                                        data-confirm-icon="fas fa-stamp"
                                                         data-confirm-title="@lang('trans.confirm_sla_validate_title')"
                                                         data-confirm-message="@lang('trans.confirm_sla_validate_message')"
                                                         data-confirm-impact="@lang('trans.confirm_sla_validate_impact')"
-                                                        data-confirm-label="@lang('trans.validate_sla')"
+                                                        data-confirm-label="@lang('trans.validate')"
                                                         data-confirm-variant="btn-success"
-                                                        aria-label="@lang('trans.validate_sla')">
-                                                        <i class="fas fa-check-circle" aria-hidden="true"></i>
-                                                        <span>@lang('trans.validate_sla')</span>
+                                                        aria-label="@lang('trans.action_hint_validate_sla')">
+                                                        <i class="fas fa-stamp" aria-hidden="true"></i>
+                                                        <span>@lang('trans.action_hint_validate_sla')</span>
                                                     </button>
                                                 @endif
 
@@ -282,9 +266,9 @@
                                                         data-code="{{ $demande->code ?? 'N/A' }}"
                                                         data-applicant="{{ optional($demande->demandeur)->np ?? 'N/A' }}"
                                                         data-type="{{ LaravelLocalization::getCurrentLocale() === 'fr' ? optional($demande->typeLicence)->fr : optional($demande->typeLicence)->en }}"
-                                                        aria-label="@lang('trans.delete')">
+                                                        aria-label="@lang('trans.action_hint_delete')">
                                                         <i class="fas fa-trash" aria-hidden="true"></i>
-                                                        <span>@lang('trans.delete')</span>
+                                                        <span>@lang('trans.action_hint_delete')</span>
                                                     </button>
                                                 @endif
 

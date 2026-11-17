@@ -291,6 +291,9 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
             ->group(function () {
 
                 Route::get('/', [App\Http\Controllers\ExaminateurController::class, 'index'])->name('examinateur');
+                // Profil de l'examinateur médical : identité et mot de passe (même parcours que le profil du service PEL).
+                Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'showExaminateur'])->name('examinateur.profile');
+                Route::put('/profile', [App\Http\Controllers\ProfileController::class, 'updateExaminateur'])->name('examinateur.profile.update');
                      Route::get('/search', [App\Http\Controllers\ExaminateurController::class, 'searchForm'])->name('examinateur.search');
                 // Recherche rapide commune (nom ou n° de licence, 2 caractères)
                 Route::get('/search-autocomplete', App\Http\Controllers\RechercheTitulaireController::class)->name('examinateur.search-autocomplete');
@@ -311,7 +314,13 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
             ->group(function () {
 
                 Route::get('/', [App\Http\Controllers\EvaluateurController::class, 'index'])->name('evaluateur');
-                Route::get('/edit/{examen}', [App\Http\Controllers\EvaluateurController::class, 'edit'])->name('evaluateur.edit');
+                // Profil de l'évaluateur médical : identité et mot de passe.
+                Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'showEvaluateur'])->name('evaluateur.profile');
+                Route::put('/profile', [App\Http\Controllers\ProfileController::class, 'updateEvaluateur'])->name('evaluateur.profile.update');
+                Route::put('/profile/password', [App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('evaluateur.profile.password');
+                // Tableau confidentiel des rapports médicaux (paginé et filtrable), sur sa propre page.
+                Route::get('/rapports-medicaux', [App\Http\Controllers\EvaluateurController::class, 'rapports'])
+                    ->name('evaluateur.rapports.index');
                 Route::get('/show/{examen}', [App\Http\Controllers\EvaluateurController::class, 'show'])->name('evaluateur.show');
                 Route::post('/update/{examen}', [App\Http\Controllers\EvaluateurController::class, 'update'])->name('evaluateur.update');
                 Route::post('/avis/{examen}', [App\Http\Controllers\EvaluateurController::class, 'enregistrerAvis'])->name('evaluateur.avis');
@@ -329,6 +338,11 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
         Route::middleware(['auth:web', 'verified', 'role:sma|sla|admin'])
             ->prefix('sec')
             ->group(function () {
+                // Profil du service SMA/SLA : identité du compte et mot de passe.
+                Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'showSec'])->name('sec.profile');
+                Route::put('/profile', [App\Http\Controllers\ProfileController::class, 'updateSec'])->name('sec.profile.update');
+                Route::put('/profile/password', [App\Http\Controllers\ProfileController::class, 'updatePassword'])->name('sec.profile.password');
+
                 Route::get('/sma', [App\Http\Controllers\SmaSlaController::class, 'index'])->name('sma');
                 Route::get('/sma/show/{id}', [App\Http\Controllers\SmaSlaController::class, 'show'])->name('sma.show');
                 Route::patch('/sma/valider/{id}', [App\Http\Controllers\SmaSlaController::class, 'validerSma'])->name('sma.valider');

@@ -87,14 +87,14 @@
                                                             class="btn btn-info btn-sm">@lang('trans.view')</a>
                                                     @endif
                                                     @if ($isSLA && optional($demande->etatDemande)->pel_annoter && !optional($demande->etatDemande)->sl_valider)
-                                                        {{-- Service Licences Aéronautiques Valider --}}
+                                                        {{-- Service Licences Aï¿½ronautiques Valider --}}
                                                         <form action="{{ route('update-state-licence', $demande->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <input type="hidden" name="action" value="sl_valider">
                                                             <input type="hidden" name="is_approved" value="1">
                                                             <button type="submit" class="btn btn-success btn-sm mb-1"
-                                                                onclick="return confirm('Confirmer la validation par le service des licences aéronautiques ?')">
-                                                                <i class="fas fa-check-circle"></i> @lang('trans.validate_sla')
+                                                                onclick="return confirm('Confirmer la validation par le service des licences aï¿½ronautiques ?')">
+                                                                <i class="fas fa-check-circle"></i> @lang('trans.validate')
                                                             </button>
                                                         </form>
                                                     @endif
@@ -110,8 +110,8 @@
                                                             <input type="hidden" name="action" value="sm_valider">
                                                             <input type="hidden" name="is_approved" value="1">
                                                             <button type="submit" class="btn btn-success btn-sm mb-1"
-                                                                onclick="return confirm('Confirmer la validation par la section de médecine aéronautique ?')">
-                                                                <i class="fas fa-check-circle"></i> @lang('trans.validate_sma')
+                                                                onclick="return confirm('Confirmer la validation par la section de mï¿½decine aï¿½ronautique ?')">
+                                                                <i class="fas fa-check-circle"></i> @lang('trans.validate')
                                                             </button>
                                                         </form>
                                                     @endif

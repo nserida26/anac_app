@@ -1,84 +1,63 @@
 @extends('evaluateur.layouts.app')
+
 @section('title')
     @lang('trans.dashboard_evaluator')
 @endsection
+
 @section('contentheader')
     @lang('trans.dashboard_evaluator')
 @endsection
-@section('contentheaderlink')
-    <a href="">
-        @lang('trans.dashboard_evaluator') </a>
-@endsection
+
 @section('contentheaderactive')
     @lang('trans.dashboard_evaluator')
 @endsection
-@push('css')
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('assets/admin/plugins/datatables-responsive/css/responsive.bootstrap4.min.css') }}">
-    <style>
-        #documentViewer {
 
-            width: 105mm;
-            height: 148mm;
-            max-width: 100%;
-            /* Makes it responsive */
-            display: block;
-            margin: auto;
-            /* Center horizontally */
-        }
-    </style>
-@endpush
 @section('content')
     <div class="container-fluid">
-        <div class="row">
+        <div class="anac-kpi-grid mb-2">
+            <article class="anac-kpi anac-kpi--amber">
+                <span class="anac-kpi__icon"><i class="fas fa-file-medical" aria-hidden="true"></i></span>
+                <p class="anac-kpi__value">{{ number_format((int) $visitesATraiter, 0, ',', ' ') }}</p>
+                <p class="anac-kpi__label">@lang('trans.visites_imputees')</p>
+                <a class="anac-kpi__link" href="{{ route('evaluateur.demandes.index') }}">
+                    <i class="fas fa-arrow-right" aria-hidden="true"></i> @lang('trans.voir_tout')
+                </a>
+            </article>
 
-            <div class="col-md-12">
-                {{-- Visites des titulaires imputées : détail sur la page dédiée (avec rapports CEMPA/MEA croisés) --}}
-                <div class="callout callout-{{ $visitesATraiter ? 'warning' : 'success' }} d-flex justify-content-between align-items-center">
-                    <div>
-                        <h5 class="mb-1"><i class="fas fa-file-medical"></i> @lang('trans.visites_imputees')</h5>
-                        {{ trans_choice('trans.visites_a_traiter', $visitesATraiter, ['nombre' => $visitesATraiter]) }}
-                    </div>
-                    <a href="{{ route('evaluateur.demandes.index') }}" class="btn btn-primary">@lang('trans.voir_tout')</a>
-                </div>
+            <article class="anac-kpi anac-kpi--blue">
+                <span class="anac-kpi__icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></span>
+                <p class="anac-kpi__value">{{ number_format((int) $totalATraiter, 0, ',', ' ') }}</p>
+                <p class="anac-kpi__label">@lang('trans.a_traiter')</p>
+                <a class="anac-kpi__link" href="{{ route('evaluateur.rapports.index', ['onglet' => 'a_traiter']) }}">
+                    <i class="fas fa-arrow-right" aria-hidden="true"></i> @lang('trans.voir_tout')
+                </a>
+            </article>
+
+            <article class="anac-kpi anac-kpi--green">
+                <span class="anac-kpi__icon"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span>
+                <p class="anac-kpi__value">{{ number_format((int) $totalTraites, 0, ',', ' ') }}</p>
+                <p class="anac-kpi__label">@lang('trans.traites')</p>
+                <a class="anac-kpi__link" href="{{ route('evaluateur.rapports.index', ['onglet' => 'traites']) }}">
+                    <i class="fas fa-arrow-right" aria-hidden="true"></i> @lang('trans.voir_tout')
+                </a>
+            </article>
+        </div>
+
+        {{-- Le tableau confidentiel a sa propre page : l'espace ne montre que les états
+             et l'accès aux rapports médicaux restant à traiter. --}}
+        <div class="card">
+            <div class="card-body d-flex flex-wrap align-items-center justify-content-between">
+                <p class="mb-0 font-weight-bold">
+                    <i class="fas fa-notes-medical mr-2" aria-hidden="true"></i>
+                    @lang('trans.rapports_medicaux')
+                    <span class="badge badge--warning ml-1">{{ $totalATraiter }}</span>
+                    @lang('trans.a_traiter')
+                </p>
+                <a class="btn btn-success mt-2 mt-sm-0"
+                    href="{{ route('evaluateur.rapports.index', ['onglet' => 'a_traiter']) }}">
+                    <i class="fas fa-arrow-right mr-1" aria-hidden="true"></i> @lang('trans.voir_tout')
+                </a>
             </div>
         </div>
-        <div class="row">
-            <div class="col-md-12">
-                @include('evaluateur.partials.rapports-confidentiels')
-            </div>
-        </div>
-
     </div>
 @endsection
-@push('script')
-    <script src="{{ asset('assets/admin/plugins/datatables/jquery.dataTables.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/dataTables.responsive.min.js') }}"></script>
-    <script src="{{ asset('assets/admin/plugins/datatables-responsive/js/responsive.bootstrap4.min.js') }}"></script>
-@endpush
-@push('custom')
-    <script>
-        $(function() {
-            $('#demandes').DataTable({
-                "paging": true,
-                "lengthChange": false,
-                "searching": true,
-                "ordering": true,
-                "info": true,
-                "autoWidth": false,
-                "responsive": true,
-                "columnDefs": [{
-                        "targets": 5,
-                        "orderable": false
-                    },
-                    {
-                        "targets": 3,
-                        "searchable": true
-                    }
-                ]
-
-            });
-        });
-    </script>
-@endpush

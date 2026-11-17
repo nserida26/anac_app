@@ -21,72 +21,169 @@
     $icone = fn (string $colonne) => request('tri', 'echeance') === $colonne
         ? (request('sens', 'asc') === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort text-muted';
     $couleurs = ['valide' => 'success', 'bientot' => 'warning', 'expiree' => 'danger'];
+    $nbFiltres = collect([
+        'validite', 'type_licence', 'lieu',
+        'echeance_du', 'echeance_au', 'visite_du', 'visite_au',
+    ])->filter(fn ($parametre) => request()->filled($parametre))->count();
 @endphp
 
 @section('content')
-<div class="container-fluid">
-    <div class="card">
-        <div class="card-header">
-            <form method="GET" class="form-inline">
-                <input type="hidden" name="tri" value="{{ request('tri') }}">
-                <input type="hidden" name="sens" value="{{ request('sens') }}">
-                <input type="text" name="search" class="form-control mr-2 mb-1" minlength="2" value="{{ request('search') }}"
-                       placeholder="@lang('trans.recherche_nom_licence')">
-                <select name="validite" class="form-control mr-2 mb-1">
-                    <option value="">@lang('trans.toutes_validites')</option>
-                    @foreach (\App\Services\RegistreTitulairesService::FILTRES_VALIDITE as $filtre)
-                        <option value="{{ $filtre }}" {{ request('validite') === $filtre ? 'selected' : '' }}>@lang('trans.validite_' . $filtre)</option>
-                    @endforeach
-                </select>
-                <button type="submit" class="btn btn-primary mb-1"><i class="fas fa-search"></i> @lang('trans.search')</button>
-                @if (request()->hasAny(['search', 'validite']))
-                    <a href="{{ url()->current() }}" class="btn btn-secondary ml-2 mb-1"><i class="fas fa-times"></i></a>
-                @endif
-            </form>
-        </div>
-        <div class="card-body table-responsive p-0">
-            <table class="table table-hover table-sm mb-0">
-                <thead>
-                    <tr>
-                        <th><a href="{{ $lienTri('np') }}">@lang('trans.titulaire') <i class="fas {{ $icone('np') }}"></i></a></th>
-                        <th>@lang('trans.licence')</th>
-                        <th><a href="{{ $lienTri('date_examen') }}">@lang('trans.derniere_visite') <i class="fas {{ $icone('date_examen') }}"></i></a></th>
-                        <th><a href="{{ $lienTri('echeance') }}">@lang('trans.echeance') <i class="fas {{ $icone('echeance') }}"></i></a></th>
-                        <th>@lang('trans.validity')</th>
-                        <th>@lang('trans.centre_ou_examinateur')</th>
-                        <th>@lang('trans.evaluateur_ayant_valide')</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($lignes as $ligne)
-                        @php $statut = $registre->statut($ligne->echeance); @endphp
-                        <tr>
-                            <td>{{ $ligne->np }}</td>
-                            <td>{{ $ligne->numero_licence ?? '—' }}</td>
-                            <td>{{ \Carbon\Carbon::parse($ligne->date_examen)->format('d/m/Y') }}</td>
-                            <td>
-                                {{ $ligne->echeance ? \Carbon\Carbon::parse($ligne->echeance)->format('d/m/Y') : '—' }}
-                                @if ($ligne->validite > \App\Services\RegistreTitulairesService::VALIDITE_MAX_MOIS)
-                                    <br><span class="badge badge-secondary" title="{{ $ligne->validite }} @lang('trans.mois')">@lang('trans.a_verifier')</span>
-                                @endif
-                            </td>
-                            <td><span class="badge badge-{{ $couleurs[$statut] }}">@lang('trans.validite_' . $statut)</span></td>
-                            <td>
-                                <span class="badge badge-light">@lang('trans.nature_' . $ligne->nature)</span>
-                                {{ $ligne->lieu ?: '—' }}
-                            </td>
-                            <td>{{ $ligne->evaluateur ?? __('trans.non_validee') }}</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="7" class="text-center text-muted">@lang('trans.aucun_titulaire')</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="card-footer d-flex justify-content-between align-items-center">
-            <small class="text-muted">{{ $lignes->total() }} @lang('trans.titulaires')</small>
-            {{ $lignes->links() }}
+    <div class="container-fluid">
+        <div class="card">
+            {{-- Titre retiré : l'en-tête de page porte déjà le libellé, la barre de recherche
+                 et les filtres restent à gauche. --}}
+            <x-anac-card-header :count="$lignes->total()">
+                <x-slot name="search">
+                    <x-anac-list-toolbar :action="url()->current()" :q="request('search')" param="search"
+                        :placeholder="__('trans.recherche_nom_licence')" :per-page="$perPage"
+                        :active-filter-count="$nbFiltres" filter-target="registreFiltersModal"
+                        :parametres="[
+                            'tri' => request('tri'), 'sens' => request('sens'),
+                            'validite' => request('validite'), 'type_licence' => request('type_licence'),
+                            'lieu' => request('lieu'),
+                            'echeance_du' => request('echeance_du'), 'echeance_au' => request('echeance_au'),
+                            'visite_du' => request('visite_du'), 'visite_au' => request('visite_au'),
+                        ]"
+                        :reset-url="url()->current()" />
+                </x-slot>
+            </x-anac-card-header>
+
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table anac-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">
+                                    <a href="{{ $lienTri('np') }}">@lang('trans.titulaire')
+                                        <i class="fas {{ $icone('np') }}" aria-hidden="true"></i></a>
+                                </th>
+                                <th scope="col">@lang('trans.licence')</th>
+                                <th scope="col">
+                                    <a href="{{ $lienTri('date_examen') }}">@lang('trans.derniere_visite')
+                                        <i class="fas {{ $icone('date_examen') }}" aria-hidden="true"></i></a>
+                                </th>
+                                <th scope="col">
+                                    <a href="{{ $lienTri('echeance') }}">@lang('trans.echeance')
+                                        <i class="fas {{ $icone('echeance') }}" aria-hidden="true"></i></a>
+                                </th>
+                                <th scope="col">@lang('trans.validity')</th>
+                                <th scope="col">@lang('trans.centre_ou_examinateur')</th>
+                                <th scope="col">@lang('trans.evaluateur_ayant_valide')</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($lignes as $ligne)
+                                @php $statut = $registre->statut($ligne->echeance); @endphp
+                                <tr>
+                                    <td data-label="@lang('trans.titulaire')">{{ $ligne->np }}</td>
+                                    <td data-label="@lang('trans.licence')">{{ $ligne->numero_licence ?? '—' }}</td>
+                                    <td data-label="@lang('trans.derniere_visite')">
+                                        {{ \Carbon\Carbon::parse($ligne->date_examen)->format('d/m/Y') }}
+                                    </td>
+                                    <td data-label="@lang('trans.echeance')">
+                                        {{ $ligne->echeance ? \Carbon\Carbon::parse($ligne->echeance)->format('d/m/Y') : '—' }}
+                                        @if ($ligne->validite > \App\Services\RegistreTitulairesService::VALIDITE_MAX_MOIS)
+                                            <br><span class="badge badge--neutral"
+                                                title="{{ $ligne->validite }} @lang('trans.mois')">@lang('trans.a_verifier')</span>
+                                        @endif
+                                    </td>
+                                    <td data-label="@lang('trans.validity')">
+                                        <span class="badge badge--{{ $couleurs[$statut] }}">@lang('trans.validite_' . $statut)</span>
+                                    </td>
+                                    <td data-label="@lang('trans.centre_ou_examinateur')">
+                                        <span class="badge badge--neutral">@lang('trans.nature_' . $ligne->nature)</span>
+                                        {{ $ligne->lieu ?: '—' }}
+                                    </td>
+                                    <td data-label="@lang('trans.evaluateur_ayant_valide')">
+                                        {{ $ligne->evaluateur ?? __('trans.non_validee') }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7">
+                                        <div class="anac-empty">
+                                            <i class="far fa-folder-open" aria-hidden="true"></i>
+                                            <p class="mb-0">
+                                                {{ $nbFiltres > 0 || request()->filled('search')
+                                                    ? __('trans.no_results')
+                                                    : __('trans.aucun_titulaire') }}
+                                            </p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @if ($lignes->hasPages())
+                <div class="card-footer anac-pagination-bar">
+                    {{ $lignes->links() }}
+                </div>
+            @endif
         </div>
     </div>
-</div>
+
+    <x-anac-filter-modal id="registreFiltersModal" :action="url()->current()" :q="request('search')" param="search"
+        :per-page="$perPage" :per-page-options="$perPageOptions" :reset-url="url()->current()">
+        <input type="hidden" name="tri" value="{{ request('tri') }}">
+        <input type="hidden" name="sens" value="{{ request('sens') }}">
+
+        <div class="form-group">
+            <label for="filter_registre_validite">@lang('trans.validity')</label>
+            <select name="validite" id="filter_registre_validite" class="custom-select">
+                <option value="">@lang('trans.toutes_validites')</option>
+                @foreach (\App\Services\RegistreTitulairesService::FILTRES_VALIDITE as $filtre)
+                    <option value="{{ $filtre }}" {{ request('validite') === $filtre ? 'selected' : '' }}>
+                        @lang('trans.validite_' . $filtre)
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="filter_registre_type_licence">@lang('trans.type_licence')</label>
+            <select name="type_licence" id="filter_registre_type_licence" class="custom-select">
+                <option value="">@lang('trans.all')</option>
+                @foreach ($typesLicence as $type)
+                    <option value="{{ $type }}" {{ request('type_licence') === $type ? 'selected' : '' }}>{{ $type }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="filter_registre_lieu">@lang('trans.centre_ou_examinateur')</label>
+            <input type="text" name="lieu" id="filter_registre_lieu" class="form-control"
+                value="{{ request('lieu') }}" placeholder="@lang('trans.centre_ou_examinateur')">
+        </div>
+
+        <p class="text-muted small mb-1">@lang('trans.echeance')</p>
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="filter_registre_echeance_du">@lang('trans.date_debut')</label>
+                <input type="date" name="echeance_du" id="filter_registre_echeance_du" class="form-control"
+                    value="{{ request('echeance_du') }}">
+            </div>
+            <div class="form-group col-md-6">
+                <label for="filter_registre_echeance_au">@lang('trans.date_fin')</label>
+                <input type="date" name="echeance_au" id="filter_registre_echeance_au" class="form-control"
+                    value="{{ request('echeance_au') }}">
+            </div>
+        </div>
+
+        <p class="text-muted small mb-1">@lang('trans.derniere_visite')</p>
+        <div class="form-row mb-0">
+            <div class="form-group col-md-6 mb-0">
+                <label for="filter_registre_visite_du">@lang('trans.date_debut')</label>
+                <input type="date" name="visite_du" id="filter_registre_visite_du" class="form-control"
+                    value="{{ request('visite_du') }}">
+            </div>
+            <div class="form-group col-md-6 mb-0">
+                <label for="filter_registre_visite_au">@lang('trans.date_fin')</label>
+                <input type="date" name="visite_au" id="filter_registre_visite_au" class="form-control"
+                    value="{{ request('visite_au') }}">
+            </div>
+        </div>
+    </x-anac-filter-modal>
 @endsection

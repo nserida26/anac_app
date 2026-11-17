@@ -9,6 +9,7 @@ use App\Models\ExamenMedical;
 use App\Models\MedicalExamination;
 use App\Models\EtatDemande;
 use App\Models\Evaluateur;
+use App\Models\Licence;
 use App\Models\User;
 use App\Services\LicenseApplicationNotificationService;
 use App\Services\RapportMedicalService;
@@ -28,20 +29,164 @@ class EvaluateurController extends Controller
         $this->notificationService = $notificationService;
     }
 
-    // Liste des examens
+    /** Tailles de page autorisées pour le tableau confidentiel. */
+    private const PAR_PAGE = [10, 15, 25, 50];
+
+    /**
+     * Tableau de bord de l'espace évaluateur : uniquement les états (visites annotées,
+     * rapports à traiter et traités). Le tableau confidentiel est sur sa propre page
+     * (rapports()), accessible depuis ces états.
+     */
     public function index()
     {
         // Visites imputées encore à traiter (détail : page « Visites imputées »).
         $visitesATraiter = Demande::imputeeA(Auth::user())
             ->whereDoesntHave('etatDemande', fn ($q) => $q->where('evaluateur_valider', true))
             ->count();
-        // Tableau confidentiel : seuls les rapports transmis par leur auteur arrivent chez l'évaluateur.
-        $examens = ExamenMedical::transmis()
-            ->with(['demandeur.user', 'demandeur.licences', 'demandeur.compagnie', 'examinateur', 'centreMedical'])
-            ->latest()->get();
-        [$traites, $aTraiter] = $examens->partition(fn ($examen) => $examen->valider_evaluateur);
 
-        return view('evaluateur.index', compact('examens', 'aTraiter', 'traites', 'visitesATraiter'));
+        // Badges des onglets du tableau confidentiel : totaux globaux.
+        $totalATraiter = ExamenMedical::transmis()->where('valider_evaluateur', false)->count();
+        $totalTraites = ExamenMedical::transmis()->where('valider_evaluateur', true)->count();
+
+        return view('evaluateur.index', compact('visitesATraiter', 'totalATraiter', 'totalTraites'));
+    }
+
+    /**
+     * Tableau confidentiel des rapports médicaux transmis.
+     *
+     * Les rapports sont paginés côté serveur par onglet (« à traiter » / « traités »)
+     * et filtrables en base (recherche, avis, source, période de visite) : la
+     * recherche reste active à travers la pagination.
+     */
+    public function rapports(Request $request)
+    {
+        $onglet = $request->input('onglet') === 'traites' ? 'traites' : 'a_traiter';
+        $recherche = trim((string) $request->input('search'));
+        $licence = trim((string) $request->input('licence'));
+        $validite = filter_var($request->input('validite'), FILTER_VALIDATE_INT) ?: null;
+        $employeur = trim((string) $request->input('employeur'));
+        $perPageOptions = self::PAR_PAGE;
+        $perPage = in_array((int) $request->input('per_page'), $perPageOptions, true)
+            ? (int) $request->input('per_page')
+            : 15;
+
+        // Badges d'onglets : totaux globaux, indépendants des filtres.
+        $totalATraiter = ExamenMedical::transmis()->where('valider_evaluateur', false)->count();
+        $totalTraites = ExamenMedical::transmis()->where('valider_evaluateur', true)->count();
+
+        // Types de licence proposés dans la modale de filtres (données réelles, liste courte).
+        $licenceOptions = Licence::query()->distinct()->orderBy('type_licence')->pluck('type_licence');
+
+        // Pagination nommée par onglet : les deux listes cohabitent sur la même URL.
+        $rapports = $this->requeteExamens($request, $onglet === 'traites')
+            ->paginate($perPage, ['*'], 'page_' . $onglet)
+            ->withQueryString();
+
+        $activeFilterCount = collect([
+            // L'onglet est un filtre : seul « traités » s'écarte du défaut « à traiter ».
+            $onglet === 'traites' ? $onglet : null,
+            $recherche !== '' ? $recherche : null,
+            $licence !== '' ? $licence : null,
+            $validite,
+            $employeur !== '' ? $employeur : null,
+            $request->input('avis'),
+            $request->input('source'),
+            $request->input('du'),
+            $request->input('au'),
+        ])->filter(fn ($valeur) => ! is_null($valeur) && $valeur !== '')->count();
+
+        return view('evaluateur.rapports.index', compact(
+            'rapports',
+            'onglet',
+            'totalATraiter',
+            'totalTraites',
+            'recherche',
+            'licence',
+            'validite',
+            'employeur',
+            'licenceOptions',
+            'activeFilterCount',
+            'perPage',
+            'perPageOptions'
+        ));
+    }
+
+    /**
+     * Rapports médicaux transmis, filtrés pour un onglet du tableau confidentiel.
+     *
+     * @param  bool $traites Vrai pour l'onglet « traités », faux pour « à traiter ».
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    private function requeteExamens(Request $request, bool $traites)
+    {
+        $recherche = trim((string) $request->input('search'));
+        $licence = trim((string) $request->input('licence'));
+        $validite = filter_var($request->input('validite'), FILTER_VALIDATE_INT) ?: null;
+        $employeur = trim((string) $request->input('employeur'));
+        $avis = (string) $request->input('avis');
+        $source = (string) $request->input('source');
+        $du = $this->dateFiltre($request->input('du'));
+        $au = $this->dateFiltre($request->input('au'));
+
+        return ExamenMedical::transmis()
+            ->where('valider_evaluateur', $traites)
+            ->with(['demandeur.user', 'demandeur.licences', 'demandeur.compagnie', 'examinateur', 'centreMedical'])
+            ->when(mb_strlen($recherche) >= 2, function ($q) use ($recherche) {
+                // Recherche unique : nom, n° de licence, employeur (opérateur ou employeur déclaré),
+                // source (centre médical, examinateur, ou mot-clé CEMPA / MEA).
+                $mot = mb_strtolower($recherche);
+
+                $q->where(function ($w) use ($recherche, $mot) {
+                    $w->whereHas('demandeur', fn ($d) => $d->where(fn ($x) => $x
+                        ->where('np', 'LIKE', "%{$recherche}%")
+                        ->orWhereHas('licences', fn ($l) => $l->where('numero_licence', 'LIKE', "%{$recherche}%"))
+                        ->orWhereHas('compagnie', fn ($c) => $c->where('nom_entreprise', 'LIKE', "%{$recherche}%"))
+                        ->orWhereHas('employeursDeclares', fn ($e) => $e->where('employeur', 'LIKE', "%{$recherche}%"))))
+                        ->orWhereHas('centreMedical', fn ($c) => $c->where('libelle', 'LIKE', "%{$recherche}%"))
+                        ->orWhereHas('examinateur', fn ($e) => $e->where(fn ($x) => $x
+                            ->where('np', 'LIKE', "%{$recherche}%")
+                            ->orWhere('nom', 'LIKE', "%{$recherche}%")
+                            ->orWhere('prenom', 'LIKE', "%{$recherche}%")));
+
+                    // Saisie exacte du libellé de la source : « CEMPA » ou « MEA ».
+                    if ($mot === 'cempa') {
+                        $w->orWhereNotNull('centre_medical_id');
+                    }
+                    if ($mot === 'mea') {
+                        $w->orWhereNull('centre_medical_id');
+                    }
+                });
+            })
+            ->when($licence !== '', fn ($q) => $q->whereHas('demandeur.licences', fn ($l) => $l->where('type_licence', $licence)))
+            ->when($validite !== null, fn ($q) => $q->where('validite', $validite))
+            // L'employeur est calculé (opérateur rattaché ou dernier employeur déclaré) :
+            // on filtre sur les deux sources, comme l'accesseur Demandeur::employeur.
+            ->when($employeur !== '', fn ($q) => $q->whereHas('demandeur', fn ($d) => $d->where(fn ($w) => $w
+                ->whereHas('compagnie', fn ($c) => $c->where('nom_entreprise', 'LIKE', "%{$employeur}%"))
+                ->orWhereHas('employeursDeclares', fn ($e) => $e->where('employeur', 'LIKE', "%{$employeur}%")))))
+            ->when($avis === 'aucun', fn ($q) => $q->whereNull('avis_evaluateur'))
+            ->when(in_array($avis, ExamenMedical::AVIS, true), fn ($q) => $q->where('avis_evaluateur', $avis))
+            ->when($source === 'cempa', fn ($q) => $q->whereNotNull('centre_medical_id'))
+            ->when($source === 'mea', fn ($q) => $q->whereNull('centre_medical_id'))
+            ->when($du !== null, fn ($q) => $q->whereDate('date_examen', '>=', $du))
+            ->when($au !== null, fn ($q) => $q->whereDate('date_examen', '<=', $au))
+            ->latest();
+    }
+
+    /**
+     * Date de filtre valide au format Y-m-d, sinon null (paramètre d'URL ignoré).
+     *
+     * @param  mixed $valeur Valeur brute du paramètre.
+     */
+    private function dateFiltre($valeur): ?string
+    {
+        if (! is_string($valeur) || $valeur === '') {
+            return null;
+        }
+
+        $date = \DateTime::createFromFormat('Y-m-d', $valeur);
+
+        return $date !== false && $date->format('Y-m-d') === $valeur ? $valeur : null;
     }
 
     /** Avis et observations saisis directement dans le tableau confidentiel. */
@@ -60,7 +205,7 @@ class EvaluateurController extends Controller
             'validite_evaluateur' => $examen->validite_evaluateur ?: $examen->validite,
         ]);
 
-        return redirect()->route('evaluateur')->with('success', __('trans.avis_enregistre'));
+        return redirect()->route('evaluateur.rapports.index')->with('success', __('trans.avis_enregistre'));
     }
 
     // Afficher un examen
@@ -71,19 +216,9 @@ class EvaluateurController extends Controller
         return view('evaluateur.show', compact('examen'));
     }
 
-    // Formulaire d'avis
-    public function edit(ExamenMedical $examen)
-    {
-        if ($refus = $this->refusSiNonEvaluable($examen)) {
-            return $refus;
-        }
-
-        return view('evaluateur.edit', compact('examen'));
-    }
-
     /**
-     * Avis de l'évaluateur : valider, émettre une réserve ou une suggestion,
-     * et éventuellement réduire la validité (jamais l'augmenter).
+     * Avis de l'évaluateur (modale de la liste des rapports) : valider, émettre une
+     * réserve ou une suggestion, et éventuellement réduire la validité (jamais l'augmenter).
      */
     public function update(Request $request, ExamenMedical $examen, RapportMedicalService $rapports)
     {
@@ -109,7 +244,7 @@ class EvaluateurController extends Controller
             'rapport_evaluateur' => $rapportPath,
         ]);
 
-        return redirect()->route('evaluateur')->with('success', 'Examen médical mis à jour.');
+        return redirect()->route('evaluateur.rapports.index')->with('success', 'Examen médical mis à jour.');
     }
 
     /** Règles communes de l'avis : observations obligatoires en cas de réserve ou de suggestion. */
@@ -144,7 +279,7 @@ class EvaluateurController extends Controller
         }
         abort_unless(Gate::allows('view', $examen), 403);
 
-        return redirect()->route('evaluateur')->with('error', __('trans.rapport_deja_traite'));
+        return redirect()->route('evaluateur.rapports.index')->with('error', __('trans.rapport_deja_traite'));
     }
 
 

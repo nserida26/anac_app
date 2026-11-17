@@ -108,6 +108,23 @@ class VisitesImputeesEtRegistreTest extends TestCase
         $this->en($this->compte('evaluateur'))->get(route('evaluateur.demandes.show', $demande))->assertForbidden();
     }
 
+    // --- Rapports médicaux (page dédiée) ---
+
+    public function test_le_tableau_des_rapports_a_sa_propre_page(): void
+    {
+        $evaluateur = $this->compte('evaluateur');
+        $this->rapportMea($this->titulaire('Titulaire Rapport'), '2026-04-01');
+
+        $this->en($evaluateur)->get(route('evaluateur.rapports.index'))->assertOk()
+            ->assertSee('Titulaire Rapport')
+            ->assertSee('rapportsFiltersModal', false);
+
+        // Le tableau de bord ne porte plus le tableau : états et lien seulement.
+        $this->en($evaluateur)->get(route('evaluateur'))->assertOk()
+            ->assertDontSee('rapportsFiltersModal', false)
+            ->assertSee(route('evaluateur.rapports.index'), false);
+    }
+
     // --- Registre ---
 
     public function test_le_registre_retient_la_derniere_visite_des_deux_sources(): void
