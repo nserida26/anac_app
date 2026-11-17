@@ -47,28 +47,11 @@
 @endpush
 
     @php
-        // Conditions d'envoi du dossier : calculées une seule fois pour la fiche, puis
-        // partagées par le bouton de l'en-tête et la carte d'envoi en bas de page.
+        // Envoi du dossier : aucune condition de contenu n'est exigée (ni pièce jointe,
+        // ni qualification), la demande peut être envoyée à tout moment. Seul l'état du
+        // workflow reste pris en compte pour l'affichage des actions.
         $etatEnvoi = $demande->etatDemande;
         $peutEnvoyer = $etatEnvoi && ! $etatEnvoi->demandeur_cree_demande;
-
-        // Conditions minimales d'envoi : au moins une pièce jointe et une qualification.
-        $piecesDeposees = $demande->documents->count();
-        $qualificationsDeposees = $demande->qualifications->count();
-
-        // La rubrique « Qualifications » n'est proposée que pour certains types de demande :
-        // l'exigence ne s'applique donc que lorsque la carte existe réellement.
-        $qualificationRequise = ! in_array(optional($demande->typeDemande)->id, [5, 6, 9, 8]);
-
-        $conditionsManquantes = [];
-        if ($piecesDeposees === 0) {
-            $conditionsManquantes[] = __('trans.at_least_one_attachment');
-        }
-        if ($qualificationRequise && $qualificationsDeposees === 0) {
-            $conditionsManquantes[] = __('trans.at_least_one_qualification');
-        }
-
-        $dossierComplet = $conditionsManquantes === [];
     @endphp
 
     <div class="row justify-content-center">
@@ -107,18 +90,13 @@
                                 <i class="fas fa-exchange-alt" aria-hidden="true"></i>
                             </button>
 
-                            {{-- Envoi du dossier : le bouton reste inactif tant que les conditions
-                                 minimales (pièce jointe et qualification) ne sont pas remplies ;
-                                 la modale de confirmation reprend ensuite le récapitulatif. --}}
-                            <button type="button"
-                                class="btn btn-sm anac-action anac-action--green{{ $dossierComplet ? '' : ' disabled' }}"
-                                @if ($dossierComplet)
-                                    data-toggle="modal" data-target="#sendModal-{{ $demande->id }}"
-                                @else
-                                    disabled aria-disabled="true"
-                                @endif
-                                title="{{ $dossierComplet ? __('trans.action_send_title') : __('trans.send_application_disabled') }}"
-                                aria-label="{{ $dossierComplet ? __('trans.action_send_title') : __('trans.send_application_disabled') }}">
+                            {{-- Envoi du dossier : aucune condition de contenu n'est exigée,
+                                 le bouton est toujours actif ; la modale de confirmation
+                                 reprend le récapitulatif. --}}
+                            <button type="button" class="btn btn-sm anac-action anac-action--green"
+                                data-toggle="modal" data-target="#sendModal-{{ $demande->id }}"
+                                title="@lang('trans.action_send_title')"
+                                aria-label="@lang('trans.action_send_title')">
                                 <i class="fas fa-paper-plane" aria-hidden="true"></i>
                             </button>
 
