@@ -40,6 +40,34 @@
                 margin-bottom: 1rem;
             }
         }
+
+        /* Mobile : les tableaux défilent horizontalement (colonnes lisibles) au lieu
+           d'être comprimées, et les cartes perdent leurs marges internes. */
+        @media (max-width: 767.98px) {
+            .anac-app .card-body {
+                padding: 1rem 0.75rem;
+            }
+
+            .anac-app .table-responsive {
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .anac-app .table-responsive>.table {
+                margin-bottom: 0;
+                min-width: 34rem;
+            }
+
+            .anac-app .table-responsive>.table th,
+            .anac-app .table-responsive>.table td {
+                white-space: nowrap;
+                font-size: 0.8rem;
+                vertical-align: middle;
+            }
+
+            .anac-app .table-responsive>.table td .anac-action {
+                margin-right: 0.15rem;
+            }
+        }
     </style>
 
     {{-- Thème des modales ANAC déjà utilisé par l'espace /dir. --}}

@@ -59,7 +59,8 @@
                             @isset($licence_demandeurs)
                                 <div class="row">
                                     <div class="col-lg-12">
-                                        <table class="table table-striped table-bordered" id="licenceTable">
+                                        <div class="table-responsive">
+                                            <table class="table table-striped table-bordered" id="licenceTable">
                                             <thead>
                                                 <tr>
                                                     <th>@lang('trans.license_date')</th>
@@ -96,7 +97,8 @@
                                                     </tr>
                                                 @endforeach
                                             </tbody>
-                                        </table>
+                                            </table>
+                                        </div>
                                     </div>
                                 </div>
                             @endisset
