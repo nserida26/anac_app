@@ -329,7 +329,7 @@
                                 $class = 'Class 3';
                             }
                         @endphp
-                        <p>Medical certificat ({{ $class }} [{{ $medicalExpiryDate }}])</p>
+                        <p>Medical certificate ({{ $class }} [{{ $medicalExpiryDate }}])</p>
                     @endif
 
                     @if (!in_array($licence->demande->typeDemande->id, [1, 3]))

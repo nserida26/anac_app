@@ -97,7 +97,7 @@ class CertificatMedicalAuthentificationTest extends TestCase
         $this->flushSession()->actingAs($this->compte('admin'))
             ->get(route('authentifications.imprimer', $this->demande->id))
             ->assertOk()
-            ->assertSee('Medical certificat', false)
+            ->assertSee('Medical certificate', false)
             ->assertSee($this->dateImprimee($date, 12), false);
     }
 
@@ -109,7 +109,7 @@ class CertificatMedicalAuthentificationTest extends TestCase
         $this->flushSession()->actingAs($this->compte('admin'))
             ->get(route('authentifications.imprimer', $this->demande->id))
             ->assertOk()
-            ->assertSee('Medical certificat', false)
+            ->assertSee('Medical certificate', false)
             ->assertSee($this->dateImprimee($date, 12), false);
     }
 
@@ -122,7 +122,7 @@ class CertificatMedicalAuthentificationTest extends TestCase
         $this->flushSession()->actingAs($this->compte('admin'))
             ->get(route('authentifications.imprimer', $this->demande->id))
             ->assertOk()
-            ->assertSee('Medical certificat', false)
+            ->assertSee('Medical certificate', false)
             ->assertSee($this->dateImprimee($date, 12), false);
     }
 
@@ -134,7 +134,7 @@ class CertificatMedicalAuthentificationTest extends TestCase
         $this->flushSession()->actingAs($this->titulaireCompte)
             ->get(route('user.imprimer', $this->demande->id))
             ->assertOk()
-            ->assertSee('Medical certificat', false)
+            ->assertSee('Medical certificate', false)
             ->assertSee($this->dateImprimee($date, 12), false);
     }
 
@@ -143,6 +143,6 @@ class CertificatMedicalAuthentificationTest extends TestCase
         $this->flushSession()->actingAs($this->compte('admin'))
             ->get(route('authentifications.imprimer', $this->demande->id))
             ->assertOk()
-            ->assertDontSee('Medical certificat', false);
+            ->assertDontSee('Medical certificate', false);
     }
 }

@@ -319,7 +319,7 @@ if (in_array($licence->demande->typeLicence->id, $class1)) {
                         @endphp
 
                         <p>
-                            Medical certificat ({{ $class }} [{{ $medicalExpiryDateFormatted }}])
+                            Medical certificate ({{ $class }} [{{ $medicalExpiryDateFormatted }}])
                         </p>
                     @endif
 
