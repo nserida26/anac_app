@@ -1,4 +1,4 @@
-@extends('centre.layouts.app', ['espace' => 'examinateur_anac'])
+@extends('centre.layouts.app', ['espace' => 'formation'])
 
 @section('title')
     @lang('trans.sollicitations_centres')

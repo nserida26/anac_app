@@ -1,15 +1,15 @@
-@extends('centre.layouts.app', ['espace' => 'examinateur_anac'])
+@extends('centre.layouts.app', ['espace' => 'formation'])
 
 @section('title')
-    @lang('trans.dashboard')
+    @lang('trans.mes_autorisations')
 @endsection
 
 @section('contentheader')
-    @lang('trans.espace_examinateur_anac') – {{ $examinateur->np }}
+    @lang('trans.mes_autorisations') – {{ $examinateur->np }}
 @endsection
 
 @section('contentheaderactive')
-    @lang('trans.dashboard')
+    @lang('trans.mes_autorisations')
 @endsection
 
 @section('content')

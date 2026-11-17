@@ -25,6 +25,10 @@ class UserWorkspace
      */
     public const PATHS = [
         'admin' => '/admin',
+        // Instructeur et Examinateur ANAC (personnes physiques, aussi titulaires « user ») :
+        // leur interface est celle d'un centre de formation ; l'espace titulaire reste en lien.
+        'instructeur' => '/centre',
+        'examinateur_anac' => '/examinateur-anac',
         'user' => '/user',
         'dg' => '/dir/dg',
         'dsv' => '/dir/dsv',

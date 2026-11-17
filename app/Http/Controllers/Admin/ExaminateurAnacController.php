@@ -20,9 +20,18 @@ class ExaminateurAnacController extends Controller
     {
     }
 
-    /** Liste des autorisations, avec recherche (nom, numéro) et filtre de statut. */
+    /**
+     * Liste des autorisations, avec recherche (nom, numéro) et filtre de statut.
+     * Une autorisation non retirée dont un type n'est plus couvert par une qualification
+     * instructeur en cours est signalée « À vérifier » (elle n'est jamais modifiée).
+     *
+     * @param  Request $request
+     * @return \Illuminate\Contracts\View\View
+     */
     public function index(Request $request)
     {
+        $aVerifier = $this->idsAVerifier();
+
         $autorisations = DesignationExaminateur::with(['demandeur.user', 'typesLicence'])
             ->when($request->filled('search'), function ($query) use ($request) {
                 $terme = '%' . $request->search . '%';
@@ -32,6 +41,7 @@ class ExaminateurAnacController extends Controller
             ->when($request->statut === 'en_vigueur', fn ($q) => $q->enVigueur())
             ->when($request->statut === 'expiree', fn ($q) => $q->actives()->whereDate('date_fin', '<', today()))
             ->when($request->statut === 'retiree', fn ($q) => $q->whereNotNull('retiree_le'))
+            ->when($request->statut === 'a_verifier', fn ($q) => $q->whereKey($aVerifier->keys()->all()))
             ->orderByDesc('date_fin')
             ->paginate(15)
             ->withQueryString();
@@ -41,9 +51,27 @@ class ExaminateurAnacController extends Controller
             'en_vigueur' => DesignationExaminateur::enVigueur()->count(),
             'expiree' => DesignationExaminateur::actives()->whereDate('date_fin', '<', today())->count(),
             'retiree' => DesignationExaminateur::whereNotNull('retiree_le')->count(),
+            'a_verifier' => $aVerifier->count(),
         ];
 
-        return view('admin.examinateurs_anac.index', compact('autorisations', 'stats'));
+        return view('admin.examinateurs_anac.index', compact('autorisations', 'stats', 'aVerifier'));
+    }
+
+    /**
+     * Autorisations non retirées qui ne respectent plus la condition de qualification.
+     * Le nombre d'autorisations reste faible : le calcul porte sur toutes, une fois par page.
+     *
+     * @return \Illuminate\Support\Collection<int, string> noms des types non couverts, indexés par id d'autorisation
+     */
+    private function idsAVerifier()
+    {
+        return DesignationExaminateur::actives()->with(['demandeur', 'typesLicence'])->get()
+            ->mapWithKeys(function (DesignationExaminateur $designation) {
+                $nonCouverts = $this->autorisations->typesNonConformes($designation);
+
+                return [$designation->id => $designation->typesLicence->whereIn('id', $nonCouverts)->pluck('nom')->implode(', ')];
+            })
+            ->filter(fn ($types) => $types !== '');
     }
 
     /** Enregistre une autorisation (document, numéro, délivrance, expiration, types de licence). */

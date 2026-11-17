@@ -1,15 +1,15 @@
 {{-- resources/views/centre/layouts/app.blade.php --}}
-{{-- Mise en page commune aux comptes centre : $espace = 'formation' (défaut), 'medical' ou 'examinateur_anac'. --}}
+{{-- Mise en page commune aux comptes centre : $espace = 'formation' (défaut : centre, instructeur
+     et Examinateur ANAC partagent la même interface) ou 'medical'. --}}
 @php
     $espace = $espace ?? 'formation';
-    $accueilEspace = [
-        'medical' => route('centre_medical.index'),
-        'examinateur_anac' => route('examinateur_anac.index'),
-    ][$espace] ?? route('centre.index');
-    $titreEspace = __([
-        'medical' => 'trans.medical_expertise_centre',
-        'examinateur_anac' => 'trans.espace_examinateur_anac',
-    ][$espace] ?? (optional(auth()->user()->centreFormation)->estInstructeur() ? 'trans.espace_instructeur' : 'trans.training_center'));
+    $accesCentre = auth()->user()->hasAnyRole(['centre', 'instructeur']);
+    $accueilEspace = $espace === 'medical'
+        ? route('centre_medical.index')
+        : ($accesCentre ? route('centre.index') : route('examinateur_anac.index'));
+    $titreEspace = __($espace === 'medical'
+        ? 'trans.medical_expertise_centre'
+        : (optional(auth()->user()->centreFormation)->estInstructeur() || !$accesCentre ? 'trans.espace_instructeur' : 'trans.training_center'));
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">

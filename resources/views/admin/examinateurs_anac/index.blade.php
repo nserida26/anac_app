@@ -15,8 +15,8 @@
 @section('content')
 <div class="container-fluid">
     <div class="row">
-        @foreach (['total' => 'primary', 'en_vigueur' => 'success', 'expiree' => 'warning', 'retiree' => 'secondary'] as $cle => $couleur)
-            <div class="col-md-3 col-6">
+        @foreach (['total' => 'primary', 'en_vigueur' => 'success', 'expiree' => 'warning', 'retiree' => 'secondary', 'a_verifier' => 'danger'] as $cle => $couleur)
+            <div class="col-md col-6">
                 <div class="small-box bg-{{ $couleur }}">
                     <div class="inner">
                         <h3>{{ $stats[$cle] }}</h3>
@@ -34,7 +34,7 @@
                     <label class="mr-2">@lang('trans.status') :</label>
                     <select class="form-control" name="statut">
                         <option value="">@lang('trans.all')</option>
-                        @foreach (['en_vigueur', 'expiree', 'retiree'] as $statut)
+                        @foreach (['en_vigueur', 'expiree', 'retiree', 'a_verifier'] as $statut)
                             <option value="{{ $statut }}" {{ request('statut') === $statut ? 'selected' : '' }}>@lang('trans.autorisation_' . $statut)</option>
                         @endforeach
                     </select>
@@ -76,7 +76,15 @@
                             <td>{{ $autorisation->typesLicence->pluck('nom')->implode(', ') }}</td>
                             <td>{{ $autorisation->date_debut->format('d/m/Y') }}</td>
                             <td>{{ $autorisation->date_fin->format('d/m/Y') }}</td>
-                            <td>@include('admin.examinateurs_anac.partials.statut', ['designation' => $autorisation])</td>
+                            <td>
+                                @include('admin.examinateurs_anac.partials.statut', ['designation' => $autorisation])
+                                @if ($aVerifier->has($autorisation->id))
+                                    <span class="badge badge-danger" data-toggle="tooltip"
+                                          title="{{ __('trans.autorisation_a_verifier_aide', ['types' => $aVerifier[$autorisation->id]]) }}">
+                                        <i class="fas fa-exclamation-triangle"></i> @lang('trans.autorisation_a_verifier')
+                                    </span>
+                                @endif
+                            </td>
                             <td class="text-nowrap">
                                 <a href="{{ route('demandeurs.show', $autorisation->demandeur_id) }}" class="btn btn-info btn-sm" title="@lang('trans.view')">
                                     <i class="fas fa-eye"></i>

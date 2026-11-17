@@ -765,6 +765,9 @@ Route::middleware(['auth:web', 'verified', 'role:centre|instructeur'])->prefix('
     // Gestion des examinateurs
     Route::get('/examinateurs', [CentreController::class, 'examinateurs'])->name('examinateurs');
     Route::post('/examinateurs/store', [CentreController::class, 'storeExaminateur'])->name('examinateurs.store');
+    // Examinateurs ANAC déclarés (rattachés) par le centre ; le retrait est historisé
+    Route::post('/examinateurs-anac', [CentreController::class, 'rattacherExaminateurAnac'])->name('examinateurs_anac.rattacher');
+    Route::patch('/examinateurs-anac/{id}/retirer', [CentreController::class, 'retirerExaminateurAnac'])->name('examinateurs_anac.retirer');
     
     // Gestion des dispositifs
     Route::get('/dispositifs', [CentreController::class, 'dispositifs'])->name('dispositifs');

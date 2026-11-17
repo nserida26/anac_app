@@ -1,5 +1,8 @@
 <?php 
 namespace App\Http\Controllers;
+
+use App\Models\RattachementExaminateurAnac;
+use App\Services\RattachementExaminateurAnacService;
 use App\Models\Formation;
 use App\Models\TypeFormation;
 use App\Models\TypeLicence;
@@ -138,8 +141,53 @@ public function index(Request $request)
         $examinateurs = ExaminateurCentre::where('centre_formation_id', $centre->id)
                                          ->latest()
                                          ->paginate(10);
+
+        // Examinateurs ANAC déclarés par le centre (actifs ou non selon leur autorisation)
+        $rattachementsAnac = RattachementExaminateurAnac::where('centre_formation_id', $centre->id)
+            ->actifs()
+            ->with(['examinateur.designationsExaminateur.typesLicence', 'examinateur.user'])
+            ->latest()
+            ->get();
         
-        return view('centre.examinateurs.index', compact('examinateurs', 'centre'));
+        return view('centre.examinateurs.index', compact('examinateurs', 'centre', 'rattachementsAnac'));
+    }
+
+    /**
+     * Déclare (rattache) un Examinateur ANAC existant au centre connecté.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \App\Services\RattachementExaminateurAnacService  $rattachements
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function rattacherExaminateurAnac(Request $request, RattachementExaminateurAnacService $rattachements)
+    {
+        $this->exigerPersonnelRattachable();
+        $request->validate(['demandeur_id' => 'required|integer|exists:demandeurs,id']);
+
+        $refus = $rattachements->rattacher($this->centreConnecte(), Demandeur::findOrFail($request->demandeur_id));
+
+        return redirect()->route('centre.examinateurs')
+            ->with($refus ? 'error' : 'success', $refus ?: __('trans.rattachement_fait'));
+    }
+
+    /**
+     * Retire un Examinateur ANAC de la liste du centre (historisé).
+     *
+     * @param  int  $id
+     * @param  \App\Services\RattachementExaminateurAnacService  $rattachements
+     * @return \Illuminate\Http\RedirectResponse
+     *
+     * @throws \Illuminate\Database\Eloquent\ModelNotFoundException si le rattachement n'appartient pas au centre
+     */
+    public function retirerExaminateurAnac($id, RattachementExaminateurAnacService $rattachements)
+    {
+        $this->exigerPersonnelRattachable();
+        $rattachement = RattachementExaminateurAnac::where('centre_formation_id', $this->centreConnecte()->id)->findOrFail($id);
+
+        $refus = $rattachements->retirer($rattachement);
+
+        return redirect()->route('centre.examinateurs')
+            ->with($refus ? 'error' : 'success', $refus ?: __('trans.rattachement_retire'));
     }
     
     public function storeExaminateur(Request $request)

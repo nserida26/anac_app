@@ -3,6 +3,7 @@
 namespace Tests\Feature\ExaminateurAnac;
 
 use App\Models\CentreFormation;
+use App\Models\Demande;
 use App\Models\Demandeur;
 use App\Models\DesignationExaminateur;
 use App\Models\Formation;
@@ -11,7 +12,9 @@ use App\Models\SollicitationExaminateur;
 use App\Models\TypeLicence;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\Services\DesignationExaminateurService;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -48,7 +51,11 @@ class ExaminateurAnacTest extends TestCase
         return $user;
     }
 
-    private function titulaire(array $roles = ['user'], bool $licenceValide = true): Demandeur
+    /**
+     * Titulaire avec, par défaut, une licence valide du type A portant une « Qualification instructeur »
+     * passée il y a 6 mois (donc en cours). $examenQualif = null : licence sans qualification instructeur.
+     */
+    private function titulaire(array $roles = ['user'], bool $licenceValide = true, ?string $examenQualif = 'now', ?int $typeLicence = null): Demandeur
     {
         $compte = $this->compte();
         $compte->assignRole($roles);
@@ -57,16 +64,36 @@ class ExaminateurAnacTest extends TestCase
             'adresse' => 'Nouakchott', 'nationalite' => 'Mauritanienne', 'user_id' => $compte->id,
         ]);
         if ($licenceValide) {
-            Licence::forceCreate([
-                'categorie_licence' => 'Pilote', 'machine_licence' => 'Avion', 'type_licence' => 'CPL(A)',
-                'numero_licence' => 'TEST-' . uniqid(), 'np' => $demandeur->np, 'date_naissance' => '1980-01-01',
-                'adresse' => 'Nouakchott', 'nationalite' => 'Mauritanienne', 'signature_dg' => 's', 'signature_dsv' => 's',
-                'cachet' => 'c', 'date_deliverance' => now()->subYear(), 'date_expiration' => now()->addYear(),
-                'demandeur_id' => $demandeur->id, 'licence_valide' => true, 'licence_bloque' => false,
-            ]);
+            $this->licence($demandeur, $typeLicence ?? $this->typeA, $examenQualif === 'now' ? now()->subMonths(6)->toDateString() : $examenQualif);
         }
 
         return $demandeur;
+    }
+
+    /** Licence valide du type donné ; avec une « Qualification instructeur » passée à $dateExamenQualif si fournie. */
+    private function licence(Demandeur $demandeur, int $typeLicence, ?string $dateExamenQualif): void
+    {
+        $demande = Demande::forceCreate([
+            'demandeur_id' => $demandeur->id, 'code' => 'LIC-' . uniqid(), 'date' => now()->toDateString(),
+            'description' => 'test', 'nom_responsable' => 'test', 'type_demande_id' => 1,
+            'type_licence_id' => $typeLicence, 'status' => 'Valider',
+        ]);
+        Licence::forceCreate([
+            'categorie_licence' => 'Pilote', 'machine_licence' => 'Avion', 'type_licence' => 'CPL(A)',
+            'numero_licence' => 'TEST-' . uniqid(), 'np' => $demandeur->np, 'date_naissance' => '1980-01-01',
+            'adresse' => 'Nouakchott', 'nationalite' => 'Mauritanienne', 'signature_dg' => 's', 'signature_dsv' => 's',
+            'cachet' => 'c', 'date_deliverance' => now()->subYear(), 'date_expiration' => now()->addYear(),
+            'demandeur_id' => $demandeur->id, 'demande_id' => $demande->id, 'licence_valide' => true, 'licence_bloque' => false,
+        ]);
+        if ($dateExamenQualif) {
+            DB::table('qualification_demandeurs')->insert([
+                'demande_id' => $demande->id,
+                'qualification_id' => DB::table('qualifications')->where('libelle', DesignationExaminateurService::LIBELLE_QUALIF_INSTRUCTEUR)->value('id'),
+                'centre_formation_id' => CentreFormation::create(['libelle' => 'Centre ' . uniqid()])->id,
+                'lieu' => 'Nouakchott',
+                'date_examen' => $dateExamenQualif,
+            ]);
+        }
     }
 
     /** Change d'acteur : AuthenticateSession déconnecte si la session vient d'un autre compte. */
@@ -252,5 +279,61 @@ class ExaminateurAnacTest extends TestCase
             ->patch(route('examinateur_anac.sollicitations.accepter', $sollicitation))
             ->assertSessionHas('error');
         $this->assertSame(SollicitationExaminateur::ANNULEE, $sollicitation->fresh()->statut);
+    }
+
+    // --- Point 3 : qualification instructeur sur la licence ---
+
+    public function test_refus_sans_qualification_instructeur_sur_la_licence(): void
+    {
+        $titulaire = $this->titulaire(['user', 'instructeur'], true, null);
+
+        $this->enregistrerAutorisation($titulaire)->assertSessionHas('error');
+        $this->assertSame(0, $titulaire->designationsExaminateur()->count());
+    }
+
+    public function test_refus_avec_une_qualification_instructeur_expiree(): void
+    {
+        // Examen il y a 26 mois : la qualification (24 mois, fin de mois) est expirée.
+        $titulaire = $this->titulaire(['user', 'instructeur'], true, now()->subMonths(26)->toDateString());
+
+        $this->enregistrerAutorisation($titulaire)->assertSessionHas('error');
+        $this->assertSame(0, $titulaire->designationsExaminateur()->count());
+    }
+
+    public function test_refus_pour_un_type_de_licence_non_couvert(): void
+    {
+        // Qualification instructeur sur une licence du type A seulement.
+        $titulaire = $this->titulaire(['user', 'instructeur']);
+
+        $this->enregistrerAutorisation($titulaire, ['types_licence' => [$this->typeA, $this->typeB]])->assertSessionHas('error');
+        $this->assertSame(0, $titulaire->designationsExaminateur()->count());
+    }
+
+    public function test_la_fiche_admin_ne_propose_que_les_types_couverts(): void
+    {
+        $titulaire = $this->titulaire(['user', 'instructeur']);
+
+        $page = $this->en($this->compte('admin'))->get(route('demandeurs.show', $titulaire->id))->assertOk();
+
+        $this->assertSame([$this->typeA], $page->viewData('typesLicence')->pluck('id')->all());
+    }
+
+    public function test_une_ancienne_autorisation_non_conforme_est_signalee_a_verifier(): void
+    {
+        // Autorisation ancienne saisie sans qualification (créée directement, comme avant la règle).
+        $titulaire = $this->titulaire(['user', 'instructeur'], true, null);
+        $autorisation = DesignationExaminateur::create([
+            'demandeur_id' => $titulaire->id, 'numero' => 'OLD-' . uniqid(), 'document' => 'x.pdf',
+            'date_debut' => now()->subMonth()->toDateString(), 'date_fin' => now()->addYear()->toDateString(),
+        ]);
+        $autorisation->typesLicence()->sync([$this->typeA]);
+        $conforme = $this->examinateurAutorise()->designationsExaminateur()->first();
+
+        $page = $this->en($this->compte('admin'))->get(route('examinateurs_anac.index', ['statut' => 'a_verifier']))->assertOk();
+
+        $this->assertTrue($page->viewData('aVerifier')->has($autorisation->id));
+        $this->assertFalse($page->viewData('aVerifier')->has($conforme->id));
+        $this->assertSame([$autorisation->id], $page->viewData('autorisations')->pluck('id')->all());
+        $this->assertNotNull($autorisation->fresh(), 'L\'autorisation non conforme n\'est jamais modifiée ni supprimée.');
     }
 }

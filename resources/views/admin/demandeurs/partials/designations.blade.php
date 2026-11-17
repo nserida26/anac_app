@@ -29,8 +29,9 @@
     <p class="text-muted mb-2">@lang('trans.aucune_designation')</p>
 @endforelse
 
-{{-- Contrôle bloquant : seul un instructeur agréé, titulaire d'une licence valide, peut être autorisé. --}}
-@if ($demandeur->estInstructeur() && $demandeur->detientLicenceValide())
+{{-- Contrôle bloquant : instructeur agréé, avec une licence valide portant une qualification instructeur en cours.
+     $typesLicence ne contient que les types ainsi couverts (le serveur revérifie). --}}
+@if ($demandeur->estInstructeur() && $typesLicence->isNotEmpty())
     <form action="{{ route('demandeurs.designations.store', $demandeur) }}" method="POST" enctype="multipart/form-data" class="border rounded p-2">
         @csrf
         <div class="row">
@@ -50,6 +51,7 @@
                     <option value="{{ $typeLicence->id }}" {{ in_array($typeLicence->id, old('types_licence', [])) ? 'selected' : '' }}>{{ $typeLicence->nom }} – {{ $typeLicence->fr }}</option>
                 @endforeach
             </select>
+            <small class="form-text text-muted">@lang('trans.types_licence_qualif_instructeur_aide')</small>
         </div>
         <div class="row">
             <div class="col-6">

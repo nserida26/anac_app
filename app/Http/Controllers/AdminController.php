@@ -739,11 +739,18 @@ class AdminController extends Controller
         return view('admin.demandeLicences.show', compact('reponses', 'checklists', 'examens', 'formations', 'demande', 'demandeur', 'employeur_demandeurs', 'experience_maintenance_demandeurs', 'interruption_demandeurs', 'formation_demandeurs', 'documents', 'entrainement_demandeurs', 'competence_demandeurs', 'experience_demandeurs', 'medical_examinations', 'qualification_demandeurs'));
     }
 
-    public function showDemandeur($id)
+    /**
+     * Fiche d'un titulaire. Pour l'autorisation d'Examinateur ANAC, seuls les types de licence
+     * couverts par une licence valide portant une qualification instructeur en cours sont proposés.
+     *
+     * @param  \App\Services\DesignationExaminateurService $autorisations
+     * @param  int $id
+     * @return \Illuminate\Contracts\View\View
+     */
+    public function showDemandeur(\App\Services\DesignationExaminateurService $autorisations, $id)
     {
-
         $demandeur = Demandeur::with(['user', 'designationsExaminateur.typesLicence'])->findOrFail($id);
-        $typesLicence = TypeLicence::orderBy('id')->get();
+        $typesLicence = TypeLicence::whereIn('id', $autorisations->typesCouverts($demandeur))->orderBy('id')->get();
 
         return view('admin.demandeurs.show', compact('demandeur', 'typesLicence'));
     }

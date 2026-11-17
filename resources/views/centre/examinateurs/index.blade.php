@@ -110,6 +110,79 @@
             </div>
         </div>
     </div>
+
+    {{-- Examinateurs ANAC déclarés par le centre (uniquement pour un centre de formation, pas pour le centre médical) --}}
+    @isset($rattachementsAnac)
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-user-tie mr-2"></i>@lang('trans.examinateurs_anac_rattaches')</h3>
+                </div>
+                <div class="card-body">
+                    <form action="{{ route('centre.examinateurs_anac.rattacher') }}" method="POST" id="formRattachementAnac" class="mb-3">
+                        @csrf
+                        <x-recherche-titulaire :url="route('centre.recherche.titulaires')" id="rechercheExaminateurAnac" :label="__('trans.declarer_examinateur_anac')" />
+                        <input type="hidden" name="demandeur_id" id="rattachement_demandeur_id">
+                        <div class="alert alert-light border py-2 clearfix" id="examinateurAnacChoisi" style="display: none;">
+                            <button type="submit" class="btn btn-primary btn-sm float-right"><i class="fas fa-plus"></i> @lang('trans.rattacher')</button>
+                            <i class="fas fa-user-check text-success"></i> <span class="nom"></span>
+                        </div>
+                        <small class="text-muted">@lang('trans.declarer_examinateur_anac_aide')</small>
+                    </form>
+
+                    <table class="table table-hover table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>@lang('trans.name')</th>
+                                <th>@lang('trans.numero_autorisation')</th>
+                                <th>@lang('trans.types_licence_autorises')</th>
+                                <th>@lang('trans.date_expiration_autorisation')</th>
+                                <th>@lang('trans.status')</th>
+                                <th>@lang('trans.actions')</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($rattachementsAnac as $rattachement)
+                                @php
+                                    $autorisations = optional($rattachement->examinateur)->designationsExaminateur ?? collect();
+                                    // Autorisation affichée : en vigueur si possible, sinon la plus récente
+                                    $autorisation = $autorisations->first->estEnVigueur() ?? $autorisations->sortByDesc('date_fin')->first();
+                                @endphp
+                                <tr>
+                                    <td>{{ optional($rattachement->examinateur)->np }}</td>
+                                    <td>{{ optional($autorisation)->numero ?? '—' }}</td>
+                                    <td>{{ $autorisation ? $autorisation->typesLicence->pluck('nom')->implode(', ') : '—' }}</td>
+                                    <td>{{ $autorisation ? $autorisation->date_fin->format('d/m/Y') : '—' }}</td>
+                                    <td>
+                                        @if ($rattachement->autorisation_en_vigueur)
+                                            <span class="badge badge-success">@lang('trans.actif')</span>
+                                        @elseif ($autorisation && $autorisation->retiree_le)
+                                            <span class="badge badge-secondary">@lang('trans.autorisation_retiree')</span>
+                                        @else
+                                            <span class="badge badge-warning">@lang('trans.autorisation_expiree')</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        <form action="{{ route('centre.examinateurs_anac.retirer', $rattachement->id) }}" method="POST"
+                                              data-confirmation="{{ __('trans.confirmer_retrait_rattachement') }}"
+                                              onsubmit="return confirm(this.dataset.confirmation)">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">@lang('trans.retirer')</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="text-center text-muted">@lang('trans.aucun_examinateur_anac_rattache')</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endisset
 </div>
 
 {{-- Modal pour ajouter un examinateur --}}
@@ -247,6 +320,15 @@ $(document).ready(function() {
             toastr.error('@lang("trans.end_date_must_be_after_start_date")');
             $(this).val('');
         }
+    });
+
+    // Déclaration d'un Examinateur ANAC : le serveur vérifie que la personne choisie est bien autorisée
+    $(document).on('titulaire:choisi', function (e, titulaire, composant) {
+        if (composant !== 'rechercheExaminateurAnac') {
+            return;
+        }
+        $('#rattachement_demandeur_id').val(titulaire.id);
+        $('#examinateurAnacChoisi').show().find('.nom').text(titulaire.np + (titulaire.licence_number ? ' – ' + titulaire.licence_number : ''));
     });
 });
 </script>
