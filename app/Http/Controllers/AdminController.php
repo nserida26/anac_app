@@ -1024,10 +1024,12 @@ class AdminController extends Controller
                 ->get();
             $competence_demandeur = $expirationService->competenceLinguistiqueCourante($demande);
 
+            // La date imprimée est recalculée à partir des qualifications et du
+            // contrôle de compétence linguistique (la première qui expire), afin de
+            // ne pas afficher une date enregistrée devenue obsolète.
+            $dateExpiration = $expirationService->calculer($demande) ?? $licence->date_expiration;
 
-
-
-            return view('admin.licences.preview', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'qualification_rpas', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat'));
+            return view('admin.licences.preview', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'qualification_rpas', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat', 'dateExpiration'));
         } else {
             return redirect()->back()->with('error', 'Licence n\' est pas encore valide.');
         }
@@ -1302,11 +1304,11 @@ class AdminController extends Controller
         // La validation (7) a une durée fixe de 12 mois et la carte stagiaire (8)
         // n'expire pas selon les qualifications/compétences.
         if (!in_array($demande->typeDemande->id, array(7, 8))) {
-            $minDate = $expirationService->calculer($demande);
-            if (is_null($minDate)) {
+            $dateExpirationCalculee = $expirationService->calculer($demande);
+            if (is_null($dateExpirationCalculee)) {
                 return back()->with('error', "Impossible de calculer la date d'expiration : la demande ne contient aucune qualification ni compétence avec une date valide.");
             }
-            $dateExpiration = $minDate->format('Y-m-d');
+            $dateExpiration = $dateExpirationCalculee->format('Y-m-d');
         }
 
         $licenseId = '';

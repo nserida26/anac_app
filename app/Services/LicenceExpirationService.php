@@ -9,7 +9,9 @@ use Carbon\Carbon;
 /**
  * Source unique de la règle de calcul de la date d'expiration d'une licence :
  * la plus proche entre l'expiration des qualifications et celle du contrôle
- * de compétence linguistique (ELP) le plus récent.
+ * de compétence linguistique (ELP) le plus récent. La licence expire donc avec
+ * le premier de ces éléments qui expire (ex. qualification au 30/06/2027 et
+ * ELP au 08/11/2029 → 30/06/2027).
  */
 class LicenceExpirationService
 {

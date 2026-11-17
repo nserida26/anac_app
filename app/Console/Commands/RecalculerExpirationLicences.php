@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 class RecalculerExpirationLicences extends Command
 {
     protected $signature = 'licences:recalculer-expiration {--force : Enregistrer les changements au lieu d\'une simple simulation}';
-    protected $description = "Ramène la date d'expiration des licences enregistrées sur la règle actuelle (qualifications + compétence linguistique). Ne fait qu'avancer une date trop tardive, jamais la repousser.";
+    protected $description = "Ramène la date d'expiration des licences enregistrées sur la règle actuelle (la plus proche entre qualifications et compétence linguistique). Ne fait qu'avancer une date trop tardive, jamais la repousser.";
 
     public function handle(LicenceExpirationService $expirationService): int
     {

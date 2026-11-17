@@ -182,7 +182,7 @@
                         $date_deliverance = Carbon::parse($licence->date_deliverance);
                         $date_deliverance = $date_deliverance->format('d-m-Y');
 
-                        $date_expiration = Carbon::parse($licence->date_expiration);
+                        $date_expiration = Carbon::parse($dateExpiration ?? $licence->date_expiration);
                         $date_expiration = $date_expiration->format('d-m-Y');
 
                         $date_mise_a_jour = Carbon::parse($licence->date_mise_a_jour);
