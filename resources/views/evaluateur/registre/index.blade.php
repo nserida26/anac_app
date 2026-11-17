@@ -69,6 +69,7 @@
                                 <th scope="col">@lang('trans.validity')</th>
                                 <th scope="col">@lang('trans.centre_ou_examinateur')</th>
                                 <th scope="col">@lang('trans.evaluateur_ayant_valide')</th>
+                                <th scope="col" class="text-right"><span class="sr-only">@lang('trans.actions')</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -97,10 +98,20 @@
                                     <td data-label="@lang('trans.evaluateur_ayant_valide')">
                                         {{ $ligne->evaluateur ?? __('trans.non_validee') }}
                                     </td>
+                                    <td>
+                                        <div class="anac-actions justify-content-end">
+                                            <button type="button" class="btn anac-action anac-action--blue anac-action--hint"
+                                                data-toggle="modal" data-target="#titulaireInfos-{{ $ligne->demandeur_id }}"
+                                                aria-label="@lang('trans.infos_titulaire')">
+                                                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                                <span>@lang('trans.infos_titulaire')</span>
+                                            </button>
+                                        </div>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7">
+                                    <td colspan="8">
                                         <div class="anac-empty">
                                             <i class="far fa-folder-open" aria-hidden="true"></i>
                                             <p class="mb-0">
@@ -115,6 +126,16 @@
                         </tbody>
                     </table>
                 </div>
+
+                {{-- Fiches hors du tableau : un <div> dans un <tbody> est du HTML invalide et le
+                     navigateur en extrait le contenu (table des licences rendue dans la page). --}}
+                @foreach ($lignes as $ligne)
+                    @include('evaluateur.registre.partials.infos-modal', [
+                        'ligne' => $ligne,
+                        'licences' => $licencesParTitulaire->get($ligne->demandeur_id, collect()),
+                        'registre' => $registre,
+                    ])
+                @endforeach
             </div>
 
             @if ($lignes->hasPages())

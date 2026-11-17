@@ -25,6 +25,9 @@ class RegistreController extends Controller
             'echeance_du', 'echeance_au', 'visite_du', 'visite_au',
         ]), $perPage);
 
+        // Licences des titulaires de la page, pour la fiche affichée par la modale « infos ».
+        $licencesParTitulaire = $registre->licencesParTitulaire($lignes->pluck('demandeur_id')->all());
+
         // Types de licence proposés dans la modale de filtres (liste courte).
         $typesLicence = Licence::query()->distinct()->orderBy('type_licence')->pluck('type_licence');
 
@@ -37,7 +40,8 @@ class RegistreController extends Controller
             'layout',
             'perPage',
             'perPageOptions',
-            'typesLicence'
+            'typesLicence',
+            'licencesParTitulaire'
         ));
     }
 }

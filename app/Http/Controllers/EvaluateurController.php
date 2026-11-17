@@ -13,6 +13,7 @@ use App\Models\Licence;
 use App\Models\User;
 use App\Services\LicenseApplicationNotificationService;
 use App\Services\RapportMedicalService;
+use App\Services\RapportsTransmisService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -48,7 +49,28 @@ class EvaluateurController extends Controller
         $totalATraiter = ExamenMedical::transmis()->where('valider_evaluateur', false)->count();
         $totalTraites = ExamenMedical::transmis()->where('valider_evaluateur', true)->count();
 
-        return view('evaluateur.index', compact('visitesATraiter', 'totalATraiter', 'totalTraites'));
+        // Indicateurs de retard et de production du mois.
+        $service = app(RapportsTransmisService::class);
+        $rapportsEnRetard = $service->compterEnRetard();
+        $rapportsTraitesMois = $service->compterValidesCeMois();
+
+        $alertes = [];
+        if ($rapportsEnRetard > 0) {
+            $alertes[] = [
+                'texte' => trans_choice('trans.alerte_rapports_retard', $rapportsEnRetard, ['nombre' => $rapportsEnRetard]),
+                'route' => 'evaluateur.rapports.index',
+                'parametres' => ['onglet' => 'a_traiter', 'retard' => 1],
+            ];
+        }
+
+        return view('evaluateur.index', compact(
+            'visitesATraiter',
+            'totalATraiter',
+            'totalTraites',
+            'rapportsEnRetard',
+            'rapportsTraitesMois',
+            'alertes'
+        ));
     }
 
     /**
@@ -93,6 +115,7 @@ class EvaluateurController extends Controller
             $request->input('source'),
             $request->input('du'),
             $request->input('au'),
+            $request->boolean('retard') ? 'retard' : null,
         ])->filter(fn ($valeur) => ! is_null($valeur) && $valeur !== '')->count();
 
         return view('evaluateur.rapports.index', compact(
@@ -130,6 +153,12 @@ class EvaluateurController extends Controller
 
         return ExamenMedical::transmis()
             ->where('valider_evaluateur', $traites)
+            // Rapports sans avis depuis plus de DELAI_AVIS_JOURS (onglet « à traiter »).
+            ->when($request->boolean('retard'), fn ($q) => $q->whereDate(
+                'date_examen',
+                '<',
+                today()->subDays(RapportsTransmisService::DELAI_AVIS_JOURS)->toDateString()
+            ))
             ->with(['demandeur.user', 'demandeur.licences', 'demandeur.compagnie', 'examinateur', 'centreMedical'])
             ->when(mb_strlen($recherche) >= 2, function ($q) use ($recherche) {
                 // Recherche unique : nom, n° de licence, employeur (opérateur ou employeur déclaré),

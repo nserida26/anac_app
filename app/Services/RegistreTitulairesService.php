@@ -99,7 +99,35 @@ class RegistreTitulairesService
         return $echeance <= today()->addDays(self::SEUIL_ALERTE_JOURS)->toDateString() ? 'bientot' : 'valide';
     }
 
-    /** Dernière visite de chaque titulaire, avec son n° de licence le plus récent. */
+    /**
+     * Licences détenues par les titulaires d'une page du registre, groupées par
+     * titulaire : une seule requête, triées de l'expiration la plus lointaine à la
+     * plus proche.
+     *
+     * @param  array<int, int|string> $demandeurIds Identifiants des titulaires affichés.
+     * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection>
+     */
+    public function licencesParTitulaire(array $demandeurIds)
+    {
+        if ($demandeurIds === []) {
+            return collect();
+        }
+
+        return DB::table('licences')
+            ->select([
+                'demandeur_id', 'type_licence', 'categorie_licence', 'numero_licence',
+                'date_deliverance', 'date_expiration', 'licence_valide', 'licence_bloque',
+            ])
+            ->whereIn('demandeur_id', $demandeurIds)
+            ->orderByDesc('date_expiration')
+            ->get()
+            ->groupBy('demandeur_id');
+    }
+
+    /**
+     * Dernière visite de chaque titulaire, avec son n° de licence le plus récent et
+     * les informations d'identité affichées par la fiche du titulaire.
+     */
     private function registre(): Builder
     {
         $classees = DB::query()->fromSub($this->visites(), 'v')
@@ -107,8 +135,12 @@ class RegistreTitulairesService
 
         return DB::table('demandeurs as dem')
             ->joinSub($classees, 'r', fn ($j) => $j->on('r.demandeur_id', '=', 'dem.id')->where('r.rang', '=', 1))
+            ->leftJoin('compagnies as co', 'co.id', '=', 'dem.compagnie_id')
             ->selectRaw('dem.id AS demandeur_id, dem.np, r.date_examen, r.validite, r.lieu, r.nature, r.evaluateur, r.source,
                 DATE_ADD(r.date_examen, INTERVAL r.validite MONTH) AS echeance,
+                dem.photo, dem.dossier, dem.date_naissance, dem.lieu_naissance, dem.nationalite,
+                dem.adresse, dem.adresse_employeur, dem.is_instructeur,
+                CONVERT(co.nom_entreprise USING utf8mb4) AS compagnie,
                 (SELECT l.numero_licence FROM licences l WHERE l.demandeur_id = dem.id ORDER BY l.date_expiration DESC LIMIT 1) AS numero_licence');
     }
 

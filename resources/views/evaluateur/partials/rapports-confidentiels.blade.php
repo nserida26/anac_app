@@ -22,7 +22,7 @@
                 :per-page="$perPage" :active-filter-count="$activeFilterCount"
                 placeholder="@lang('trans.recherche_rapports_placeholder')"
                 filter-target="rapportsFiltersModal"
-                :parametres="['onglet' => $onglet, 'licence' => $licence, 'validite' => $validite, 'employeur' => $employeur]"
+                :parametres="['onglet' => $onglet, 'licence' => $licence, 'validite' => $validite, 'employeur' => $employeur, 'retard' => request('retard')]"
                 :reset-url="route('evaluateur.rapports.index')" />
         </x-slot>
     </x-anac-card-header>
@@ -188,6 +188,12 @@
                 @lang('trans.traites') ({{ $totalTraites }})
             </option>
         </select>
+    </div>
+
+    <div class="form-group custom-control custom-checkbox mb-3">
+        <input type="checkbox" class="custom-control-input" name="retard" id="filter_rapport_retard"
+            value="1" {{ request('retard') ? 'checked' : '' }}>
+        <label class="custom-control-label" for="filter_rapport_retard">@lang('trans.filtre_retard_15j')</label>
     </div>
 
     <div class="form-group">
