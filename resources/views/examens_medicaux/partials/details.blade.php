@@ -1,6 +1,7 @@
 {{--
     Détail d'un rapport médical, partagé par l'examinateur, le centre d'expertise médicale,
-    l'évaluateur et la SMA. Les fichiers passent par la route sécurisée examens-medicaux.document.
+    l'évaluateur et la SMA. Les fichiers passent par la route sécurisée examens-medicaux.document ;
+    seuls les liens autorisés (ExamenMedicalPolicy::voirDocument) sont affichés : la SMA ne voit que l'attestation.
 --}}
 @php
     $lienDocument = fn ($document) => route('examens-medicaux.document', ['examen' => $examen, 'document' => $document]);
@@ -50,10 +51,11 @@
         <tr>
             <th>@lang($libelle)</th>
             <td>
-                @if ($examen->{$document})
+                @if ($examen->{$document} && auth()->user()->can('voirDocument', [$examen, $document]))
                     <a href="{{ $lienDocument($document) }}" target="_blank" class="btn btn-primary btn-sm">
                         <i class="fas fa-eye"></i> @lang('trans.view')
                     </a>
+                    @include('examens_medicaux.partials.badge-confidentiel', ['document' => $document])
                 @else
                     -
                 @endif
@@ -96,13 +98,14 @@
                 <td style="white-space: pre-line">{{ $examen->observations_evaluateur }}</td>
             </tr>
         @endif
-        @if ($examen->rapport_evaluateur)
+        @if ($examen->rapport_evaluateur && auth()->user()->can('voirDocument', [$examen, 'rapport_evaluateur']))
             <tr>
                 <th>@lang('trans.report_by_evaluator')</th>
                 <td>
                     <a href="{{ $lienDocument('rapport_evaluateur') }}" target="_blank" class="btn btn-primary btn-sm">
                         <i class="fas fa-eye"></i> @lang('trans.view')
                     </a>
+                    @include('examens_medicaux.partials.badge-confidentiel')
                 </td>
             </tr>
         @endif

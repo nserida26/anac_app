@@ -2116,4 +2116,6 @@ return [
     'rattachement_pas_examinateur_anac' => 'This person is not an ANAC examiner.',
     'rattachement_deja_fait' => 'This ANAC examiner is already declared by the centre.',
     'rattachement_deja_retire' => 'This ANAC examiner is already removed from the list.',
+    // Rapport médical : mention des documents réservés à l'évaluateur
+    'document_confidentiel' => 'Confidential document',
 ];

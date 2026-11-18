@@ -50,6 +50,7 @@
                                             <i class="fas fa-file-pdf" aria-hidden="true"></i>
                                             <span>@lang('trans.' . $document)</span>
                                         </a>
+                                        @include('examens_medicaux.partials.badge-confidentiel', ['document' => $document])
                                     @endif
                                 @endforeach
                             </td>

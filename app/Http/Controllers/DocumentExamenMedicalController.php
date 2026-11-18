@@ -7,7 +7,7 @@ use App\Models\ExamenMedical;
 
 /**
  * Seul accès aux fichiers d'un rapport médical (disque privé) : les droits sont
- * vérifiés à chaque demande par ExamenMedicalPolicy::view.
+ * vérifiés à chaque demande, document par document, par ExamenMedicalPolicy::voirDocument.
  */
 class DocumentExamenMedicalController extends Controller
 {
@@ -16,7 +16,7 @@ class DocumentExamenMedicalController extends Controller
     public function __invoke(ExamenMedical $examen, string $document)
     {
         abort_unless(in_array($document, ExamenMedical::DOCUMENTS, true) && $examen->{$document}, 404);
-        $this->authorize('view', $examen);
+        $this->authorize('voirDocument', [$examen, $document]);
 
         return $this->servirDocumentPrive(ExamenMedical::DISQUE, $examen->{$document});
     }

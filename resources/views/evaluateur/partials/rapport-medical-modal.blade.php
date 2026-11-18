@@ -128,6 +128,7 @@
                                             <i class="fas fa-file-pdf" aria-hidden="true"></i>
                                             <span>@lang($libelle)</span>
                                         </a>
+                                        @include('examens_medicaux.partials.badge-confidentiel', ['document' => $document])
                                     @endif
                                 @endforeach
                                 @unless ($examen->attestation || $examen->rapport || $examen->rapport_evaluateur)

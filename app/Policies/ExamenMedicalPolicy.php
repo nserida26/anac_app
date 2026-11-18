@@ -10,6 +10,8 @@ use Illuminate\Auth\Access\HandlesAuthorization;
  * Un rapport médical n'est visible que par son auteur (l'examinateur individuel,
  * ou le centre d'expertise médicale qui l'a envoyé), par l'évaluateur et par la
  * SMA ; chacun n'agit qu'à son étape du circuit.
+ * Les fichiers confidentiels (rapport médical, rapport de l'évaluateur) restent
+ * fermés à la SMA, qui ne consulte que l'attestation (voir voirDocument).
  */
 class ExamenMedicalPolicy
 {
@@ -19,6 +21,28 @@ class ExamenMedicalPolicy
     {
         return $this->estAuteur($user, $examen)
             || ($examen->estTransmis() && $user->hasAnyRole(['evaluateur', 'sma']));
+    }
+
+    /**
+     * Ouvrir un fichier du rapport : l'auteur et, une fois transmis, l'évaluateur
+     * ouvrent tout ; la SMA n'ouvre que les documents non confidentiels (l'attestation).
+     *
+     * @param  User  $user  Compte connecté.
+     * @param  ExamenMedical  $examen  Rapport médical.
+     * @param  string  $document  Nom de colonne (voir ExamenMedical::DOCUMENTS).
+     * @return bool
+     */
+    public function voirDocument(User $user, ExamenMedical $examen, string $document): bool
+    {
+        if ($this->estAuteur($user, $examen)) {
+            return true;
+        }
+        if (!$examen->estTransmis()) {
+            return false;
+        }
+
+        return $user->hasRole('evaluateur')
+            || ($user->hasRole('sma') && !ExamenMedical::estConfidentiel($document));
     }
 
     /** Modifier, supprimer ou transmettre : l'auteur, tant que le rapport n'est pas transmis. */

@@ -21,6 +21,12 @@ class ExamenMedical extends Model
     /** Documents téléchargeables, par nom de colonne. */
     public const DOCUMENTS = ['rapport', 'attestation', 'rapport_evaluateur'];
 
+    /**
+     * Documents confidentiels (données de santé) : réservés à l'évaluateur médical
+     * de l'ANAC et à l'auteur du rapport ; la SMA ne consulte que l'attestation.
+     */
+    public const DOCUMENTS_CONFIDENTIELS = ['rapport', 'rapport_evaluateur'];
+
     public const AVIS = ['valide', 'reserve', 'suggestion'];
 
     protected $table = 'examens_medicaux';
@@ -37,6 +43,17 @@ class ExamenMedical extends Model
         'valider_evaluateur' => 'boolean',
         'valider_sma' => 'boolean',
     ];
+
+    /**
+     * Le document porte-t-il la mention « Document confidentiel » ?
+     *
+     * @param  string  $document  Nom de colonne (voir DOCUMENTS).
+     * @return bool
+     */
+    public static function estConfidentiel(string $document): bool
+    {
+        return in_array($document, self::DOCUMENTS_CONFIDENTIELS, true);
+    }
 
     public function demandeur()
     {
