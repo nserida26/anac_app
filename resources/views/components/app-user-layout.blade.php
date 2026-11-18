@@ -182,6 +182,12 @@
                 'label' => __('trans.license_applications'),
             ];
             $adminNav[] = [
+                'route' => 'demandeurs',
+                'active' => ['demandeurs', 'demandeurs.*'],
+                'icon' => 'fas fa-folder-open',
+                'label' => __('trans.applicants'),
+            ];
+            $adminNav[] = [
                 'route' => 'licences',
                 'active' => ['licences', 'licences.*'],
                 'icon' => 'fas fa-id-card',
@@ -224,7 +230,10 @@
                 'items' => array_values(array_filter([
                     $canDsv ? ['route' => 'evaluateurs.index', 'active' => ['evaluateurs.*'], 'icon' => 'fas fa-user-check', 'label' => __('trans.evaluators')] : null,
                     $canDsv ? ['route' => 'examinateurs.index', 'active' => ['examinateurs.*'], 'icon' => 'fas fa-user-md', 'label' => __('trans.medical_examiners')] : null,
-                    $canDsv ? ['route' => 'admin.examinateurs.index', 'active' => ['admin.examinateurs.*'], 'icon' => 'fas fa-user-tie', 'label' => __('trans.examiners')] : null,
+                    // Même écran pour les deux types d'examinateurs de centre : le paramètre type les distingue.
+                    $canDsv ? ['route' => 'admin.examinateurs.index', 'query' => ['type' => ''], 'active' => ['admin.examinateurs.*'], 'icon' => 'fas fa-user-tie', 'label' => __('trans.examinateurs_centres_formation')] : null,
+                    $canDsv ? ['route' => 'admin.examinateurs.index', 'params' => ['type' => 'medical'], 'query' => ['type' => 'medical'], 'active' => ['admin.examinateurs.*'], 'icon' => 'fas fa-user-nurse', 'label' => __('trans.examinateurs_centres_medicaux')] : null,
+                    $canDsv ? ['route' => 'examinateurs_anac.index', 'active' => ['examinateurs_anac.*'], 'icon' => 'fas fa-award', 'label' => __('trans.examinateurs_anac')] : null,
                     $canDsv ? ['route' => 'autorites.index', 'active' => ['autorites.*'], 'icon' => 'fas fa-check', 'label' => __('trans.autorites')] : null,
                     $canDsv ? ['route' => 'admin.centres-expertise-medicale.index', 'active' => ['admin.centres-expertise-medicale.*'], 'icon' => 'fas fa-hospital', 'label' => __('trans.medical_expertise_centres')] : null,
                     $canDsv ? ['route' => 'centre-formations.index', 'active' => ['centre-formations.*'], 'icon' => 'fas fa-school', 'label' => __('trans.training_center')] : null,
@@ -251,6 +260,7 @@
                 'items' => array_values(array_filter([
                     $canDsv ? ['route' => 'validations', 'active' => ['validations', 'validations.*'], 'icon' => 'fas fa-check-circle', 'label' => __('trans.validations')] : null,
                     $canDsv ? ['route' => 'cartes', 'active' => ['cartes', 'cartes.*'], 'icon' => 'fas fa-address-card', 'label' => __('trans.cards')] : null,
+                    $canDsv ? ['route' => 'declarations_formation.index', 'active' => ['declarations_formation.*'], 'icon' => 'fas fa-paper-plane', 'label' => __('trans.declarations_formation')] : null,
                     $canVi ? ['route' => 'autorisations', 'active' => ['autorisations', 'autorisations.*'], 'icon' => 'fas fa-file-contract', 'label' => __('trans.autorisations')] : null,
                     $canVr ? ['route' => 'approbations', 'active' => ['approbations', 'approbations.*'], 'icon' => 'fas fa-stamp', 'label' => __('trans.approbations')] : null,
                 ])),
@@ -260,6 +270,21 @@
         $adminManage = array_filter($adminGroups, function ($group) {
             return ! empty($group['items']);
         });
+
+        // Entrée active : route reconnue et, si l'entrée en précise, mêmes paramètres d'URL
+        // (ex. type=medical) ; une valeur vide attend l'absence du paramètre.
+        $adminActif = function (array $item): bool {
+            if (! request()->routeIs(...$item['active'])) {
+                return false;
+            }
+            foreach ($item['query'] ?? [] as $cle => $valeur) {
+                if ((string) request()->query($cle, '') !== (string) $valeur) {
+                    return false;
+                }
+            }
+
+            return true;
+        };
 
         // Titre et icône de l'en-tête de page : les vues /admin historiques
         // renseignent un contentheader générique, la route est donc plus fiable.
@@ -280,6 +305,8 @@
             ['evaluateurs.*', 'trans.evaluators', 'fas fa-user-check'],
             ['examinateurs.*', 'trans.examiners', 'fas fa-user-md'],
             ['admin.examinateurs.*', 'trans.examiners', 'fas fa-user-tie'],
+            ['examinateurs_anac.*', 'trans.examinateurs_anac', 'fas fa-award'],
+            ['declarations_formation.*', 'trans.declarations_formation', 'fas fa-paper-plane'],
             ['autorites.*', 'trans.autorites', 'fas fa-check'],
             ['admin.centres-expertise-medicale.*', 'trans.medical_expertise_centres', 'fas fa-hospital'],
             ['centre-formations.*', 'trans.training_center', 'fas fa-school'],
@@ -407,8 +434,8 @@
         <nav class="anac-topbar__nav">
             @if ($isAdminSpace)
                 @foreach ($adminNav as $item)
-                    <a href="{{ route($item['route']) }}"
-                       class="anac-topbar__link {{ request()->routeIs(...$item['active']) ? 'is-active' : '' }}">
+                    <a href="{{ route($item['route'], $item['params'] ?? []) }}"
+                       class="anac-topbar__link {{ $adminActif($item) ? 'is-active' : '' }}">
                         <i class="{{ $item['icon'] }}"></i> {{ $item['label'] }}
                     </a>
                 @endforeach
@@ -427,8 +454,8 @@
                                         <i class="{{ $group['icon'] }}"></i> {{ $group['label'] }}
                                     </p>
                                     @foreach ($group['items'] as $item)
-                                        <a class="dropdown-item {{ request()->routeIs(...$item['active']) ? 'active' : '' }}"
-                                           href="{{ route($item['route']) }}">
+                                        <a class="dropdown-item {{ $adminActif($item) ? 'active' : '' }}"
+                                           href="{{ route($item['route'], $item['params'] ?? []) }}">
                                             <i class="{{ $item['icon'] }}"></i> {{ $item['label'] }}
                                         </a>
                                     @endforeach
