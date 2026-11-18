@@ -40,7 +40,12 @@
                     @forelse ($examens as $examen)
                         <tr>
                             <td>{{ $examen->demandeur->np ?? '-' }}</td>
-                            <td>{{ optional($examen->examinateur)->nom_complet ?? '-' }}</td>
+                            <td>
+                                {{ optional($examen->examinateur)->nom_complet ?? '-' }}
+                                @unless ($examen->centre_medical_id)
+                                    <br><span class="badge badge-info">@lang('trans.saisi_par_examinateur')</span>
+                                @endunless
+                            </td>
                             <td>{{ $examen->date_examen }}</td>
                             <td>{{ $examen->aptitude }}</td>
                             <td>

@@ -51,7 +51,12 @@
                                     @foreach ($examens as $examen)
                                         <tr>
                                             <td>{{ $examen->id }}</td>
-                                            <td>{{ $examen->demandeur->np }}</td>
+                                            <td>
+                                                {{ $examen->demandeur->np }}
+                                                @if ($examen->centre_medical_id)
+                                                    <br><span class="badge badge-info">@lang('trans.saisi_par_centre', ['centre' => optional($examen->centreMedical)->libelle])</span>
+                                                @endif
+                                            </td>
                                             <td>{{ $examen->date_examen }}</td>
                                             <td>{{ $examen->aptitude }}</td>
 
@@ -59,7 +64,8 @@
 
                                                 <a href="{{ route('examinateur.show', $examen) }}"
                                                     class="btn btn-info btn-sm">@lang('trans.view')</a>
-                                                @if (!$examen->valider_examinateur)
+                                                {{-- Auteur seulement, tant que le rapport n'est pas transmis (saisi par le centre : lecture seule) --}}
+                                                @can('update', $examen)
                                                     <a href="{{ route('examinateur.edit', $examen) }}"
                                                         class="btn btn-primary btn-sm">@lang('trans.edit')</a>
 
@@ -77,7 +83,7 @@
                                                         <button type="submit" class="btn btn-danger btn-sm"
                                                             onclick="return confirm('Confirmer la suppression ?')">@lang('trans.destroy')</button>
                                                     </form>
-                                                @endif
+                                                @endcan
 
 
                                             </td>

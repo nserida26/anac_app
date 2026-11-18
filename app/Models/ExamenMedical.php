@@ -92,10 +92,37 @@ class ExamenMedical extends Model
         return $query->where('valider_examinateur', true);
     }
 
-    /** Rapports d'un examinateur individuel (pas ceux envoyés par un centre pour lui). */
-    public function scopeDeLExaminateurIndividuel($query, Examinateur $examinateur)
+    /**
+     * Rapports visibles dans le compte d'un examinateur : les siens et ceux que son
+     * centre d'expertise a saisis en son nom (ces derniers en lecture seule).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  Examinateur  $examinateur  Fiche de l'examinateur connecté.
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeVisiblesPourExaminateur($query, Examinateur $examinateur)
     {
-        return $query->where('examinateur_id', $examinateur->id)->whereNull('centre_medical_id');
+        return $query->where('examinateur_id', $examinateur->id);
+    }
+
+    /**
+     * Rapports visibles dans le compte d'un centre d'expertise : ceux qu'il a saisis,
+     * et ceux saisis par un examinateur actuellement rattaché au centre (lecture seule).
+     * La visibilité suit le rattachement : un examinateur détaché emporte ses rapports.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  CentreMedical  $centre  Centre du compte connecté.
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeVisiblesPourCentre($query, CentreMedical $centre)
+    {
+        return $query->where(function ($q) use ($centre) {
+            $q->where('centre_medical_id', $centre->id)
+                ->orWhere(function ($q) use ($centre) {
+                    $q->whereNull('centre_medical_id')
+                        ->whereHas('examinateur', fn ($e) => $e->where('centre_medical_id', $centre->id));
+                });
+        });
     }
 
     public function scopeDuCentre($query, CentreMedical $centre)

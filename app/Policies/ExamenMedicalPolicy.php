@@ -12,6 +12,8 @@ use Illuminate\Auth\Access\HandlesAuthorization;
  * SMA ; chacun n'agit qu'à son étape du circuit.
  * Les fichiers confidentiels (rapport médical, rapport de l'évaluateur) restent
  * fermés à la SMA, qui ne consulte que l'attestation (voir voirDocument).
+ * L'examinateur et son centre d'expertise de rattachement voient aussi, en lecture
+ * seule, les rapports saisis par l'autre (voir estPartenaire).
  */
 class ExamenMedicalPolicy
 {
@@ -20,6 +22,7 @@ class ExamenMedicalPolicy
     public function view(User $user, ExamenMedical $examen): bool
     {
         return $this->estAuteur($user, $examen)
+            || $this->estPartenaire($user, $examen)
             || ($examen->estTransmis() && $user->hasAnyRole(['evaluateur', 'sma']));
     }
 
@@ -34,7 +37,7 @@ class ExamenMedicalPolicy
      */
     public function voirDocument(User $user, ExamenMedical $examen, string $document): bool
     {
-        if ($this->estAuteur($user, $examen)) {
+        if ($this->estAuteur($user, $examen) || $this->estPartenaire($user, $examen)) {
             return true;
         }
         if (!$examen->estTransmis()) {
@@ -76,6 +79,29 @@ class ExamenMedicalPolicy
     public function validerSma(User $user, ExamenMedical $examen): bool
     {
         return $user->hasRole('sma') && $examen->valider_evaluateur && !$examen->valider_sma;
+    }
+
+    /**
+     * Partenaire du rapport (lecture seule, documents confidentiels compris) :
+     *  - le centre d'expertise, pour un rapport saisi par un examinateur qui lui est rattaché ;
+     *  - l'examinateur, pour un rapport saisi en son nom par un centre.
+     *
+     * @param  User  $user  Compte connecté.
+     * @param  ExamenMedical  $examen  Rapport médical.
+     * @return bool
+     */
+    private function estPartenaire(User $user, ExamenMedical $examen): bool
+    {
+        if ($examen->centre_medical_id) {
+            return $user->hasRole('examinateur')
+                && (int) optional($user->examinateur)->id === (int) $examen->examinateur_id;
+        }
+
+        $centreRattachement = optional($examen->examinateur)->centre_medical_id;
+
+        return $centreRattachement
+            && $user->hasRole('centre_medical')
+            && (int) optional($user->centreMedical)->id === (int) $centreRattachement;
     }
 
     private function estAuteur(User $user, ExamenMedical $examen): bool

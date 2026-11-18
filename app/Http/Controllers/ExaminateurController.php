@@ -20,8 +20,8 @@ class ExaminateurController extends Controller
         $examinateur = $user->examinateur;
         if(!empty($examinateur)){
             $demandeurs = Demandeur::distinct()->get();
-            // Uniquement ses propres rapports (pas ceux des autres examinateurs ni des centres).
-            $examens = ExamenMedical::deLExaminateurIndividuel($examinateur)->with(['demandeur', 'examinateur'])->latest()->get();
+            // Ses rapports et ceux que son centre d'expertise a saisis en son nom (lecture seule).
+            $examens = ExamenMedical::visiblesPourExaminateur($examinateur)->with(['demandeur', 'examinateur', 'centreMedical'])->latest()->get();
             return view('examinateur.index', compact('examens', 'demandeurs'));
         } else {
             return redirect()->back()->with('error', 'Aucun examinateur n’est associé à votre compte.');

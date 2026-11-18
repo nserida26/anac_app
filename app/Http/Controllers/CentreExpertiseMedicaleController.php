@@ -89,7 +89,8 @@ class CentreExpertiseMedicaleController extends Controller
     public function examens()
     {
         $centre = $this->centreConnecte();
-        $examens = ExamenMedical::duCentre($centre)->with(['demandeur', 'examinateur'])->latest()->paginate(15);
+        // Ses rapports et ceux saisis par ses examinateurs rattachés (lecture seule).
+        $examens = ExamenMedical::visiblesPourCentre($centre)->with(['demandeur', 'examinateur'])->latest()->paginate(15);
 
         return view('centre_medical.examens.index', compact('centre', 'examens'));
     }
@@ -101,7 +102,7 @@ class CentreExpertiseMedicaleController extends Controller
         return view('centre_medical.examens.create', [
             'centre' => $centre,
             'demandeurs' => Demandeur::orderBy('np')->get(['id', 'np', 'date_naissance']),
-            'examinateurs' => $centre->examinateursDeclares()->valide()->orderBy('nom')->get(),
+            'examinateurs' => $centre->examinateursPourRapport()->orderBy('np')->get(),
         ]);
     }
 
@@ -133,7 +134,7 @@ class CentreExpertiseMedicaleController extends Controller
         return view('centre_medical.examens.edit', [
             'centre' => $centre,
             'examen' => $examen,
-            'examinateurs' => $centre->examinateursDeclares()->valide()->orderBy('nom')->get(),
+            'examinateurs' => $centre->examinateursPourRapport()->orderBy('np')->get(),
         ]);
     }
 
@@ -168,14 +169,16 @@ class CentreExpertiseMedicaleController extends Controller
         return redirect()->route('centre_medical.examens')->with('success', __('trans.rapport_medical_transmis'));
     }
 
-    /** L'examinateur doit être l'un des examinateurs validés (validité en cours) de ce centre. */
+    /**
+     * L'examinateur doit être l'un de ceux au nom desquels le centre peut saisir
+     * (déclarés validés ou rattachés avec compte : CentreMedical::examinateursPourRapport).
+     *
+     * @param  CentreMedical  $centre
+     * @return \Illuminate\Validation\Rules\In
+     */
     private function regleExaminateurDuCentre(CentreMedical $centre)
     {
-        return Rule::exists('examinateurs', 'id')
-            ->where('centre_medical_id', $centre->id)
-            ->whereNull('user_id')
-            ->where('statut_validation', 'valide')
-            ->where(fn ($q) => $q->where('date_fin_validite', '>=', now()->toDateString()));
+        return Rule::in($centre->examinateursPourRapport()->pluck('id')->all());
     }
 
     /** Centre d'expertise médicale du compte connecté ; refuse l'accès si le compte n'en a pas. */

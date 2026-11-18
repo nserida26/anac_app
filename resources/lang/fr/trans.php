@@ -2445,4 +2445,7 @@ return [
     'rattachement_deja_retire' => 'Cet Examinateur ANAC est déjà retiré de la liste.',
     // Rapport médical : mention des documents réservés à l'évaluateur
     'document_confidentiel' => 'Document confidentiel',
+    // Rapports médicaux partagés entre l'examinateur et son centre d'expertise
+    'saisi_par_centre' => 'Saisi par le centre : :centre',
+    'saisi_par_examinateur' => 'Saisi par l\'examinateur',
 ];

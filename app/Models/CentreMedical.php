@@ -37,6 +37,25 @@ class CentreMedical extends Model
         return $this->examinateurs()->declares();
     }
 
+    /**
+     * Examinateurs au nom desquels le centre saisit un rapport médical : ses examinateurs
+     * déclarés validés (validité en cours) et les examinateurs avec compte que l'ANAC
+     * a rattachés au centre.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function examinateursPourRapport()
+    {
+        return $this->examinateurs()->where(function ($q) {
+            $q->whereNotNull('user_id')
+                ->orWhere(function ($q) {
+                    $q->whereNull('user_id')
+                        ->where('statut_validation', 'valide')
+                        ->where('date_fin_validite', '>=', now()->toDateString());
+                });
+        });
+    }
+
     public function medecins()
     {
         return $this->hasMany(MedecinCentre::class, 'centre_medical_id');
