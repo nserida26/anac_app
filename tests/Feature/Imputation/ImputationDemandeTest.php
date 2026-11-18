@@ -188,7 +188,7 @@ class ImputationDemandeTest extends TestCase
         $sma = $this->compte('sma');
         $evaluateur = $this->compte('evaluateur');
 
-        $this->en($sma)->get(route('sma'))->assertOk()
+        $this->en($sma)->get(route('sma.demandes'))->assertOk()
             ->assertDontSee(route('demandes.imputer', $autre->id), false)
             ->assertSee(route('demandes.imputer', $visite->id), false);
 
