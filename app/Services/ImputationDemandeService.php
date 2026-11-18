@@ -33,7 +33,12 @@ class ImputationDemandeService
     /**
      * Choix d'imputation offerts à ce compte pour cette demande, dans son état actuel (vide = aucun).
      *  - PEL : visite médicale annotée par la DSV ;
-     *  - SMA : demande transmise par le PEL et dont la SMA a la charge (pas gardée ni imputée par le PEL).
+     *  - SMA : visite médicale transmise par le PEL et dont la SMA a la charge (pas gardée ni imputée par le PEL).
+     * Les autres types de demande gardent la validation médicale habituelle, sans imputation.
+     *
+     * @param  User  $auteur  Compte connecté (PEL ou SMA).
+     * @param  Demande  $demande  Demande concernée, avec son état.
+     * @return string[] Types d'imputation permis (constantes ImputationDemande).
      */
     public function choixPour(User $auteur, Demande $demande): array
     {
@@ -52,7 +57,8 @@ class ImputationDemandeService
             ));
         }
 
-        if ($auteur->hasRole('sma') && $etat->pel_annoter && $demande->valideurMedical() === ImputationDemande::ROLE_SMA) {
+        if ($auteur->hasRole('sma') && $demande->estVisiteMedicale() && $etat->pel_annoter
+            && $demande->valideurMedical() === ImputationDemande::ROLE_SMA) {
             return array_values(array_diff([ImputationDemande::VERS_EVALUATEUR], $dejaAnnotees));
         }
 

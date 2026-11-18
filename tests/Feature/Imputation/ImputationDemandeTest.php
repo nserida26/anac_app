@@ -180,6 +180,25 @@ class ImputationDemandeTest extends TestCase
         $this->imputer($this->pel(), $demande, ImputationDemande::VERS_SMA)->assertSessionHas('error');
     }
 
+    public function test_la_sma_n_annote_que_les_visites_medicales(): void
+    {
+        $etat = ['dsv_annoter' => true, 'pel_annoter' => true];
+        $autre = $this->demande(1, $etat);           // délivrance initiale transmise par le PEL
+        $visite = $this->demande(Demande::TYPE_VISITE_MEDICALE, $etat);
+        $sma = $this->compte('sma');
+        $evaluateur = $this->compte('evaluateur');
+
+        $this->en($sma)->get(route('sma'))->assertOk()
+            ->assertDontSee(route('demandes.imputer', $autre->id), false)
+            ->assertSee(route('demandes.imputer', $visite->id), false);
+
+        $this->imputer($sma, $autre, ImputationDemande::VERS_EVALUATEUR, $evaluateur)->assertSessionHas('error');
+        $this->assertSame(0, $autre->imputations()->count());
+
+        $this->imputer($sma, $visite, ImputationDemande::VERS_EVALUATEUR, $evaluateur)->assertSessionHas('success');
+        $this->assertSame(1, $visite->imputations()->count());
+    }
+
     public function test_un_admin_sans_permission_pel_ne_peut_pas_imputer(): void
     {
         $this->imputer($this->compte('admin'), $this->demande(), ImputationDemande::VERS_SMA)->assertSessionHas('error');
