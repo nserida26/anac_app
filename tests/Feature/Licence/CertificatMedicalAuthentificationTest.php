@@ -11,6 +11,7 @@ use App\Models\TypeLicence;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -75,11 +76,12 @@ class CertificatMedicalAuthentificationTest extends TestCase
         return $demande;
     }
 
-    /** Ajoute un certificat médical à la demande indiquée. */
+    /** Ajoute un certificat médical à la demande indiquée (avec son centre médical, exigé par la clé étrangère). */
     private function certificat(int $demandeId, string $dateExamen, int $validite = 12, ?bool $valider = true): void
     {
         MedicalExamination::forceCreate([
             'demande_id' => $demandeId, 'date_examen' => $dateExamen, 'validite' => $validite, 'valider' => $valider,
+            'centre_medical_id' => DB::table('centre_medicals')->insertGetId(['libelle' => 'Centre test']),
         ]);
     }
 
