@@ -15,8 +15,12 @@ use Carbon\Carbon;
  */
 class LicenceExpirationService
 {
-    /** Types de licence dont les qualifications sont valables 24 mois (12 sinon). */
-    private const TYPES_LICENCE_QUALIFICATION_24_MOIS = [35, 36, 37, 38];
+    /**
+     * Types de licence dont les qualifications sont valables 24 mois (12 sinon).
+     * 31 = PPL(A) : les qualifications de type machine (SEP, etc.) y sont valables
+     * 24 mois, comme l'applique la rubrique XII imprimée.
+     */
+    private const TYPES_LICENCE_QUALIFICATION_24_MOIS = [31, 35, 36, 37, 38];
 
     public function calculer(Demande $demande): ?Carbon
     {
