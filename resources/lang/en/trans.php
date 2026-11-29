@@ -2121,4 +2121,6 @@ return [
     // Rapports médicaux partagés entre l'examinateur et son centre d'expertise
     'saisi_par_centre' => 'Entered by the centre: :centre',
     'saisi_par_examinateur' => 'Entered by the examiner',
+    // Demande de licence : types de licence limités à ceux du titulaire
+    'type_licence_non_detenue' => 'This application concerns a licence you hold: choose one of your licence types (:types).',
 ];

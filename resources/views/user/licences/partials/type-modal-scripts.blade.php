@@ -16,7 +16,13 @@
             $formDemande.attr('action', String($formDemande.data('base-action')).replace(/\/$/, '') + '/' + id);
             $formLicence.attr('action', String($formLicence.data('base-action')).replace(/\/$/, '') + '/' + id);
             $('#licence_type_demande').val(String($declencheur.data('type-demande')));
-            $('#licence_type_licence').val(String($declencheur.data('type-licence')));
+            // Seuls les types de licence permis pour le type de demande de la ligne (types-licence-autorises-script).
+            const $typeLicence = $('#licence_type_licence');
+            $typeLicence.val(String($declencheur.data('type-licence')));
+            window.filtrerTypesLicence($typeLicence, $declencheur.data('type-demande'));
+            if (!$typeLicence.val()) {
+                $typeLicence.val($typeLicence.find('option').first().val());
+            }
         });
     </script>
 @endpush

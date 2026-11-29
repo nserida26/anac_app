@@ -15,6 +15,13 @@ use Illuminate\Support\Facades\Log;
  */
 class ModificationDemandeService
 {
+    private TypesLicenceAutorisesService $typesAutorises;
+
+    public function __construct(TypesLicenceAutorisesService $typesAutorises)
+    {
+        $this->typesAutorises = $typesAutorises;
+    }
+
     /** Types de demande réservés à l'administration : validation (7) et carte stagiaire (8). */
     public const TYPES_DEMANDE_RESERVES_ADMIN = [7, 8];
 
@@ -43,7 +50,7 @@ class ModificationDemandeService
         }
 
         return $this->verifierEtat($demande, $parAdmin)
-            ?? $this->verifierUniciteLicence($demande, (int) $nouveauType->id, $demande->typeLicence);
+            ?? $this->verifierTypeLicenceAutorise($demande, (int) $nouveauType->id, $demande->typeLicence, $parAdmin);
     }
 
     /**
@@ -56,7 +63,7 @@ class ModificationDemandeService
         }
 
         $refus = $this->verifierEtat($demande, $parAdmin)
-            ?? $this->verifierUniciteLicence($demande, (int) $demande->type_demande_id, $nouveauType);
+            ?? $this->verifierTypeLicenceAutorise($demande, (int) $demande->type_demande_id, $nouveauType, $parAdmin);
         if ($refus) {
             return $refus;
         }
@@ -111,14 +118,14 @@ class ModificationDemandeService
         return null;
     }
 
-    /** Une délivrance initiale (1) est impossible si le demandeur détient déjà une licence de ce type. */
-    private function verifierUniciteLicence(Demande $demande, int $typeDemandeId, TypeLicence $typeLicence): ?string
+    /**
+     * Type de licence permis pour ce type de demande (TypesLicenceAutorisesService) :
+     * pas de délivrance initiale d'un type détenu ; pour l'utilisateur titulaire,
+     * les demandes portant sur une licence détenue restent limitées à ses types.
+     */
+    private function verifierTypeLicenceAutorise(Demande $demande, int $typeDemandeId, TypeLicence $typeLicence, bool $parAdmin): ?string
     {
-        if ($typeDemandeId === 1 && $demande->demandeur->detientLicenceDeType($typeLicence->nom)) {
-            return __('trans.licence_deja_detenue', ['type' => $typeLicence->nom]);
-        }
-
-        return null;
+        return $this->typesAutorises->refus($demande->demandeur, $typeDemandeId, $typeLicence, $parAdmin);
     }
 
     private function changer(Demande $demande, string $champ, int $nouvelleValeur, string $action): void

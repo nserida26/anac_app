@@ -57,6 +57,7 @@
                         </div>
                     </div>
                 </div>
+                @include('user.licences.partials.types-licence-autorises-script')
 
                 <div class="modal-footer">
                     <button type="button" class="anac-btn anac-btn--ghost" data-dismiss="modal">
@@ -88,25 +89,11 @@
                 allowClear: false
             });
 
-            // Une demande de validation de licence (type 7) ne concerne pas les
-            // licences ATE / ATC : ces options sont désactivées, comme sur
-            // l'ancien formulaire de création.
+            // Seuls les types de licence permis pour le type de demande choisi sont
+            // proposés (titulaire : ses types, ou ceux qu'il n'a pas en délivrance
+            // initiale ; pas d'ATE / ATC en validation) : types-licence-autorises-script.
             function filtrerTypesLicence() {
-                var typeDemande = $('#licence_type_demande_id').val();
-                var typesExclus = ['ATE', 'ATC'];
-
-                $('#licence_type_licence_id option').each(function () {
-                    var $option = $(this);
-
-                    if (!$option.val()) {
-                        return;
-                    }
-
-                    var exclu = typeDemande === '7' && typesExclus.indexOf($option.data('nom')) !== -1;
-                    $option.prop('disabled', exclu);
-                });
-
-                $('#licence_type_licence_id').trigger('change.select2');
+                window.filtrerTypesLicence($('#licence_type_licence_id'), $('#licence_type_demande_id').val());
             }
 
             $('#licence_type_demande_id').on('change', filtrerTypesLicence);

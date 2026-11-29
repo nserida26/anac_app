@@ -51,7 +51,7 @@
                             <div class="input-group">
                                 <select name="type_licence_id" id="licence_type_licence" class="form-control" required>
                                     @foreach ($typesLicenceModifiables as $typeLicence)
-                                        <option value="{{ $typeLicence->id }}">
+                                        <option value="{{ $typeLicence->id }}" data-nom="{{ $typeLicence->nom }}">
                                             {{ $typeLicence->nom }} &ndash;
                                             {{ LaravelLocalization::getCurrentLocale() === 'fr' ? $typeLicence->fr : $typeLicence->en }}
                                         </option>
@@ -68,6 +68,8 @@
                         </div>
                     </form>
                 </div>
+
+                @include('user.licences.partials.types-licence-autorises-script')
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">

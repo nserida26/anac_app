@@ -6,6 +6,7 @@ use App\Services\CertificatMedicalService;
 use App\Services\DemandeLicenceFilters;
 use App\Services\LicenceExpirationService;
 use App\Services\ModificationDemandeService;
+use App\Services\TypesLicenceAutorisesService;
 use App\Http\Requests\UpdateTypeDemandeRequest;
 use App\Http\Requests\UpdateTypeLicenceRequest;
 use App\Models\Activity;
@@ -76,7 +77,7 @@ class DemandeController extends Controller
      * @param  Request $request
      * @return \Illuminate\View\View
      */
-    public function index(Request $request, ModificationDemandeService $modification)
+    public function index(Request $request, ModificationDemandeService $modification, TypesLicenceAutorisesService $typesAutorises)
     {
         $user = Auth::user();
         $search = trim((string) $request->query('q', ''));
@@ -118,6 +119,8 @@ class DemandeController extends Controller
             'activeFilterCount' => $this->filters->countActiveFilters($filters),
             'typesDemandeModifiables' => $typesDemandeModifiables,
             'typesLicenceModifiables' => $typesLicenceModifiables,
+            // Types de licence proposés selon le type de demande (modales d'ajout et de modification).
+            'reglesTypesLicence' => $typesAutorises->regles($user->demandeur),
         ], $this->filters->filterFormData()));
     }
     public function create()
@@ -133,7 +136,7 @@ class DemandeController extends Controller
         $paiement = Paiement::find($id);
         return view('user.licences.pay', compact('paiement'));
     }
-    public function store(Request $request)
+    public function store(Request $request, TypesLicenceAutorisesService $typesAutorises)
     {
         do {
             $code = rand(1000, 9999);
@@ -146,23 +149,23 @@ class DemandeController extends Controller
             'type_licence_id' => 'required|integer|exists:type_licences,id',
         ]);
 
-        // Règle d'unicité : un demandeur peut détenir plusieurs licences, mais une
-        // seule par type. On bloque dès la soumission une « délivrance initiale »
-        // (type_demande_id = 1) si le demandeur possède déjà une licence de ce
-        // type, plutôt que de laisser tout le circuit d'instruction se dérouler
-        // pour rien.
-        if ((int) $request->type_demande_id === 1) {
-            $typeLicence = TypeLicence::find($request->type_licence_id);
-            if ($typeLicence && $demandeur->detientLicenceDeType($typeLicence->nom)) {
-                $message = "Vous détenez déjà une licence de type {$typeLicence->nom}.";
-
-                // La modale de création affiche le refus sans quitter la page.
-                if ($request->expectsJson()) {
-                    return response()->json(['message' => $message], 422);
-                }
-
-                return back()->withInput()->with('error', $message);
+        // Type de licence permis pour ce type de demande (TypesLicenceAutorisesService) :
+        // pas de délivrance initiale d'un type détenu ; un titulaire ne choisit que ses
+        // types pour une demande portant sur une licence détenue. Refus dès la soumission,
+        // plutôt que de laisser tout le circuit d'instruction se dérouler pour rien.
+        $message = $typesAutorises->refus(
+            $demandeur,
+            (int) $request->type_demande_id,
+            TypeLicence::findOrFail($request->type_licence_id),
+            false
+        );
+        if ($message) {
+            // La modale de création affiche le refus sans quitter la page.
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
             }
+
+            return back()->withInput()->with('error', $message);
         }
 
         // Créer l demande
@@ -231,9 +234,10 @@ class DemandeController extends Controller
         return redirect()->route('user.licences.edit', $demande->id)->with('success', $messageSucces);
     }
 
-    public function edit(ModificationDemandeService $modification, $id)
+    public function edit(ModificationDemandeService $modification, TypesLicenceAutorisesService $typesAutorises, $id)
     {
         $demande = Demande::find($id);
+        $reglesTypesLicence = $typesAutorises->regles($demande->demandeur);
         $modifiable = $modification->modifiableParUtilisateur($demande);
         $typesDemandeModifiables = $modifiable ? $modification->typesDemandePourUtilisateur() : collect();
         $typesLicenceModifiables = $modifiable ? TypeLicence::orderBy('id')->get() : collect();
@@ -310,7 +314,7 @@ class DemandeController extends Controller
             ->where('documents.demande_id', $id)
             ->select('type_documents.*', 'documents.*')
             ->get();
-        return view('user.licences.edit', compact('typesDemandeModifiables', 'typesLicenceModifiables', 'type_documents','type_avions', 'licence_demandeurs', 'autorites', 'id', 'employeur_demandeurs', 'experience_maintenance_demandeurs', 'interruption_demandeurs', 'formation_demandeurs', 'documents', 'entrainement_demandeurs', 'competence_demandeurs', 'experience_demandeurs', 'medical_examinations', 'qualification_demandeurs', 'demande', 'centre_formations', 'qualifications', 'simulateurs', 'centre_medicals'));
+        return view('user.licences.edit', compact('typesDemandeModifiables', 'typesLicenceModifiables', 'reglesTypesLicence','type_documents','type_avions', 'licence_demandeurs', 'autorites', 'id', 'employeur_demandeurs', 'experience_maintenance_demandeurs', 'interruption_demandeurs', 'formation_demandeurs', 'documents', 'entrainement_demandeurs', 'competence_demandeurs', 'experience_demandeurs', 'medical_examinations', 'qualification_demandeurs', 'demande', 'centre_formations', 'qualifications', 'simulateurs', 'centre_medicals'));
     }
 
     public function update(Request $request, Paiement $paiement)
