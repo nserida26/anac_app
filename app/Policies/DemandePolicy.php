@@ -30,6 +30,8 @@ class DemandePolicy
     {
         $etat = $demande->etatDemande;
 
+        // estPel() ne regarde que la permission manage-dsv donnée directement (comme User::pel()),
+        // alors que les routes admin.dossier.* vérifient can:manage-dsv : les deux doivent rester alignés.
         if ($user->estPel()) {
             return $etat && $etat->dsv_annoter && !$etat->pel_valider;
         }
@@ -40,8 +42,9 @@ class DemandePolicy
     }
 
     /**
-     * Modifier ou supprimer un élément du dossier.
-     *  - PEL : tout élément, sauf une visite médicale déjà validée par l'évaluateur médical ;
+     * Modifier, supprimer ou recharger pour modification un élément du dossier.
+     *  - une visite médicale validée par l'évaluateur médical est verrouillée pour tous ;
+     *  - PEL : tout autre élément ;
      *  - demandeur : un élément pas encore validé.
      *
      * @param  User  $user
@@ -55,12 +58,11 @@ class DemandePolicy
             return false;
         }
 
-        if ($user->estPel()) {
-            return $element instanceof MedicalExamination && $element->valider_evaluateur
-                ? $this->deny(__('trans.visite_validee_evaluateur'))
-                : true;
+        // Décision médicale : ni le PEL ni le demandeur ne la remettent en cause.
+        if ($element instanceof MedicalExamination && $element->valider_evaluateur) {
+            return $this->deny(__('trans.visite_validee_evaluateur'));
         }
 
-        return !$element->valider;
+        return $user->estPel() || !$element->valider;
     }
 }

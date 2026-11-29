@@ -257,6 +257,55 @@ class DossierDemandeTest extends TestCase
         $this->supprimer('admin.dossier.', 'aptitudes', $visite)->assertForbidden();
     }
 
+    public function test_le_demandeur_ne_modifie_pas_non_plus_une_visite_validee_par_l_evaluateur(): void
+    {
+        // Demande rejetée puis rendue au demandeur : la décision médicale reste acquise.
+        $demande = $this->demande();
+        $visite = $this->element('aptitudes', $demande, ['valider' => null, 'valider_evaluateur' => true]);
+
+        $this->flushSession()->actingAs($demande->demandeur->user);
+        $this->modifier('user.', 'aptitudes', $visite)
+            ->assertForbidden()->assertJsonFragment(['message' => __('trans.visite_validee_evaluateur')]);
+        $this->supprimer('user.', 'aptitudes', $visite)->assertForbidden();
+        $this->assertNotNull($visite->fresh());
+    }
+
+    public function test_la_lecture_d_une_qualification_suit_le_droit_de_la_modifier(): void
+    {
+        $demande = $this->demande();
+        $qualification = $this->element('qualifications', $demande, ['valider' => null]);
+        $chezPel = $this->demandeChezPel();
+        $qualificationPel = $this->element('qualifications', $chezPel);
+
+        $this->flushSession()->actingAs($demande->demandeur->user)
+            ->getJson(route('user.get_qualification', $qualification->id))
+            ->assertOk()->assertJson(['id' => $qualification->id]);
+        $this->flushSession()->actingAs($this->demande()->demandeur->user)
+            ->getJson(route('user.get_qualification', $qualification->id))
+            ->assertForbidden();
+        $this->flushSession()->actingAs($this->compte('admin', true))
+            ->getJson(route('admin.dossier.get_qualification', $qualificationPel->id))
+            ->assertOk()->assertJson(['id' => $qualificationPel->id]);
+    }
+
+    public function test_le_journal_ne_garde_que_les_champs_modifies(): void
+    {
+        $demande = $this->demandeChezPel();
+        $licence = $this->element('licences', $demande, ['valider' => 1, 'motif' => 'Ancienne décision']);
+        \Illuminate\Support\Facades\Log::spy();
+
+        $this->flushSession()->actingAs($this->compte('admin', true));
+        $this->modifier('admin.dossier.', 'licences', $licence)->assertOk();
+
+        // Mêmes valeurs saisies : seule la décision change (remise à vérifier).
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('info')->withArgs(function ($message, $contexte) {
+            return ($contexte['action'] ?? null) === 'dossier_modifier'
+                && array_keys($contexte['changements']) === ['valider', 'motif']
+                && $contexte['changements']['motif'] === ['Ancienne décision', null]
+                && !array_key_exists('avant', $contexte);
+        })->once();
+    }
+
     public function test_les_ecrans_du_pel_et_du_demandeur(): void
     {
         $pel = $this->compte('admin', true);

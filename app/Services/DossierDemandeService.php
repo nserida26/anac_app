@@ -240,7 +240,7 @@ class DossierDemandeService
         $element->document = $this->fichier($request->file('document'));
         $element->save();
 
-        $this->journaliser('dossier_ajouter', $rubrique, $element, null);
+        $this->journaliser('dossier_ajouter', $rubrique, $element, $this->champsSaisis($element));
 
         return $element;
     }
@@ -256,8 +256,6 @@ class DossierDemandeService
      */
     public function modifier(string $rubrique, Model $element, Request $request): Model
     {
-        $avant = $element->getAttributes();
-
         if ($rubrique === 'documents') {
             $element->url = $this->fichier($request->file('piece'));
         } else {
@@ -266,9 +264,16 @@ class DossierDemandeService
                 $element->document = $this->fichier($request->file('document'));
             }
         }
-        $element->forceFill(['valider' => null, 'motif' => null])->save();
+        $element->forceFill(['valider' => null, 'motif' => null]);
 
-        $this->journaliser('dossier_modifier', $rubrique, $element->fresh(), $avant);
+        // Seuls les champs réellement modifiés, avec leur ancienne et leur nouvelle valeur.
+        $changements = [];
+        foreach (array_keys($element->getDirty()) as $champ) {
+            $changements[$champ] = [$element->getOriginal($champ), $element->getAttribute($champ)];
+        }
+        $element->save();
+
+        $this->journaliser('dossier_modifier', $rubrique, $element, $changements);
 
         return $element->fresh();
     }
@@ -282,10 +287,9 @@ class DossierDemandeService
      */
     public function supprimer(string $rubrique, Model $element): void
     {
-        $avant = $element->getAttributes();
         $element->delete();
 
-        $this->journaliser('dossier_supprimer', $rubrique, $element, $avant);
+        $this->journaliser('dossier_supprimer', $rubrique, $element, []);
     }
 
     /**
@@ -341,7 +345,7 @@ class DossierDemandeService
             $document->demande_id = $demande->id;
             $document->save();
 
-            $this->journaliser('dossier_ajouter', 'documents', $document, null);
+            $this->journaliser('dossier_ajouter', 'documents', $document, $this->champsSaisis($document));
             $documents[] = $document;
         }
 
@@ -352,8 +356,18 @@ class DossierDemandeService
         return $documents;
     }
 
-    /** Historique de la demande (Activity) et trace détaillée dans le journal applicatif. */
-    private function journaliser(string $action, string $rubrique, Model $element, ?array $avant): void
+    /** Champs saisis d'un nouvel élément (sans identifiant ni horodatage). */
+    private function champsSaisis(Model $element): array
+    {
+        return array_diff_key($element->getAttributes(), array_flip(['id', 'demande_id', 'created_at', 'updated_at']));
+    }
+
+    /**
+     * Historique de la demande (Activity) et trace dans le journal applicatif, limitée
+     * aux changements : champs saisis (ajout), [ancienne, nouvelle] valeur par champ
+     * modifié (modification), rien de plus que l'identifiant (suppression).
+     */
+    private function journaliser(string $action, string $rubrique, Model $element, array $changements): void
     {
         Activity::log($action, (int) $element->demande_id, $rubrique);
 
@@ -362,8 +376,7 @@ class DossierDemandeService
             'rubrique' => $rubrique,
             'demande_id' => $element->demande_id,
             'element_id' => $element->id,
-            'avant' => $avant,
-            'apres' => $action === 'dossier_supprimer' ? null : $element->getAttributes(),
+            'changements' => $changements,
             'user_id' => Auth::id(),
         ]);
     }

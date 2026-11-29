@@ -11,37 +11,18 @@ use App\Services\FormulaireDemandeService;
 use App\Http\Requests\UpdateTypeDemandeRequest;
 use App\Http\Requests\UpdateTypeLicenceRequest;
 use App\Models\Activity;
-use App\Models\Autorite;
 use App\Models\CentreFormation;
-use App\Models\Compagnie;
 use App\Models\CentreMedical;
-use App\Models\CompetenceDemandeur;
 use App\Models\Demande;
 use App\Models\Demandeur;
-use App\Models\TypeAvion;
-use App\Models\Document;
-use App\Models\EmployeurDemandeur;
 use App\Models\EtatDemande;
-use App\Models\ExperienceDemandeur;
-use App\Models\ExperienceMaintenanceDemandeur;
-use App\Models\ExprienceMaintenanceDemandeur;
-use App\Models\FormationDemandeur;
-use App\Models\InterruptionDemandeur;
-use App\Models\MedicalExamination;
-use App\Models\TypeVol;
 
 use App\Models\Qualification;
 use App\Models\User;
 use App\Models\QualificationDemandeur;
-use App\Models\Simulateur;
-use App\Models\TrainingDemandeur;
 use App\Models\Facture;
-use App\Models\LicenceDemandeur;
 use App\Models\Paiement;
-use App\Models\PaiementAutorisation;
 use App\Models\TypeDemande;
-use App\Models\TypeDemandeAutorisation;
-use App\Models\TypeDocument;
 use App\Models\TypeLicence;
 use App\Models\ValidationLicence;
 use App\Services\LicenseApplicationNotificationService;
@@ -382,9 +363,15 @@ class DemandeController extends Controller
 
 
     // Éléments du dossier (licences antérieures, qualifications, visites…) : DossierDemandeController.
-    public function getQualification($id)
+    /**
+     * Qualification à pré-remplir dans le formulaire de modification : réservée à qui peut
+     * la modifier (DemandePolicy::modifierElement), demandeur ou PEL.
+     */
+    public function getQualification(\App\Services\DossierDemandeService $dossier, $id)
     {
-        $qualification = QualificationDemandeur::findOrFail($id);
+        $qualification = $dossier->trouver('qualifications', $id);
+        $this->authorize('modifierElement', [Demande::findOrFail($qualification->demande_id), $qualification]);
+
         return response()->json($qualification);
     }
 
