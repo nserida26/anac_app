@@ -92,12 +92,12 @@
             // Seuls les types de licence permis pour le type de demande choisi sont
             // proposés (titulaire : ses types, ou ceux qu'il n'a pas en délivrance
             // initiale ; pas d'ATE / ATC en validation) : types-licence-autorises-script.
-            function filtrerTypesLicence() {
+            function appliquerFiltreTypesLicence() {
                 window.filtrerTypesLicence($('#licence_type_licence_id'), $('#licence_type_demande_id').val());
             }
 
-            $('#licence_type_demande_id').on('change', filtrerTypesLicence);
-            filtrerTypesLicence();
+            $('#licence_type_demande_id').on('change', appliquerFiltreTypesLicence);
+            appliquerFiltreTypesLicence();
 
             $licenceModal.on('hidden.bs.modal', function () {
                 $('#licenceApplicationForm')[0].reset();

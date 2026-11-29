@@ -50,6 +50,8 @@
                                     class="text-danger">*</span></label>
                             <div class="input-group">
                                 <select name="type_licence_id" id="licence_type_licence" class="form-control" required>
+                                    {{-- Vide si le type actuel n'est plus permis : le demandeur doit choisir. --}}
+                                    <option value="">@lang('trans.select_option')</option>
                                     @foreach ($typesLicenceModifiables as $typeLicence)
                                         <option value="{{ $typeLicence->id }}" data-nom="{{ $typeLicence->nom }}">
                                             {{ $typeLicence->nom }} &ndash;

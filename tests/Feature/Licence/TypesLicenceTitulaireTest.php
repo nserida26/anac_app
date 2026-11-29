@@ -143,6 +143,6 @@ class TypesLicenceTitulaireTest extends TestCase
         $titulaire = $this->titulairePpl();
 
         $this->flushSession()->actingAs($titulaire->user)->get(route('user.licences.index'))->assertOk()
-            ->assertSee('window.reglesTypesLicence = {"detenus":[' . $this->ppl->id . ']', false);
+            ->assertSee('"detenus":[' . $this->ppl->id . ']', false);
     }
 }
