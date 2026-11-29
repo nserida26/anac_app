@@ -87,7 +87,7 @@
                                                             @endif
                                                         </td>
                                                         <td>
-                                                            @if (!$licence_demandeur->valider)
+                                                            @if (auth()->user()->can('modifierElement', [$demande, $licence_demandeur]))
                                                                 <button class="btn btn-sm anac-action anac-action--yellow edit-licence"
                                                                     data-id="{{ $licence_demandeur->id }}" title="@lang('trans.edit')" data-toggle="tooltip" aria-label="@lang('trans.edit')"><i class="fas fa-edit" aria-hidden="true"></i></button>
                                                             @endif

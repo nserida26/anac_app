@@ -2123,4 +2123,8 @@ return [
     'saisi_par_examinateur' => 'Entered by the examiner',
     // Demande de licence : types de licence limités à ceux du titulaire
     'type_licence_non_detenue' => 'This application concerns a licence you hold: choose one of your licence types (:types).',
+    // Dossier d'une demande modifié par le PEL
+    'modifier_dossier' => 'Edit the file',
+    'retour_fiche' => 'Back to the record',
+    'visite_validee_evaluateur' => 'Visit validated by the medical evaluator: cannot be changed.',
 ];

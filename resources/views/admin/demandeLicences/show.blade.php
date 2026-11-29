@@ -630,6 +630,14 @@
                         <i class="fas fa-clipboard-check" aria-hidden="true"></i>
                     </button>
 
+                    {{-- PEL à son étape (de l'annotation DSV à sa validation) : DemandePolicy::modifierDossier. --}}
+                    @can('modifierDossier', $demande)
+                        <a href="{{ route('admin.dossier.edit', $demande->id) }}" class="btn anac-action anac-action--yellow"
+                            title="@lang('trans.modifier_dossier')" aria-label="@lang('trans.modifier_dossier')">
+                            <i class="fas fa-pen" aria-hidden="true"></i>
+                        </a>
+                    @endcan
+
                     @if (optional($headerEtat)->demandeur_cree_demande && empty($demande->licence))
                         <form action="{{ route('admin.destroy', $demande->id) }}" method="POST" class="d-inline"
                             onsubmit="return confirm('@lang('trans.confirm_delete')')">

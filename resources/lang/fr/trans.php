@@ -2450,4 +2450,8 @@ return [
     'saisi_par_examinateur' => 'Saisi par l\'examinateur',
     // Demande de licence : types de licence limités à ceux du titulaire
     'type_licence_non_detenue' => 'Cette demande concerne une licence que vous détenez : choisissez l\'un de vos types de licence (:types).',
+    // Dossier d'une demande modifié par le PEL
+    'modifier_dossier' => 'Modifier le dossier',
+    'retour_fiche' => 'Retour à la fiche',
+    'visite_validee_evaluateur' => 'Visite validée par l\'évaluateur médical : modification impossible.',
 ];

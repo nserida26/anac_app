@@ -71,7 +71,7 @@
                                         </button>
                                     @endif
 
-                                    @if (!$existingDocument->valider)
+                                    @if (auth()->user()->can('modifierElement', [$demande, $existingDocument]))
                                         <button type="button" class="doc-icon-btn doc-icon-btn--yellow replace-document"
                                             data-id="{{ $existingDocument->id }}"
                                             data-type-id="{{ $typeDocument->id }}"
@@ -113,9 +113,9 @@
     <script>
         $(document).ready(function() {
             // Routes de l'espace licences : ajout, remplacement, suppression.
-            const urlAjout = "{{ route('user.store_documents') }}";
-            const urlModification = "{{ route('user.update_documents', '') }}";
-            const urlSuppression = "{{ route('user.destroy_documents', '') }}";
+            const urlAjout = "{{ $routeDossier('store_documents') }}";
+            const urlModification = "{{ $routeDossier('update_documents', '') }}";
+            const urlSuppression = "{{ $routeDossier('destroy_documents', '') }}";
             const demandeId = '{{ $id }}';
 
             const TXT = {

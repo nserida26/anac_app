@@ -79,7 +79,7 @@
                                 </td>
                                 <td>
                                     <div class="anac-actions justify-content-end">
-                                        @if (!$interruption_demandeur->valider)
+                                        @if (auth()->user()->can('modifierElement', [$demande, $interruption_demandeur]))
                                             <button type="button"
                                                 class="btn btn-sm anac-action anac-action--yellow edit-interruption"
                                                 data-id="{{ $interruption_demandeur->id }}"
