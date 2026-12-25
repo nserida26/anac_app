@@ -12,6 +12,8 @@
         <x-auth-alert type="success">{{ Session::get('status') }}</x-auth-alert>
     @endif
 
+    <x-auth-alert type="info">{{ __('auth.instructions.forgot') }}</x-auth-alert>
+
     {{-- Form --}}
     <form action="{{ route('password.email') }}" method="post" class="auth-form">
         @csrf
@@ -24,6 +26,7 @@
                  :value="old('email')"
                  :error="$errors->first('email')"
                  :autofocus="true"
+                 :hint="__('auth.hints.forgot_email')"
                  :required="true" />
 
         <button type="submit" class="auth-btn">

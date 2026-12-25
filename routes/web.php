@@ -60,11 +60,6 @@ Route::group(
         'middleware' => ['localeSessionRedirect', 'localizationRedirect', 'localeViewPath']
     ],
     function () {
-        Route::get('/test-verify/{user}', function ($user) {
-            $user = App\Models\User::find($user);
-            $user->markEmailAsVerified();
-            return response()->json(['verified' => $user->hasVerifiedEmail()]);
-        });
         Route::get('/refresh-csrf', function() {
             return response()->json(['token' => csrf_token()]);
         })->name('refresh-csrf');
@@ -95,29 +90,25 @@ Route::group(
         Route::get('public/autorisations/download/{autorisation}', [App\Http\Controllers\AdminController::class, 'downloadAutorisationPdf'])->name('public.autorisations.download');
         Auth::routes();
         
-        Route::get('/email/verify', function () {
-            return view('auth.verify');
-        })->middleware('auth')->name('verification.notice');
-        Route::get('/email/verify/{id}/{hash}', function (Request $request, $id, $hash) {
+        // Guide d'utilisation public, accessible avant la connexion
+        Route::view('/aide', 'aide.index')->name('aide');
 
-            if (!$request->hasValidSignature()) {
-                abort(403);
-            }
-
-            $user = \App\Models\User::findOrFail($id);
-
-            if (!hash_equals($hash, sha1($user->getEmailForVerification()))) {
-                abort(403);
-            }
-            if ($user->markEmailAsVerified()) {
-                event(new \Illuminate\Auth\Events\Verified($user));
-            }
-            return redirect('login')->with('verified', true);
-        })->middleware(['signed'])->name('verification.verify');
+        // Vérification de l'adresse e-mail : middlewares déclarés dans le contrôleur
+        Route::get('/email/verify', [App\Http\Controllers\Auth\VerificationController::class, 'show'])
+            ->name('verification.notice');
+        Route::get('/email/verify/{id}/{hash}', [App\Http\Controllers\Auth\VerificationController::class, 'verify'])
+            ->name('verification.verify');
         Route::post('/email/resend', [App\Http\Controllers\Auth\VerificationController::class, 'resend'])
-            ->middleware('auth')
             ->name('verification.resend');
 
+        // Activité signalée par session-guard.js : ExpireInactiveSession prolonge la session
+        Route::post('/session/activite', function () {
+            return response()->noContent();
+        })->middleware('auth:web')->name('session.activite');
+
+        // Délai dépassé côté navigateur : ferme la session sans dépendre de l'horloge du serveur
+        Route::get('/session/expiree', [App\Http\Middleware\ExpireInactiveSession::class, 'expirer'])
+            ->name('session.expiree');
 
         Route::middleware(['auth:web', 'verified'])->group(function () {
             Route::get('/logout', [App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
@@ -384,7 +375,10 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                 Route::post('/approve-login/{request}', [App\Http\Controllers\DemandeurController::class, 'approveLogin'])
                     ->name('user.approve.login');
                 Route::get('/', function () {
-                    // Redirige vers l'espace correspondant au type de compte.
+                    // Redirige vers l'espace correspondant au type de compte, en conservant
+                    // les messages destinés à la page finale.
+                    session()->reflash();
+
                     return auth()->user()->user_type === 'autorisation'
                         ? redirect()->route('user.autorisations.index')
                         : redirect()->route('user.licences.index');

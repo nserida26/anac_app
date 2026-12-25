@@ -347,13 +347,14 @@
         loadStatisticsData();
         
         // Actualiser les données toutes les 5 minutes
-        setInterval(loadStatisticsData, 300000);
+        setInterval(() => loadStatisticsData(true), 300000);
     });
 
-    function loadStatisticsData() {
+    // enArrierePlan : rafraîchissement automatique, qui ne prolonge pas la session.
+    function loadStatisticsData(enArrierePlan = false) {
         showLoading();
         
-        fetch("{{ route('dir.data') }}")
+        fetch("{{ route('dir.data') }}", { headers: enArrierePlan ? { 'X-Passive-Refresh': '1' } : {} })
             .then(response => {
                 if (!response.ok) {
                     throw new Error('Network response was not ok');

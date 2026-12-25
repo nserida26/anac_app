@@ -472,6 +472,23 @@ body {
     color: var(--anac-gray-600);
 }
 
+.field-hint {
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    color: var(--anac-gray-600);
+}
+
+.auth-help {
+    margin-top: 1rem;
+    text-align: center;
+    font-size: 0.85rem;
+}
+
+.auth-help a {
+    color: var(--anac-primary-light);
+}
+
 /* ── Responsive ── */
 @media (max-width: 991.98px) {
     .auth-layout {

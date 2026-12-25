@@ -17,6 +17,9 @@ class Authenticate
      */
     public function handle($request, Closure $next, ...$guards)
     {
+        // Sans guard précisé (`auth`), vérifier celui par défaut.
+        $guards = empty($guards) ? [null] : $guards;
+
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
                 return $next($request); 

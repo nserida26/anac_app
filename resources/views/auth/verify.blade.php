@@ -9,15 +9,25 @@
 
     {{-- Alert --}}
     <x-auth-alert type="info" icon="fas fa-envelope-open-text">
+        {{ __('auth.verify.sent_to', ['email' => auth()->user()->email]) }}
         {{ __('Verify email message') }}
     </x-auth-alert>
+
+    @if (Session::has('error'))
+        <x-auth-alert type="error">{{ Session::get('error') }}</x-auth-alert>
+    @endif
 
     @if (Session::has('verification-link-sent'))
         <x-auth-alert type="success">{{ __('Verification email sent') }}</x-auth-alert>
     @endif
 
+    <ul class="field-hint">
+        <li>{{ __('auth.verify.check_spam') }}</li>
+        <li>{{ __('auth.verify.wrong_address') }}</li>
+    </ul>
+
     {{-- Resend Form --}}
-    <form action="{{ route('verification.send') }}" method="post" class="auth-form">
+    <form action="{{ route('verification.resend') }}" method="post" class="auth-form">
         @csrf
         <button type="submit" class="auth-btn">
             <i class="fas fa-redo"></i>

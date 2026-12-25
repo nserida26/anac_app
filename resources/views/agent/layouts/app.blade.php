@@ -163,6 +163,7 @@
             };
         });
     </script>
+    @include('layouts.includes.session-guard')
 </body>
 
 </html>

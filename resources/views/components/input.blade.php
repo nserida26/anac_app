@@ -14,6 +14,7 @@
 @php
     $inputId = $attributes->get('id', $name);
     $oldValue = old($name, $value);
+    $hintId = $hint ? $inputId . '-hint' : null;
 @endphp
 
 <div class="form-group">
@@ -30,6 +31,7 @@
                     class="form-control {{ $error ? 'is-invalid' : '' }}"
                     {{ $required ? 'required' : '' }}
                     {{ $autofocus ? 'autofocus' : '' }}
+                    @if($hintId) aria-describedby="{{ $hintId }}" @endif
                     {{ $attributes->merge(['class' => 'form-control']) }}>
                 {{ $slot }}
             </select>
@@ -47,12 +49,13 @@
                    value="{{ $oldValue }}"
                    {{ $required ? 'required' : '' }}
                    {{ $autofocus ? 'autofocus' : '' }}
+                   @if($hintId) aria-describedby="{{ $hintId }}" @endif
                    {{ $attributes->merge(['class' => 'form-control']) }}>
         </div>
     @endif
 
     @if($hint)
-        <div class="field-hint">{{ $hint }}</div>
+        <div class="field-hint" id="{{ $hintId }}">{{ $hint }}</div>
     @endif
 
     @if($error)

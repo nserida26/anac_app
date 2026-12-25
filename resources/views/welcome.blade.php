@@ -169,14 +169,6 @@
     <!-- ══════════════════════════════════════════════════════════════
          VIDEO / DEMO SECTION
          ══════════════════════════════════════════════════════════════ -->
-    @php
-        // Fallback hard-coded si le cache de configuration est obsolète (config:cache)
-        $videoUrl = (string) (config('app.welcome_video_url') ?: 'videos/demo.mp4');
-        $videoSrc = Str::startsWith($videoUrl, ['http://', 'https://'])
-            ? $videoUrl
-            : asset($videoUrl);
-    @endphp
-
     <section class="video-section" id="demo">
         <div class="container">
             <div class="section-header reveal">
@@ -191,7 +183,7 @@
                         <video class="video-card__preview" preload="metadata" muted playsinline
                                poster="{{ asset('assets/admin/imgs/anac.jpg') }}"
                                aria-hidden="true" tabindex="-1">
-                            <source src="{{ $videoSrc }}" type="video/mp4">
+                            <source src="{{ \App\Support\VideoDemonstration::url() }}" type="video/mp4">
                         </video>
                         <span class="video-card__shade"></span>
 
@@ -307,6 +299,7 @@
                         <a href="{{ route('register') }}">{{ __('Register') }}</a>
                     @endif
                     <a href="{{ route('password.request') }}">{{ __('Reset Password') }}</a>
+                    <a href="{{ route('aide') }}">{{ __('aide.link') }}</a>
                 </div>
             </div>
             <div class="footer-bottom">
@@ -333,7 +326,7 @@
             </div>
 
             <div class="video-modal__body">
-                <video class="video-modal__player" data-src="{{ $videoSrc }}"
+                <video class="video-modal__player" data-src="{{ \App\Support\VideoDemonstration::url() }}"
                        poster="{{ asset('assets/admin/imgs/anac.jpg') }}"
                        controls playsinline preload="none"></video>
             </div>

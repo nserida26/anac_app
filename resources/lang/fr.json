@@ -125,7 +125,14 @@
     "Logout": "Se déconnecter",
     "or": "ou",
 
+    "The :attribute must contain at least one uppercase and one lowercase letter.": "Le champ :attribute doit contenir au moins une majuscule et une minuscule.",
+    "The :attribute must contain at least one letter.": "Le champ :attribute doit contenir au moins une lettre.",
+    "The :attribute must contain at least one symbol.": "Le champ :attribute doit contenir au moins un symbole.",
+    "The :attribute must contain at least one number.": "Le champ :attribute doit contenir au moins un chiffre.",
+    "The given :attribute has appeared in a data leak. Please choose a different :attribute.": "Ce mot de passe figure dans une fuite de données connue. Veuillez en choisir un autre.",
+
     "register.verify_email_message": "Votre compte a été créé avec succès. Un email de vérification a été envoyé. Veuillez vérifier votre boîte de réception.\n\n📧 Si vous ne le recevez pas, vérifiez vos courriers indésirables (spam).",
+    "register.check_email_whatsapp_message": "Bonjour,\n\nVotre compte ANAC Mauritanie a été créé. Pour l'activer, ouvrez l'e-mail de confirmation que nous venons de vous envoyer et cliquez sur le lien. Pensez à vérifier vos courriers indésirables (spam).",
     "register.verify_email_subject": "Vérification de votre adresse email",
     "register.verify_email_greeting": "Bonjour :name,",
     "register.verify_email_intro": "Merci de vous être inscrit sur ANAC Mauritanie. Pour activer votre compte, veuillez cliquer sur le bouton ci-dessous.",

@@ -104,6 +104,7 @@ class ProfileController extends Controller
         $user->whatsapp = $request->input('whatsapp');
         $this->enregistrerPhoto($request, $user);
         $user->save();
+        $user->exigerNouvelleVerification();
 
         Evaluateur::pourCompte($user)->update(['np' => $request->input('np')]);
 
@@ -145,6 +146,7 @@ class ProfileController extends Controller
         $user->whatsapp = $request->input('whatsapp');
         $this->enregistrerPhoto($request, $user);
         $user->save();
+        $user->exigerNouvelleVerification();
 
         return redirect()->route('sec.profile')->withSuccess(__('trans.profile_updated'));
     }
@@ -182,6 +184,7 @@ class ProfileController extends Controller
 
         $this->fillIdentity($user, $request);
         $user->save();
+        $user->exigerNouvelleVerification();
 
         return redirect()->route('dir.profile')->withSuccess(__('trans.profile_updated'));
     }
@@ -259,6 +262,7 @@ class ProfileController extends Controller
         }
 
         $user->save();
+        $user->exigerNouvelleVerification();
     }
 
     /**

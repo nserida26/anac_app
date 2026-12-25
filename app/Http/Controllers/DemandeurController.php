@@ -226,6 +226,8 @@ class DemandeurController extends Controller
             throw $exception;
         }
 
+        $user->exigerNouvelleVerification();
+
         // L'ancienne photo n'est supprimée qu'après le commit : un rollback ne
         // doit pas laisser le profil sans image.
         if ($newPhotoPath && $oldPhotoPath && $oldPhotoPath !== $newPhotoPath

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -133,6 +134,43 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerifyEmailNotification);
+        $this->envoyerLienVerification();
+    }
+
+    /**
+     * Envoie le lien de confirmation de l'adresse e-mail.
+     *
+     * Une panne d'envoi est journalisée sans interrompre l'appelant : le compte
+     * existe déjà et le lien peut être redemandé depuis la page de vérification.
+     *
+     * @return bool Faux si l'e-mail n'a pas pu être envoyé
+     */
+    public function envoyerLienVerification(): bool
+    {
+        try {
+            $this->notify(new VerifyEmailNotification);
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error("Envoi du lien de vérification impossible (user {$this->id}) : " . $e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
+     * Exige la confirmation de la nouvelle adresse si le dernier enregistrement
+     * du compte a modifié l'e-mail. À appeler juste après la sauvegarde.
+     *
+     * @return void
+     */
+    public function exigerNouvelleVerification(): void
+    {
+        if (! $this->wasChanged('email')) {
+            return;
+        }
+
+        $this->forceFill(['email_verified_at' => null])->save();
+        $this->envoyerLienVerification();
     }
 }

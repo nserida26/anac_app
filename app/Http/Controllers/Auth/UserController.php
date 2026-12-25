@@ -33,7 +33,9 @@ class UserController extends Controller
             ],
         ]);
 
-        $user->update([
+        // L'instance du guard, et non celle de la route : AuthenticateSession en relit
+        // l'empreinte du mot de passe, sans quoi la session en cours serait fermée.
+        $request->user()->update([
             'password' => Hash::make($validated['new_password'])
         ]);
 

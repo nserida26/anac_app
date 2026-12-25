@@ -12,6 +12,8 @@
         <x-auth-alert type="error">{{ Session::get('error') }}</x-auth-alert>
     @endif
 
+    <x-auth-alert type="info">{{ __('auth.instructions.register') }}</x-auth-alert>
+
     {{-- Form --}}
     <form action="{{ route('register') }}" method="post" class="auth-form">
         @csrf
@@ -42,6 +44,7 @@
                  placeholder="{{ __('Enter your email') }}"
                  :value="old('email')"
                  :error="$errors->first('email')"
+                 :hint="__('auth.hints.register_email')"
                  :required="true" />
 
         <x-input name="password"
@@ -50,6 +53,7 @@
                  label="{{ __('Password') }}"
                  placeholder="{{ __('Enter your password') }}"
                  :error="$errors->first('password')"
+                 :hint="__('auth.hints.password')"
                  :required="true" />
 
         <x-input name="password_confirmation"
@@ -57,6 +61,7 @@
                  icon="fas fa-lock"
                  label="{{ __('Confirm Password') }}"
                  placeholder="{{ __('Confirm your password') }}"
+                 :hint="__('auth.hints.password_confirmation')"
                  :required="true" />
 
         <x-input name="user_type"
@@ -64,6 +69,7 @@
                  icon="fas fa-user-tag"
                  label="{{ __('Account type') }}"
                  :error="$errors->first('user_type')"
+                 :hint="__('auth.hints.user_type')"
                  :required="true">
             <option value="autorisation" {{ old('user_type') === 'autorisation' ? 'selected' : '' }}>
                 {{ __('Authorization type') }}

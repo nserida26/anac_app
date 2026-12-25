@@ -52,6 +52,10 @@
 
             <div class="auth-form-container">
                 {{ $slot }}
+
+                <p class="auth-help">
+                    <a href="{{ route('aide') }}"><i class="fas fa-question-circle"></i> {{ __('aide.link') }}</a>
+                </p>
             </div>
         </div>
     </div>

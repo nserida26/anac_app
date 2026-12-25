@@ -22,7 +22,9 @@
                     </div>
                     <div class="form-group">
                         <label for="new_password">{{ trans('trans.new_password') }}</label>
-                        <input type="password" class="form-control" id="new_password" name="new_password" required>
+                        <input type="password" class="form-control" id="new_password" name="new_password" required
+                            aria-describedby="new_password_hint">
+                        <small id="new_password_hint" class="form-text text-muted">{{ __('auth.hints.strong_password') }}</small>
                     </div>
                     <div class="form-group">
                         <label for="new_password_confirmation">{{ trans('trans.confirm_password') }}</label>

@@ -173,6 +173,7 @@
 
     @stack('script')
     @stack('custom')
+    @include('layouts.includes.session-guard')
 </body>
 
 </html>

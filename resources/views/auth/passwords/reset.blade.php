@@ -7,6 +7,8 @@
         <p>{{ __('Reset password subtitle') }}</p>
     </div>
 
+    <x-auth-alert type="info">{{ __('auth.instructions.reset') }}</x-auth-alert>
+
     {{-- Form --}}
     <form action="{{ route('password.update') }}" method="post" class="auth-form">
         @csrf
@@ -21,6 +23,7 @@
                  :value="$email ?? old('email')"
                  :error="$errors->first('email')"
                  :autofocus="true"
+                 :hint="__('auth.hints.reset_email')"
                  :required="true" />
 
         <x-input name="password"
@@ -29,6 +32,7 @@
                  label="{{ __('New Password') }}"
                  placeholder="{{ __('Enter new password') }}"
                  :error="$errors->first('password')"
+                 :hint="__('auth.hints.password')"
                  :required="true" />
 
         <x-input name="password_confirmation"
@@ -36,6 +40,7 @@
                  icon="fas fa-lock"
                  label="{{ __('Confirm Password') }}"
                  placeholder="{{ __('Confirm your password') }}"
+                 :hint="__('auth.hints.password_confirmation')"
                  :required="true" />
 
         <button type="submit" class="auth-btn">

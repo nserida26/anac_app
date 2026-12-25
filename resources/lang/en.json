@@ -126,6 +126,7 @@
     "or": "or",
 
     "register.verify_email_message": "Your account has been created successfully. A verification email has been sent. Please check your inbox.\n\n📧 If you don't see it, please check your spam/junk folder.",
+    "register.check_email_whatsapp_message": "Hello,\n\nYour ANAC Mauritania account has been created. To activate it, open the confirmation email we have just sent you and click the link. Please also check your spam folder.",
     "register.verify_email_subject": "Verify your email address",
     "register.verify_email_greeting": "Hello :name,",
     "register.verify_email_intro": "Thank you for registering on ANAC Mauritania. To activate your account, please click the button below.",

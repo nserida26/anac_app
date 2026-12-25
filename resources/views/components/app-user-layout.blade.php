@@ -585,6 +585,10 @@
                             <i class="fas fa-key"></i>
                             {{ __('trans.change_password') }}
                         </a>
+                        <a class="dropdown-item" href="{{ route('aide') }}">
+                            <i class="fas fa-question-circle"></i>
+                            {{ __('aide.link') }}
+                        </a>
 
                         <div class="dropdown-divider"></div>
                     @endif
@@ -729,5 +733,6 @@
             });
         });
     </script>
+    @include('layouts.includes.session-guard')
 </body>
 </html>

@@ -8,11 +8,9 @@ use App\Models\User;
 use App\Services\WhatsAppManager;
 use Illuminate\Foundation\Auth\RegistersUsers;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Validator;
 
 class RegisterController extends Controller
@@ -54,7 +52,7 @@ class RegisterController extends Controller
             'email'       => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password'    => ['required', 'string', 'min:8', 'confirmed'],
             'user_type'   => ['required', 'in:autorisation,licence'],
-        ]);
+        ], __('auth.register'));
     }
 
     /**
@@ -83,11 +81,11 @@ class RegisterController extends Controller
     }
 
     /**
-     * After registration: send WhatsApp verification link, logout, redirect to login.
+     * Après l'inscription : invite à consulter ses e-mails, puis renvoie à la connexion.
      */
     protected function registered(Request $request, $user)
     {
-        $this->sendWhatsappVerificationLink($user);
+        $this->inviterAConsulterEmail($user);
 
         Auth::logout();
 
@@ -96,37 +94,26 @@ class RegisterController extends Controller
     }
 
     /**
-     * Send the signed verification URL via WhatsApp.
-     * Failure is logged but does not interrupt registration.
+     * Prévient par WhatsApp qu'un lien de confirmation a été envoyé par e-mail.
+     *
+     * Le lien n'y figure volontairement pas : il doit prouver l'accès à la boîte
+     * de réception. Un échec est journalisé sans interrompre l'inscription.
+     *
+     * @param  User  $user
+     * @return void
      */
-    protected function sendWhatsappVerificationLink(User $user): void
+    protected function inviterAConsulterEmail(User $user): void
     {
         if (empty($user->whatsapp)) {
             return;
         }
 
         try {
-            $expireMinutes = (int) config('auth.verification.expire', 60);
-
-            $verifyUrl = URL::temporarySignedRoute(
-                'verification.verify',
-                Carbon::now()->addMinutes($expireMinutes),
-                [
-                    'id'   => $user->getKey(),
-                    'hash' => sha1($user->getEmailForVerification()),
-                ]
-            );
-
-            $message = __('register.activation_whatsapp_message', [
-                'url'     => $verifyUrl,
-                'minutes' => $expireMinutes,
-            ]);
-
             app(WhatsAppManager::class)
                 ->forUserType($user->user_type)
-                ->sendMessage($user->whatsapp, $message);
+                ->sendMessage($user->whatsapp, __('register.check_email_whatsapp_message'));
         } catch (\Throwable $e) {
-            Log::error("WhatsApp verification link failed (user {$user->id}): " . $e->getMessage());
+            Log::error("WhatsApp registration notice failed (user {$user->id}): " . $e->getMessage());
         }
     }
 }

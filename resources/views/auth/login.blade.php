@@ -36,6 +36,7 @@
                  :value="old('email')"
                  :error="$errors->first('email')"
                  :autofocus="true"
+                 :hint="__('auth.hints.login_email')"
                  :required="true" />
 
         <x-input name="password"
@@ -44,6 +45,7 @@
                  label="{{ __('Password') }}"
                  placeholder="{{ __('Enter your password') }}"
                  :error="$errors->first('password')"
+                 :hint="__('auth.hints.login_password')"
                  :required="true" />
 
         <button type="submit" class="auth-btn">

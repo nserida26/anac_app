@@ -37,6 +37,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Expiration après inactivité
+    |--------------------------------------------------------------------------
+    |
+    | Minutes sans action de l'utilisateur avant déconnexion (middleware
+    | ExpireInactiveSession). À garder inférieur à « lifetime », sinon la
+    | session disparaît avant que le message d'expiration puisse s'afficher.
+    |
+    */
+
+    'inactivity_timeout' => env('SESSION_INACTIVITY_TIMEOUT', 30),
+
+    /*
+    |--------------------------------------------------------------------------
     | Session Encryption
     |--------------------------------------------------------------------------
     |

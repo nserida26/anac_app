@@ -866,19 +866,5 @@
                 }
             });
         });
-
-        
-
-        // Rafraîchir la page après 5 minutes d'inactivité
-        let inactivityTimer;
-        function resetTimer() {
-            clearTimeout(inactivityTimer);
-            inactivityTimer = setTimeout(() => {
-                window.location.reload();
-            }, 300000); // 5 minutes
-        }
-
-        $(document).on('mousemove keydown click', resetTimer);
-        resetTimer();
     </script>
 @endpush
