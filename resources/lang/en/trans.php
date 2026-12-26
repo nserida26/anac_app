@@ -2129,6 +2129,7 @@ return [
     'retour_fiche' => 'Back to the record',
     'visite_validee_evaluateur' => 'Visit validated by the medical evaluator: cannot be changed.',
     'paiement_deja_regle' => 'This payment has already been settled.',
+    'paiement_non_confirmable' => 'This payment cannot be confirmed: no receipt has been submitted or it is already confirmed.',
     'demande_deja_envoyee' => 'This application has already been sent.',
     'etape_indisponible' => 'This step is already done or cannot be done yet. Refresh the page to see the application status.',
 ];

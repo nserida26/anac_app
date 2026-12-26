@@ -192,10 +192,12 @@
                                                                                         @if ($demande->paiement && $demande->paiement->statut === 'En attente')
                                                                                             <a href="{{ route('compagnie.pay', $demande->paiement) }}"
                                                                                                 class="btn btn-warning btn-sm">@lang('trans.pay')</a>
-                                                                                            <button
-                                                                                                class="btn btn-warning btn-sm"
-                                                                                                onclick="openPdfModal('{{ asset('/uploads/' . $demande->facture->facture) }}')">
-                                                                                                Facture</i></button>
+                                                                                            @if (optional($demande->facture)->facture && Storage::disk('public')->exists($demande->facture->facture))
+                                                                                                <button
+                                                                                                    class="btn btn-warning btn-sm"
+                                                                                                    onclick="openPdfModal('{{ asset('/uploads/' . $demande->facture->facture) }}')">
+                                                                                                    Facture</i></button>
+                                                                                            @endif
                                                                                         @endif
                                                                                     </td>
                                                                                 </tr>

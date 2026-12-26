@@ -258,26 +258,28 @@ class DemandeController extends Controller
             'date_paiement' => 'required|date'
         ]);
 
-        if ($request->hasFile('quittance')) {
-            $quittancePath = $request->file('quittance')->store('paiements', 'public');
-        } else {
-            $quittancePath = null;
-        }
+        $demande = $paiement->demande;
+        $enregistre = DB::transaction(function () use ($request, $paiement, $demande) {
+            // Verrou : la compagnie du demandeur peut régler ce paiement au même moment.
+            if (Paiement::lockForUpdate()->findOrFail($paiement->id)->estRegle()) {
+                return false;
+            }
 
-        $p = $paiement->update(
-            [
-                'quittance' => $quittancePath,
+            $paiement->update([
+                'quittance' => $request->file('quittance')->store('paiements', 'public'),
                 'date_paiement' => $request->date_paiement,
                 'statut' => 'Réglée'
-            ]
-        );
-        $demande = $paiement->demande;
-        $etat_demande = $demande->etatDemande->update(
-            [
-                'demandeur_payer' => true
-            ]
-        );
-        $activity = Activity::log('demandeur_payer', $demande->id);
+            ]);
+            $demande->etatDemande->update(['demandeur_payer' => true]);
+            Activity::log('demandeur_payer', $demande->id);
+
+            return true;
+        });
+
+        if (!$enregistre) {
+            return redirect()->route('user.licences.index')->with('error', __('trans.paiement_deja_regle'));
+        }
+
         $daf = User::role('daf')
             ->latest()->first();
         if (!empty($daf->whatsapp)) {

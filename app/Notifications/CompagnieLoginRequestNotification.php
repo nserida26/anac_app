@@ -22,7 +22,7 @@ class CompagnieLoginRequestNotification extends Notification implements ShouldQu
     public function toMail($notifiable)
     {
         return (new MailMessage)
-            ->subject('Login Request from ' . $this->request->compagnieUser->compagnie->name)
+            ->subject('Login Request from ' . $this->request->compagnieUser->compagnie->nom_entreprise)
             ->line('You have received a login request from your compagnie.')
             ->action('Review Request', route('user.login.requests'))
             ->line('This request will expire in 24 hours');
@@ -31,7 +31,7 @@ class CompagnieLoginRequestNotification extends Notification implements ShouldQu
     public function toArray($notifiable)
     {
         return [
-            'message' => 'Login request from ' . $this->request->compagnieUser->compagnie->name,
+            'message' => 'Login request from ' . $this->request->compagnieUser->compagnie->nom_entreprise,
             'request_id' => $this->request->id,
             'link' => route('user.login.requests')
         ];

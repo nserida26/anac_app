@@ -184,20 +184,34 @@ class DafController extends Controller
         return redirect()->route('daf')->with('success', 'Facture Confirmée.');
         //
     }
+    /**
+     * Confirme un paiement dont la quittance est déposée (« Réglée »), puis prévient
+     * le demandeur, le DG et la DSV.
+     *
+     * @param  Paiement  $paiement
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function validerPaiement(Paiement $paiement)
     {
         $demande = $paiement->demande;
-        $p = $paiement->update(
-            [
-                'statut' => 'Payé'
-            ]
-        );
-        $etat_demande = $demande->etatDemande->update(
-            [
-                'daf_confirme_pay' =>  true
-            ]
-        );
-        $activity = Activity::log('daf_confirme_pay',$facture->demande_id);
+
+        $confirme = DB::transaction(function () use ($paiement, $demande) {
+            // Verrou : une seconde confirmation ne doit pas renvoyer les notifications.
+            if (Paiement::lockForUpdate()->findOrFail($paiement->id)->statut !== 'Réglée') {
+                return false;
+            }
+
+            $paiement->update(['statut' => 'Payé']);
+            $demande->etatDemande->update(['daf_confirme_pay' => true]);
+            Activity::log('daf_confirme_pay', $paiement->demande_id);
+
+            return true;
+        });
+
+        if (!$confirme) {
+            return redirect()->route('daf')->with('error', __('trans.paiement_non_confirmable'));
+        }
+
         $dg = User::role('dg')
             ->whereHas('signature', function ($q) {
                 $q->whereNotNull('signature');

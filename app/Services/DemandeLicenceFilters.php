@@ -141,7 +141,8 @@ final class DemandeLicenceFilters extends ListFilters
             'printed' => fn ($query) => $query->where('pel_licence_valider', true),
             'service_approved' => fn ($query) => $query->where('pel_valider', true),
             'payment_confirmed' => fn ($query) => $query->where('daf_confirme_pay', true),
-            'paid' => fn ($query) => $query->where('demandeur_payer', true),
+            'paid' => fn ($query) => $query->where('demandeur_payer', true)
+                ->orWhere('compagnie_payer', true),
             'rejected' => fn ($query) => $query->where('dg_rejeter', true)
                 ->orWhere('dsv_rejeter', true),
             'under_review' => fn ($query) => $query->where('dg_annoter', true),

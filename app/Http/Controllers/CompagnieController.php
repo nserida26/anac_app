@@ -72,8 +72,10 @@ class CompagnieController extends Controller
     // This handles the actual request (called via route)
     public function processLoginRequest(User $user)
     {
-        // Verify relationship exists
-        if (!$user->demandeur) {
+        // Un compte peut avoir plusieurs fiches demandeur : l'une d'elles doit être rattachée à la compagnie.
+        $rattache = Demandeur::where('user_id', $user->id)->get()
+            ->contains(fn (Demandeur $demandeur) => Auth::user()->can('gererRattachement', $demandeur));
+        if (!$rattache) {
             abort(403, 'User not associated with your compagnie');
         }
     
@@ -187,53 +189,63 @@ class CompagnieController extends Controller
 
         return view('compagnie.index', compact('compagnie', 'demandeurs', 'demandeApprobations'));
     }
-    public function pay($id)
+    /** Formulaire de paiement d'une demande de licence par la compagnie du demandeur. */
+    public function pay(Paiement $paiement)
     {
-        $paiement = Paiement::find($id);
+        $this->authorize('payerPourCompagnie', $paiement);
+
+        if ($paiement->estRegle()) {
+            return redirect()->route('compagnie')->with('error', __('trans.paiement_deja_regle'));
+        }
+
         return view('compagnie.pay', compact('paiement'));
     }
 
+    /**
+     * Enregistre la quittance déposée par la compagnie et ajoute le montant à son panier.
+     *
+     * @param  Request  $request
+     * @param  Paiement  $paiement
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function updatePaiement(Request $request, Paiement $paiement)
     {
-        //
+        $this->authorize('payerPourCompagnie', $paiement);
+
         $request->validate([
-            'quittance' => 'required|file',
+            'quittance' => 'required|file|mimes:pdf',
             'date_paiement' => 'required|date'
         ]);
 
-        if ($request->hasFile('quittance')) {
-            $quittancePath = $request->file('quittance')->store('paiements', 'public');
-        } else {
-            $quittancePath = null;
-        }
+        $enregistre = DB::transaction(function () use ($request, $paiement) {
+            // Verrou : un double envoi ne doit ni compter deux fois le montant ni remplacer la quittance.
+            $paiement = Paiement::lockForUpdate()->findOrFail($paiement->id);
+            if ($paiement->estRegle()) {
+                return false;
+            }
 
-        $user = Auth::user();
-        $compagnie = $user->compagnie;
-        $compagnie->update(
-            [
-                'panier' => $compagnie->panier + doubleval($paiement->montant)
-            ]
-        );
+            $compagnie = Compagnie::lockForUpdate()->findOrFail(Auth::user()->compagnie->id);
+            $compagnie->update(['panier' => $compagnie->panier + doubleval($paiement->montant)]);
 
-        $p = $paiement->update(
-            [
-                'quittance' => $quittancePath,
+            $paiement->update([
+                'quittance' => $request->file('quittance')->store('paiements', 'public'),
                 'date_paiement' => $request->date_paiement,
                 'statut' => 'Réglée'
-            ]
-        );
+            ]);
+            EtatDemande::where('demande_id', $paiement->demande_id)->update(['compagnie_payer' => true]);
+            Activity::log('compagnie_payer', $paiement->demande_id);
 
-        $etat_demande = EtatDemande::where('demande_id', $paiement->demande_id)->update(
-            [
-                'compagnie_payer' => true
-            ]
-        );
-        $activity = Activity::log('compagnie_payer');
-        return redirect()->route('compagnie')->with('success', 'Paiement mis à jour avec succès.');
+            return true;
+        });
+
+        return $enregistre
+            ? redirect()->route('compagnie')->with('success', 'Paiement mis à jour avec succès.')
+            : redirect()->route('compagnie')->with('error', __('trans.paiement_deja_regle'));
     }
 
     function valider(Demandeur $demandeur)
     {
+        $this->authorize('gererRattachement', $demandeur);
 
         $valider_compagnie = $demandeur->update(
             [
@@ -246,6 +258,7 @@ class CompagnieController extends Controller
     }
     function rejeter(Demandeur $demandeur)
     {
+        $this->authorize('gererRattachement', $demandeur);
 
         $rejeter_compagnie = $demandeur->update(
             [

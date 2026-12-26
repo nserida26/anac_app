@@ -502,7 +502,7 @@ class Demande extends Model
             return 'payment_confirmed';
         }
 
-        if ($state->demandeur_payer) {
+        if ($state->demandeur_payer || $state->compagnie_payer) {
             return 'paid';
         }
 

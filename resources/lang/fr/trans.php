@@ -2456,6 +2456,7 @@ return [
     'retour_fiche' => 'Retour à la fiche',
     'visite_validee_evaluateur' => 'Visite validée par l\'évaluateur médical : modification impossible.',
     'paiement_deja_regle' => 'Ce paiement est déjà réglé.',
+    'paiement_non_confirmable' => 'Ce paiement ne peut pas être confirmé : aucune quittance n\'est déposée ou il est déjà confirmé.',
     'demande_deja_envoyee' => 'Cette demande est déjà envoyée.',
     'etape_indisponible' => 'Cette étape est déjà faite ou ne peut pas encore l\'être. Actualisez la page pour voir l\'état de la demande.',
 ];

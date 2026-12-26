@@ -212,6 +212,12 @@ class DemandeurController extends Controller
                     $payload['compagnie_id'] = $request->compagnie_id;
                 }
 
+                // La validation ne vaut que pour la compagnie qui l'a donnée.
+                if (array_key_exists('compagnie_id', $payload)
+                    && (int) $payload['compagnie_id'] !== (int) $demandeur->compagnie_id) {
+                    $payload['valider_compagnie'] = false;
+                }
+
                 $demandeur->update($payload);
 
                 if ($newPhotoPath && $demandeur->licence) {

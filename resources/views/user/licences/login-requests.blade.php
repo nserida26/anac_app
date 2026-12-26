@@ -18,7 +18,7 @@
         @foreach ($requests as $request)
             <div class="card mb-3">
                 <div class="card-body">
-                    <h5>Request from {{ $request->compagnieUser->compagnie->name }}</h5>
+                    <h5>Request from {{ $request->compagnieUser->compagnie->nom_entreprise }}</h5>
                     <p>Requested at: {{ date('M d, Y H:i', strtotime($request->created_at)) }} </p>
                     <p>Expires at: {{ date('M d, Y H:i', strtotime($request->expires_at)) }}</p>
 
