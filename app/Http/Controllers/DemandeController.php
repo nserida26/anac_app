@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Services\CertificatMedicalService;
 use App\Services\DemandeLicenceFilters;
+use App\Services\EtapesDemandeLicenceService;
+use App\Services\ImpressionValidationService;
 use App\Services\LicenceExpirationService;
 use App\Services\ModificationDemandeService;
 use App\Services\TypesLicenceAutorisesService;
@@ -291,12 +293,12 @@ class DemandeController extends Controller
         return redirect()->route('user.licences.index')->with('success', 'Paiement mis à jour avec succès.');
     }
 
-    /** Validation de licence imprimable, pour le demandeur concerné. */
-    public function getLicenceValidation(ValidationLicence $validation)
+    /** Validation de licence imprimable, pour le demandeur concerné : même document que le PEL. */
+    public function getLicenceValidation(ImpressionValidationService $impression, ValidationLicence $validation)
     {
         $this->demandeDuDemandeurConnecte($validation->demande_id);
 
-        return view('user.licences.validation.print', compact('validation'));
+        return view('admin.licences.print', $impression->donnees($validation));
     }
 
     /** Facture d'une demande, pour le demandeur concerné. */
@@ -464,39 +466,32 @@ class DemandeController extends Controller
      * Fait avancer une demande de licence d'une étape.
      *
      * @param  Request  $request  « action » : étape demandée
+     * @param  EtapesDemandeLicenceService  $etapes
      * @param  int|string  $demandeId
-     * @return \Illuminate\Http\RedirectResponse
+     * @return \Illuminate\Http\RedirectResponse  Étape déjà faite ou prématurée : message, sans modification
      *
      * @throws \Illuminate\Auth\Access\AuthorizationException  Étape inconnue ou réservée à un autre rôle
      */
-    public function updateDemandeState(Request $request, $demandeId)
+    public function updateDemandeState(Request $request, EtapesDemandeLicenceService $etapes, $demandeId)
     {
+        $demande = Demande::with(['demandeur.user', 'typeDemande'])->findOrFail($demandeId);
+        $action = $request->input('action');
+
         // Hors du try : un refus doit rester une réponse 403, pas un message d'erreur.
-        $this->authorize('changerEtat', [Demande::findOrFail($demandeId), $request->input('action')]);
+        $this->authorize('changerEtat', [$demande, $action]);
 
         try {
             DB::beginTransaction();
 
-            // Validation de base
-            $validated = $request->validate([
-                'action' => 'required|string|in:demandeur_cree_demande,dg_valider,dsv_valider,pel_valider,sl_valider,sm_valider,evaluateur_valider,' .
-                    'dg_annoter,dsv_annoter,pel_annoter,evaluateur_annoter,dsv_dg_annoter,' .
-                    'dg_rejeter,dsv_rejeter,dsv_dg_rejeter,' .
-                    'dg_signer,dsv_signer,pel_dsv_signer,dsv_dg_signer,' .
-                    'daf_demande_pay,daf_confirme_pay,compagnie_payer,demandeur_payer,' .
-                    'agent_enroler,pel_valider_enrol,pel_licence_valider,agent_imprimer,' .
-                    'evaluateur_valider_medical',
-                'is_approved' => 'sometimes|boolean',
-                'is_rejected' => 'sometimes|boolean',
-                'motif' => 'required_if:action,dg_rejeter,dsv_rejeter,dsv_dg_rejeter|nullable|string',
-                'evaluateur_id' => 'required_if:action,evaluateur_annoter|nullable|exists:users,id',
-                'medical_evaluator_id' => 'required_if:action,evaluateur_valider_medical|nullable|exists:users,id',
-            ]);
+            // État relu et verrouillé : de deux envois simultanés, un seul franchit l'étape.
+            $demande->setRelation('etatDemande', $demande->etatDemande()->lockForUpdate()->first());
+            if (!$etapes->disponible(Auth::user(), $demande, $action)) {
+                DB::rollBack();
 
-
-            // Récupération des données
-            $demande = Demande::with(['demandeur.user', 'typeDemande', 'etatDemande'])->findOrFail($demandeId);
-            $action = $validated['action'];
+                return $action === EtapesDemandeLicenceService::ENVOI
+                    ? redirect()->route('user.licences.index')->with('success', __('trans.demande_deja_envoyee'))
+                    : redirect()->back()->with('error', __('trans.etape_indisponible'));
+            }
 
             // Récupération des acteurs (une seule fois)
             $dg = User::role('dg')
@@ -509,7 +504,6 @@ class DemandeController extends Controller
 
             $pel = User::pelSignataire();
 
-            $daf = User::role('daf')->latest()->first();
             $sma = User::role('sma')->latest()->first();
             $sla = User::role('sla')->latest()->first();
 
@@ -543,7 +537,6 @@ class DemandeController extends Controller
                     break;
 
                 case 'dg_valider':
-                case 'dsv_dg_valider':
                     if ($demande->etatDemande) {
                         $demande->etatDemande->update([
                             'dg_valider' => true,
@@ -639,7 +632,6 @@ class DemandeController extends Controller
 
                 // Annotation actions
                 case 'dg_annoter':
-                case 'dsv_dg_annoter':
                     if ($demande->etatDemande) {
                         $demande->etatDemande->update([
                             'dg_annoter' => true,
@@ -703,183 +695,10 @@ class DemandeController extends Controller
                     }
                     break;
 
-
-
-                // Signature actions
-                case 'dg_signer':
-                case 'dsv_dg_signer':
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update([
-                            'dg_signer' => true,
-                            'dsv_dg_signer' => Auth::user()->hasRole('dsv')
-                        ]);
-                    }
-
-                    if ($dsv && !empty($dsv->whatsapp)) {
-                        $this->dsvNotificationService->sendApplicationActionRequired(
-                            demandeNumber: $demande->code,
-                            demandeType: $demande->typeDemande->nom_en . ' ' . $demande->typeDemande->nom_fr,
-                            recipientRole: 'DSV',
-                            recipientPhone: $dsv->whatsapp,
-                            actionType: 'signed',
-                            applicantName: $demande->demandeur->np,
-                        );
-                    }
-                    break;
-
-                case 'dsv_signer':
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update(['dsv_signer' => true]);
-                    }
-
-                    if ($pel && !empty($pel->whatsapp)) {
-                        $this->dsvNotificationService->sendApplicationActionRequired(
-                            demandeNumber: $demande->code,
-                            demandeType: $demande->typeDemande->nom_en . ' ' . $demande->typeDemande->nom_fr,
-                            recipientRole: 'Service PEL',
-                            recipientPhone: $pel->whatsapp,
-                            actionType: 'signed',
-                            applicantName: $demande->demandeur->np,
-                        );
-                    }
-                    break;
-
-                case 'pel_dsv_signer':
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update(['pel_dsv_signer' => Auth::user()->hasRole('admin')]);
-                    }
-
-                    if ($dsv && !empty($dsv->whatsapp)) {
-                        $this->dsvNotificationService->sendApplicationActionRequired(
-                            demandeNumber: $demande->code,
-                            demandeType: $demande->typeDemande->nom_en . ' ' . $demande->typeDemande->nom_fr,
-                            recipientRole: 'DSV',
-                            recipientPhone: $dsv->whatsapp,
-                            actionType: 'signed',
-                            applicantName: $demande->demandeur->np,
-                        );
-                    }
-                    break;
-
-                case 'daf_confirme_pay':
-                    $paiement = $demande->paiement;
-                    $p = $paiement->update(
-                        [
-                            'statut' => 'Payé'
-                        ]
-                    );
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update(['daf_confirme_pay' => true]);
-                    }
-                    if (!empty($demande->demandeur->user->whatsapp)) {
-                        $response = $this->notificationService->confirmToPayer(
-                            invoiceNumber: $paiement->reference,
-                            applicationNumber: $demande->code,
-                            applicationType: $demande->typeDemande->nom_en . ' ' . $demande->typeDemande->nom_fr,
-                            recipientPhone: $demande->demandeur->user->whatsapp,
-                            recipientName: 'Demandeur',
-                            amount: $paiement->montant,
-                            paymentDate: $paiement->date_paiement
-                        );
-                    }
-                    if (!empty($dg->whatsapp) && !empty($dsv->whatsapp)) {
-                        if (in_array($demande->typeDemande->id, array(1, 3, 7))) {
-                            # code...
-                            $this->notificationService->sendApplicationActionRequired(
-                                demandeNumber: $demande->code,
-                                demandeType: $demande->typeDemande->nom_en . ' ' . $demande->typeDemande->nom_fr,
-                                recipientRole: 'DG',
-                                recipientPhone: $dg->whatsapp,
-                                actionType: 'signature',
-                                applicantName: $demande->demandeur->np,
-                            );
-                        } else {
-                            # code...
-                            $this->notificationService->sendApplicationActionRequired(
-                                demandeNumber: $demande->code,
-                                demandeType: $demande->typeDemande->nom_en . ' ' . $demande->typeDemande->nom_fr,
-                                recipientRole: 'DSV',
-                                recipientPhone: $dsv->whatsapp,
-                                actionType: 'signature',
-                                applicantName: $demande->demandeur->np,
-                            );
-                        }
-                    }
-                    break;
-
-                case 'compagnie_payer':
-                    if ($daf && !empty($daf->whatsapp)) {
-                        $this->dsvNotificationService->sendApplicationActionRequired(
-                            demandeNumber: $demande->code,
-                            demandeType: $demande->typeDemande->nom_en . ' ' . $demande->typeDemande->nom_fr,
-                            recipientRole: 'DAF',
-                            recipientPhone: $daf->whatsapp,
-                            actionType: 'payed',
-                            applicantName: $demande->demandeur->np,
-                        );
-                    }
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update(['compagnie_payer' => true]);
-                    }
-                    break;
-
-                case 'demandeur_payer':
-                    if ($daf && !empty($daf->whatsapp)) {
-                        $this->dsvNotificationService->sendApplicationActionRequired(
-                            demandeNumber: $demande->code,
-                            demandeType: $demande->typeDemande->nom_en . ' ' . $demande->typeDemande->nom_fr,
-                            recipientRole: 'DAF',
-                            recipientPhone: $daf->whatsapp,
-                            actionType: 'payed',
-                            applicantName: $demande->demandeur->np,
-                        );
-                    }
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update(['demandeur_payer' => true]);
-                    }
-                    break;
-
-                // Enrolment and finalization actions
-                case 'agent_enroler':
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update(['agent_enroler' => true]);
-                    }
-                    break;
-
-                case 'pel_valider_enrol':
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update(['pel_valider_enrol' => true]);
-                    }
-                    break;
-
-                case 'pel_licence_valider':
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update(['pel_licence_valider' => true]);
-                    }
-                    break;
-
-                case 'agent_imprimer':
-                    if ($demande->etatDemande) {
-                        $demande->etatDemande->update(['agent_imprimer' => true]);
-                    }
-                    break;
-
                 default:
                     throw new \Exception("Action non reconnue: {$action}");
             }
 
-            // Mise à jour de l'état via EtatDemande
-            /*if ($demande->etatDemande) {
-                
-                EtatDemande::updateState(
-                    $demandeId,
-                    $action,
-                    auth()->id(),
-                    $validated['is_approved'] ?? false,
-                    $validated['is_rejected'] ?? false
-                );
-            }
-*/
             // Log activity
 
             Activity::log($action, $demande->id);

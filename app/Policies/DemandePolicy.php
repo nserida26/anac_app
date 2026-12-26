@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Demande;
 use App\Models\MedicalExamination;
 use App\Models\User;
+use App\Services\EtapesDemandeLicenceService;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
@@ -20,9 +21,6 @@ use Illuminate\Database\Eloquent\Model;
 class DemandePolicy
 {
     use HandlesAuthorization;
-
-    /** Étape franchie par le demandeur lui-même : l'envoi de sa demande. */
-    private const ETAPE_ENVOI = 'demandeur_cree_demande';
 
     /** Rôles autorisés à franchir chaque étape de l'instruction ; toute autre étape est refusée. */
     private const ROLES_PAR_ETAPE = [
@@ -63,7 +61,8 @@ class DemandePolicy
     }
 
     /**
-     * Faire franchir une étape à la demande (DemandeController::updateDemandeState).
+     * Faire franchir une étape à la demande : rôle seulement, l'ordre des étapes relève
+     * d'EtapesDemandeLicenceService::disponible.
      *
      * @param  User  $user
      * @param  Demande  $demande
@@ -72,8 +71,8 @@ class DemandePolicy
      */
     public function changerEtat(User $user, Demande $demande, $etape): bool
     {
-        if ($etape === self::ETAPE_ENVOI) {
-            return $user->hasRole('user') && $this->consulter($user, $demande) && !$this->estSoumise($demande);
+        if ($etape === EtapesDemandeLicenceService::ENVOI) {
+            return $user->hasRole('user') && $this->consulter($user, $demande);
         }
 
         return is_string($etape)

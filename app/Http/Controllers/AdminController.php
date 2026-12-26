@@ -56,6 +56,7 @@ use App\Models\ValidationLicence;
 use App\Models\Vol;
 use App\Models\VolApprobation;
 use App\Services\DemandeLicenceFilters;
+use App\Services\ImpressionValidationService;
 use App\Services\DtaApplicationNotificationService;
 use App\Services\DtaAutorisationNotificationService;
 use App\Services\LicenseApplicationNotificationService;
@@ -1249,38 +1250,10 @@ class AdminController extends Controller
     }
     // END ETAT DEMANDE
 
-    function generateLicenceValidation(ValidationLicence $validation)
+    /** Validation de licence étrangère imprimable (ImpressionValidationService). */
+    function generateLicenceValidation(ImpressionValidationService $impression, ValidationLicence $validation)
     {
-
-        $dg = User::role('dg')
-            ->whereHas('signature', function ($q) {
-                $q->whereNotNull('signature');
-            })
-            ->latest()->first();
-        $qualification_amts = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
-            ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
-            ->join('type_avions', 'type_avions.id', 'qualification_demandeurs.type_avion_id')
-            ->where('qualifications.libelle', 'Qualifications AMT')
-            ->where('demandes.id', $validation->demande_id)
-            ->select(
-                'qualification_demandeurs.amt',
-                'qualification_demandeurs.date_examen',
-                'qualification_demandeurs.machine',
-                'type_avions.code'
-            )
-            ->orderByDesc('qualification_demandeurs.id')
-            ->get()
-            ->unique('code'); // Filter unique results by code after retrieval
-        $qualification_types = QualificationDemandeur::join('qualifications', 'qualifications.id', 'qualification_demandeurs.qualification_id')
-            ->join('type_avions', 'type_avions.id', 'qualification_demandeurs.type_avion_id')
-            ->join('demandes', 'demandes.id', 'qualification_demandeurs.demande_id')
-            ->select('type_avions.code', 'qualification_demandeurs.date_examen')
-            ->where('qualifications.libelle', 'Qualification Type Machine')
-            ->where('demandes.id', $validation->demande_id)
-            ->orderByDesc('qualification_demandeurs.id')
-            ->get();
-
-        return view('admin.licences.print', compact('validation', 'qualification_types', 'qualification_amts', 'dg'));
+        return view('admin.licences.print', $impression->donnees($validation));
     }
     function generateLicence(LicenceExpirationService $expirationService, $id)
     {

@@ -1,4 +1,4 @@
-# Fichiers déposés par les utilisateurs : ni scripts, ni pages, ni SVG servis depuis ce dossier.
-<FilesMatch "(?i)\.(php\d?|phtml|phar|pht|cgi|pl|py|sh|html?|xhtml|svg|js)(\.|$)">
-    Require all denied
-</FilesMatch>
+# Fichiers déposés par les utilisateurs : ni scripts, ni pages, ni XML/SVG servis depuis ce dossier.
+# Réécriture plutôt que « Require » : une directive interdite par l'hébergeur bloquerait tous les fichiers (erreur 500).
+RewriteEngine On
+RewriteRule \.(php\d?|phtml|phar|pht|cgi|pl|py|sh|[sx]?html?|xht|xml|xslt?|mht(ml)?|svgz?|js)(\.|$) - [F,NC]

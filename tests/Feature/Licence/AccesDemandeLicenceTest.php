@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Licence;
 
-use App\Models\Autorite;
+use App\Models\CentreFormation;
 use App\Models\Demande;
 use App\Models\Facture;
-use App\Models\LicenceDemandeur;
 use App\Models\Paiement;
+use App\Models\Qualification;
+use App\Models\QualificationDemandeur;
+use App\Models\TypeAvion;
 use App\Models\User;
 use App\Models\ValidationLicence;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -131,17 +133,28 @@ class AccesDemandeLicenceTest extends TestCase
             'date_debut_validite' => '2026-01-01', 'date_fin_validite' => '2027-01-01', 'date_emission' => '2026-01-01',
         ]);
 
-        // Licence étrangère reprise par le document imprimable.
-        LicenceDemandeur::forceCreate([
-            'demande_id' => $this->demande->id, 'num_licence' => 'L-1', 'date_licence' => '2020-01-01',
-            'lieu_delivrance' => 'Nouakchott', 'autorite_id' => Autorite::min('id'),
+        $avion = TypeAvion::forceCreate(['code' => 'B738-TEST']);
+        QualificationDemandeur::forceCreate([
+            'demande_id' => $this->demande->id, 'type_avion_id' => $avion->id, 'date_examen' => '2020-01-01',
+            'qualification_id' => $this->qualificationTypeMachine(), 'lieu' => 'Nouakchott',
+            'centre_formation_id' => CentreFormation::forceCreate(['libelle' => 'Centre ' . uniqid()])->id,
         ]);
 
         $this->connecter($this->intrus)->get(route('user.licences.invoice', $facture->id))->assertForbidden();
         $this->get(route('user.validation', $validation->id))->assertForbidden();
 
         $this->connecter($this->titulaire)->get(route('user.licences.invoice', $facture->id))->assertOk();
-        $this->get(route('user.validation', $validation->id))->assertOk();
+        // Même document que le PEL, avec l'appareil du dossier ; aucune licence antérieure n'est nécessaire.
+        $this->get(route('user.validation', $validation->id))->assertOk()
+            ->assertSee('B738-TEST')->assertDontSee('ERJ-145')->assertDontSee('5T-CLD');
+        $this->connecter($this->compte('admin'))->get(route('admin.validation', $validation->id))->assertOk()
+            ->assertSee('B738-TEST');
+    }
+
+    private function qualificationTypeMachine(): int
+    {
+        return Qualification::where('libelle', 'Qualification Type Machine')->value('id')
+            ?? Qualification::forceCreate(['libelle' => 'Qualification Type Machine'])->id;
     }
 
     public function test_l_ancienne_route_de_validation_directe_n_existe_plus(): void

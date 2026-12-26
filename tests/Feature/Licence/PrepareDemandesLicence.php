@@ -32,7 +32,7 @@ trait PrepareDemandesLicence
         return $user;
     }
 
-    private function demande(array $etat = []): Demande
+    private function demande(array $etat = [], int $typeDemande = 2): Demande
     {
         $demandeur = Demandeur::forceCreate([
             'np' => 'Titulaire ' . uniqid(), 'date_naissance' => '1985-01-01', 'lieu_naissance' => 'Nouakchott',
@@ -40,7 +40,7 @@ trait PrepareDemandesLicence
         ]);
         $demande = Demande::forceCreate([
             'demandeur_id' => $demandeur->id, 'code' => 'T-' . uniqid(), 'date' => now()->toDateString(),
-            'description' => 'test', 'nom_responsable' => 'test', 'type_demande_id' => 2,
+            'description' => 'test', 'nom_responsable' => 'test', 'type_demande_id' => $typeDemande,
             'type_licence_id' => TypeLicence::min('id'), 'status' => 'En attente',
         ]);
         EtatDemande::forceCreate(['demande_id' => $demande->id] + $etat);

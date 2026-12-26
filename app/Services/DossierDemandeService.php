@@ -244,6 +244,8 @@ class DossierDemandeService
         $element = new $modele($this->champs($modele, $request));
         $element->demande_id = $demande->id;
         $element->document = $this->fichier($request->file('document'));
+        // « À vérifier », même si la base valide d'office (experience_demandeurs : 1 par défaut).
+        $element->valider = null;
         $element->save();
 
         $this->journaliser('dossier_ajouter', $rubrique, $element, $this->champsSaisis($element));
@@ -322,6 +324,7 @@ class DossierDemandeService
         return $request->only($autorises);
     }
 
+    /** Enregistre un justificatif sous un nom aléatoire : le dossier est servi publiquement. */
     private function fichier(?UploadedFile $fichier): ?string
     {
         return $fichier ? $fichier->store('documents', 'public') : null;
@@ -344,12 +347,10 @@ class DossierDemandeService
             }
 
             $typeDocumentId = $request->input('type_document_id.' . $index);
-            $nomFichier = 'document_' . $demande->id . '_' . $typeDocumentId . '_' . time() . '.pdf';
-            $fichier->storeAs('documents', $nomFichier, 'public');
 
             $document = new Document([
                 'type_document_id' => $typeDocumentId,
-                'url' => 'documents/' . $nomFichier,
+                'url' => $this->fichier($fichier),
             ]);
             $document->demande_id = $demande->id;
             $document->save();

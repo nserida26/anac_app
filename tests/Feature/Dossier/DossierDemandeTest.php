@@ -157,8 +157,9 @@ class DossierDemandeTest extends TestCase
             ->assertOk()->assertJsonStructure(['success']);
         $this->assertTrue($modele::where('demande_id', $demande->id)->exists());
 
-        // Élément pas encore validé (en base, une expérience de vol est validée d'office : valider = 1 par défaut).
-        $element = $this->element($rubrique, $demande, ['valider' => null]);
+        // L'élément que le demandeur vient d'ajouter est « à vérifier » : il peut le corriger et le retirer.
+        $element = $modele::where('demande_id', $demande->id)->firstOrFail();
+        $this->assertNull($element->valider);
         $this->modifier('user.', $rubrique, $element)->assertOk();
         $this->supprimer('user.', $rubrique, $element)->assertOk();
         $this->assertNull($modele::find($element->id));
@@ -241,6 +242,21 @@ class DossierDemandeTest extends TestCase
         $url = \App\Models\Document::where('demande_id', $demande->id)->value('url');
         $this->assertStringEndsWith('.pdf', $url);
         Storage::disk('public')->assertExists($url);
+    }
+
+    public function test_deux_pieces_du_meme_type_envoyees_ensemble_sont_conservees(): void
+    {
+        $demande = $this->demande();
+        $this->flushSession()->actingAs($demande->demandeur->user)->withHeaders(['Accept' => 'application/json'])
+            ->post(route('user.store_documents'), [
+                'demande_id' => $demande->id,
+                'type_document_id' => [$this->typeDocumentId, $this->typeDocumentId],
+                'pieces' => [$this->envoi('a.pdf', "%PDF-1.4\na"), $this->envoi('b.pdf', "%PDF-1.4\nb")],
+            ])->assertOk();
+
+        $urls = \App\Models\Document::where('demande_id', $demande->id)->pluck('url');
+        $this->assertCount(2, $urls->unique());
+        $urls->each(fn ($url) => Storage::disk('public')->assertExists($url));
     }
 
     public function test_la_decision_et_la_demande_ne_viennent_pas_du_formulaire(): void
