@@ -1730,6 +1730,7 @@ return [
     'confirm_delete_yes' => 'Yes, delete!',
     'deleted_success' => 'Deleted successfully',
     'saved_success' => 'Saved successfully',
+    'licence_added' => 'License added successfully.',
     'added_success' => 'Added successfully',
     'updated_success' => 'Updated successfully',
     'delete_error' => 'Error while deleting',
@@ -2123,4 +2124,9 @@ return [
     'saisi_par_examinateur' => 'Entered by the examiner',
     // Demande de licence : types de licence limités à ceux du titulaire
     'type_licence_non_detenue' => 'This application concerns a licence you hold: choose one of your licence types (:types).',
+    // Dossier d'une demande modifié par le PEL
+    'modifier_dossier' => 'Edit the file',
+    'retour_fiche' => 'Back to the record',
+    'visite_validee_evaluateur' => 'Visit validated by the medical evaluator: cannot be changed.',
+    'paiement_deja_regle' => 'This payment has already been settled.',
 ];

@@ -82,7 +82,7 @@
                         }
                     },
                     error: function(xhr) {
-                        toastr.error(xhr.responseJSON?.message || @json(__('trans.error_occurred')));
+                        toastr.error((xhr.responseJSON || {}).message || @json(__('trans.error_occurred')));
                     },
                     complete: function() {
                         $btn.prop('disabled', false);

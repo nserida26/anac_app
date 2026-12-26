@@ -113,7 +113,7 @@
                                 </td>
                                 <td>
                                     <div class="anac-actions justify-content-end">
-                                        @if (!$formation_demandeur->valider)
+                                        @if (auth()->user()->can('modifierElement', [$demande, $formation_demandeur]))
                                             <button type="button"
                                                 class="btn btn-sm anac-action anac-action--yellow edit-formation"
                                                 data-id="{{ $formation_demandeur->id }}"

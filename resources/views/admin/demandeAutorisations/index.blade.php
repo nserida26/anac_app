@@ -401,7 +401,7 @@
                         setTimeout(() => window.location.reload(), 1200);
                     },
                     error: function(xhr) {
-                        toastr.error(xhr.responseJSON?.message || "@lang('trans.error_occurred')");
+                        toastr.error((xhr.responseJSON || {}).message || "@lang('trans.error_occurred')");
                         $btn.prop('disabled', false);
                     }
                 });

@@ -467,7 +467,7 @@ $(document).ready(function() {
         // Autres informations
         $('#demandeur_birth').text(demandeur.date_naissance || 'N/A');
         $('#demandeur_nationality').text(demandeur.nationalite || 'N/A');
-        $('#demandeur_email').text(demandeur.user?.email || 'N/A');
+        $('#demandeur_email').text((demandeur.user || {}).email || 'N/A');
         
         // Afficher le conteneur
         $('#selected_demandeur_container').show();

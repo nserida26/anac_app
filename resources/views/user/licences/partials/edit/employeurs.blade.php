@@ -81,7 +81,7 @@
                                 </td>
                                 <td>
                                     <div class="anac-actions justify-content-end">
-                                        @if (!$employeur_demandeur->valider)
+                                        @if (auth()->user()->can('modifierElement', [$demande, $employeur_demandeur]))
                                             <button type="button"
                                                 class="btn btn-sm anac-action anac-action--yellow edit-employeur"
                                                 data-id="{{ $employeur_demandeur->id }}"

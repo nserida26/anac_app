@@ -1,0 +1,4 @@
+# Fichiers déposés par les utilisateurs : ni scripts, ni pages, ni SVG servis depuis ce dossier.
+<FilesMatch "(?i)\.(php\d?|phtml|phar|pht|cgi|pl|py|sh|html?|xhtml|svg|js)(\.|$)">
+    Require all denied
+</FilesMatch>

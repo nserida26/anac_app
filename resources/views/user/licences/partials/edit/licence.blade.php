@@ -4,21 +4,31 @@
                         </x-anac-card-header>
 
                         <div class="card-body">
-                            <form id="licenceForm" enctype="multipart/form-data">
+                            {{-- POST et action explicites : sans JavaScript, un envoi en GET exposerait les données dans l'URL. --}}
+                            <form id="licenceForm" action="{{ $routeDossier('store_licences') }}" method="POST"
+                                enctype="multipart/form-data">
                                 @csrf
+                                @if ($errors->hasAny(['num_licence', 'date_licence', 'autorite_id', 'lieu_delivrance']))
+                                    <div class="alert alert-danger" role="alert">
+                                        @foreach ($errors->all() as $erreur)
+                                            <div>{{ $erreur }}</div>
+                                        @endforeach
+                                    </div>
+                                @endif
                                 <input type="hidden" value="{{ $id }}" id="licence_demande_id" name="demande_id">
                                 <div class="row">
                                     <div class="col-lg-3">
                                         <div class="form-group">
                                             <label for="num_licence">@lang('trans.license_number')</label>
-                                            <input type="text" class="form-control" id="num_licence" name="num_licence">
+                                            <input type="text" class="form-control" id="num_licence" name="num_licence"
+                                                value="{{ old('num_licence') }}">
                                         </div>
                                     </div>
                                     <div class="col-lg-2">
                                         <div class="form-group">
                                             <label for="date_licence">@lang('trans.license_date')</label>
                                             <input type="date" class="form-control" id="date_licence"
-                                                name="date_licence">
+                                                name="date_licence" value="{{ old('date_licence') }}">
                                         </div>
                                     </div>
                                     <div class="col-lg-2">
@@ -26,7 +36,7 @@
                                             <label for="autorite_id">@lang('trans.authority')</label>
                                             <select class="form-control select2" id="autorite_id" name="autorite_id">
                                                 @foreach ($autorites as $autorite)
-                                                    <option value="{{ $autorite->id }}">{{ $autorite->libelle }}</option>
+                                                    <option value="{{ $autorite->id }}" {{ (string) old('autorite_id') === (string) $autorite->id ? 'selected' : '' }}>{{ $autorite->libelle }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
@@ -35,7 +45,7 @@
                                         <div class="form-group">
                                             <label for="lieu_delivrance">@lang('trans.location')</label>
                                             <input type="text" class="form-control" id="lieu_delivrance"
-                                                name="lieu_delivrance">
+                                                name="lieu_delivrance" value="{{ old('lieu_delivrance') }}">
                                         </div>
                                     </div>
                                     <div class="col-lg-3">
@@ -87,7 +97,7 @@
                                                             @endif
                                                         </td>
                                                         <td>
-                                                            @if (!$licence_demandeur->valider)
+                                                            @if (auth()->user()->can('modifierElement', [$demande, $licence_demandeur]))
                                                                 <button class="btn btn-sm anac-action anac-action--yellow edit-licence"
                                                                     data-id="{{ $licence_demandeur->id }}" title="@lang('trans.edit')" data-toggle="tooltip" aria-label="@lang('trans.edit')"><i class="fas fa-edit" aria-hidden="true"></i></button>
                                                             @endif

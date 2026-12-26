@@ -190,9 +190,9 @@
                         setTimeout(() => location.reload(), 1000);
                     },
                     error: function(xhr) {
-                        let message = xhr.responseJSON?.message || @json(__('trans.error_occurred'));
-                        if (xhr.responseJSON?.errors) {
-                            message = Object.values(xhr.responseJSON.errors).flat().join(', ');
+                        let message = (xhr.responseJSON || {}).message || @json(__('trans.error_occurred'));
+                        if ((xhr.responseJSON || {}).errors) {
+                            message = [].concat.apply([], Object.values(xhr.responseJSON.errors)).join(', ');
                         }
                         toastr.error(message);
                     }
@@ -220,9 +220,9 @@
                         setTimeout(() => location.reload(), 1000);
                     },
                     error: function(xhr) {
-                        let message = xhr.responseJSON?.message || @json(__('trans.error_occurred'));
-                        if (xhr.responseJSON?.errors) {
-                            message = Object.values(xhr.responseJSON.errors).flat().join(', ');
+                        let message = (xhr.responseJSON || {}).message || @json(__('trans.error_occurred'));
+                        if ((xhr.responseJSON || {}).errors) {
+                            message = [].concat.apply([], Object.values(xhr.responseJSON.errors)).join(', ');
                         }
                         toastr.error(message);
                     }
@@ -246,7 +246,7 @@
                             $('#edit-form-mdn-' + id).remove();
                         },
                         error: function(xhr) {
-                            toastr.error(xhr.responseJSON?.message ||
+                            toastr.error((xhr.responseJSON || {}).message ||
                                 @json(__('trans.error_occurred')));
                         }
                     });

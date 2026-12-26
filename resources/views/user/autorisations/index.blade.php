@@ -984,8 +984,8 @@ $('#saveCompanyBtnApplication').on('click', function() {
             toastr.success("@lang('trans.info_saved_success')");
         },
         error: function(xhr) {
-            const errors = xhr.responseJSON?.errors;
-            let errorMsg = xhr.responseJSON?.message || "@lang('trans.error_occurred')";
+            const errors = (xhr.responseJSON || {}).errors;
+            let errorMsg = (xhr.responseJSON || {}).message || "@lang('trans.error_occurred')";
             if (errors) {
                 errorMsg = Object.values(errors).map(v => v.join(' ')).join('<br>');
             }

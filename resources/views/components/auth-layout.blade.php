@@ -74,5 +74,6 @@
         });
     })();
     </script>
+    @include('layouts.includes.browser-check')
 </body>
 </html>

@@ -158,6 +158,15 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'document' => 'supporting document',
+        'piece' => 'document',
+        'pieces.*' => 'document',
+        'quittance' => 'receipt',
+        'autorite_id' => 'authority',
+        'date_licence' => 'license date',
+        'lieu_delivrance' => 'location',
+        'num_licence' => 'license number',
+    ],
 
 ];

@@ -123,9 +123,12 @@ Route::group(
                     ->name('update-state');
                 Route::post('/{demande}/update-state-approbation', [App\Http\Controllers\CompagnieController::class, 'updateDemandeState'])
                     ->name('update-state-approbation');
-                Route::post('/demande/{id}/update-state', [DemandeController::class, 'updateDemandeState'])->name('update-state-licence');
-
             });
+
+        // Étapes d'une demande de licence : le rôle exigé par chaque étape est vérifié par DemandePolicy::changerEtat.
+        Route::middleware(['auth:web', 'verified', 'role:user|admin|dg|dsv|sma|sla'])
+            ->post('/state/demande/{id}/update-state', [DemandeController::class, 'updateDemandeState'])
+            ->name('update-state-licence');
 
         Route::middleware(['auth:web', 'verified', 'role:daf|dsv|admin|dg|dta'])
             ->prefix('daf')
@@ -462,78 +465,25 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
 
                 Route::delete('/licences/destroy/{id}', [App\Http\Controllers\DemandeController::class, 'destroy'])
                     ->name('user.licences.destroy');
-                Route::patch('/validate/{id}', [App\Http\Controllers\DemandeController::class, 'validateDemande'])->name('user.validate');
 
                 Route::post('/store_mcentres', [App\Http\Controllers\DemandeController::class, 'storeMcentres'])->name('user.store_mcentres');
                 Route::post('/store_centres', [App\Http\Controllers\DemandeController::class, 'storeCentres'])->name('user.store_centres');
 
 
-                Route::post('/store_licences', [App\Http\Controllers\DemandeController::class, 'storeLicences'])->name('user.store_licences');
-
-                Route::put('/update_licences/{licence_demandeur}', [App\Http\Controllers\DemandeController::class, 'updateLicences'])->name('user.update_licences');
-                Route::delete('/destroy_licences/{licence_demandeur}', [App\Http\Controllers\DemandeController::class, 'destroyLicences'])
-                    ->name('user.destroy_licences');
-
-                Route::post('/store_qualifications', [App\Http\Controllers\DemandeController::class, 'storeQualifications'])->name('user.store_qualifications');
-                Route::post('/update_qualifications/{qualification_demandeur}', [App\Http\Controllers\DemandeController::class, 'updateQualifications'])->name('user.update_qualifications');
-                Route::delete('/destroy_qualifications/{qualification_demandeur}', [App\Http\Controllers\DemandeController::class, 'destroyQualifications'])
-                    ->name('user.destroy_qualifications');
                 Route::get('/qualifications/get/{id}', [App\Http\Controllers\DemandeController::class, 'getQualification'])
                     ->name('user.get_qualification');
-                Route::post('/store_aptitudes', [App\Http\Controllers\DemandeController::class, 'storeAptitudes'])->name('user.store_aptitudes');
 
-                Route::put('/update_aptitudes/{medical_examination}', [App\Http\Controllers\DemandeController::class, 'updateAptitudes'])->name('user.update_aptitudes');
-
-                Route::delete('/destroy_aptitudes/{medical_examination}', [App\Http\Controllers\DemandeController::class, 'destroyAptitudes'])
-                    ->name('user.destroy_aptitudes');
-                Route::post('/store_expriences', [App\Http\Controllers\DemandeController::class, 'storeExpriences'])->name('user.store_experiences');
-
-                Route::put('/update_experiences/{experience_demandeur}', [App\Http\Controllers\DemandeController::class, 'updateExpriences'])->name('user.update_experiences');
-
-                Route::delete('/destroy_experiences/{experience_demandeur}', [App\Http\Controllers\DemandeController::class, 'destroyExpriences'])
-                    ->name('user.destroy_experiences');
-                Route::post('/store_competences', [App\Http\Controllers\DemandeController::class, 'storeCompetences'])->name('user.store_competences');
-
-                Route::put('/update_competences/{competence_demandeur}', [App\Http\Controllers\DemandeController::class, 'updateCompetences'])->name('user.update_competences');
-
-                Route::delete('/destroy_competences/{competence_demandeur}', [App\Http\Controllers\DemandeController::class, 'destroyCompetences'])
-                    ->name('user.destroy_competences');
-                Route::post('/store_entrainements', [App\Http\Controllers\DemandeController::class, 'storeEntrainements'])->name('user.store_entrainements');
-
-                Route::put('/update_entrainements/{entrainement_demandeur}', [App\Http\Controllers\DemandeController::class, 'updateEntrainements'])->name('user.update_entrainements');
-
-                Route::delete('/destroy_entrainements/{entrainement_demandeur}', [App\Http\Controllers\DemandeController::class, 'destroyEntrainements'])
-                    ->name('user.destroy_entrainements');
-                Route::post('/store_documents', [App\Http\Controllers\DemandeController::class, 'storeDocuments'])->name('user.store_documents');
-
-                Route::put('/update_documents/{document}', [App\Http\Controllers\DemandeController::class, 'updateDocuments'])->name('user.update_documents');
-
-                Route::delete('/destroy_documents/{document}', [App\Http\Controllers\DemandeController::class, 'destroyDocuments'])
-                    ->name('user.destroy_documents');
-                Route::post('/store_formations', [App\Http\Controllers\DemandeController::class, 'storeFormations'])->name('user.store_formations');
-                Route::put('/update_formations/{formation}', [App\Http\Controllers\DemandeController::class, 'updateFormations'])->name('user.update_formations');
-                Route::delete('/destroy_formations/{formation}', [App\Http\Controllers\DemandeController::class, 'destroyFormations'])
-                    ->name('user.destroy_formations');
-
-                Route::post('/store_interruptions', [App\Http\Controllers\DemandeController::class, 'storeInterruptions'])->name('user.store_interruptions');
-
-                Route::put('/update_interruptions/{interruption_demandeur}', [App\Http\Controllers\DemandeController::class, 'updateInterruptions'])->name('user.update_interruptions');
-
-                Route::delete('/destroy_interruptions/{interruption_demandeur}', [App\Http\Controllers\DemandeController::class, 'destroyInterruptions'])
-                    ->name('user.destroy_interruptions');
-                Route::post('/store_maintenances', [App\Http\Controllers\DemandeController::class, 'storeMaintenances'])->name('user.store_maintenances');
-
-                Route::put('/update_maintenances/{experience_maintenance_demandeur}', [App\Http\Controllers\DemandeController::class, 'updateMaintenances'])->name('user.update_maintenances');
-
-                Route::delete('/destroy_maintenances/{experience_maintenance_demandeur}', [App\Http\Controllers\DemandeController::class, 'destroyMaintenances'])
-                    ->name('user.destroy_maintenances');
-
-                Route::post('/store_employeurs', [App\Http\Controllers\DemandeController::class, 'storeEmployeurs'])->name('user.store_employeurs');
-
-                Route::put('/update_employeurs/{employeur_demandeur}', [App\Http\Controllers\DemandeController::class, 'updateEmployeurs'])->name('user.update_employeurs');
-
-                Route::delete('/destroy_employeurs/{employeur_demandeur}', [App\Http\Controllers\DemandeController::class, 'destroyEmployeurs'])
-                    ->name('user.destroy_employeurs');
+                // Éléments du dossier (DossierDemandeService::RUBRIQUES), limités aux demandes du demandeur
+                // non soumises (DemandePolicy). Mêmes adresses, noms et méthodes qu'auparavant, y compris
+                // les irrégularités historiques : store_expriences et POST update_qualifications.
+                foreach (array_keys(App\Services\DossierDemandeService::RUBRIQUES) as $rubrique) {
+                    Route::post('/' . ($rubrique === 'experiences' ? 'store_expriences' : 'store_' . $rubrique), [App\Http\Controllers\DossierDemandeController::class, 'store'])
+                        ->defaults('rubrique', $rubrique)->name('user.store_' . $rubrique);
+                    Route::match([$rubrique === 'qualifications' ? 'post' : 'put'], '/update_' . $rubrique . '/{element}', [App\Http\Controllers\DossierDemandeController::class, 'update'])
+                        ->defaults('rubrique', $rubrique)->name('user.update_' . $rubrique);
+                    Route::delete('/destroy_' . $rubrique . '/{element}', [App\Http\Controllers\DossierDemandeController::class, 'destroy'])
+                        ->defaults('rubrique', $rubrique)->name('user.destroy_' . $rubrique);
+                }
                         // Dashboard
     Route::get('/demandeur/dashboard', [DetenteurLicenceController::class, 'dashboard'])->name('demandeur.dashboard');
     
@@ -643,6 +593,24 @@ Route::post('/demandes/{id}/update-type', [App\Http\Controllers\AdminController:
     ->name('admin.update-type');
 Route::post('/demandes/{id}/update-type-licence', [App\Http\Controllers\AdminController::class, 'updateTypeLicence'])
     ->name('admin.update-type-licence');
+
+                // Dossier d'une demande de licence modifié par le PEL à son étape (DemandePolicy) :
+                // même formulaire que le demandeur, rubriques de DossierDemandeService::RUBRIQUES.
+                Route::middleware('can:manage-dsv')->name('admin.dossier.')->group(function () {
+                    Route::get('/demandes/{demande}/dossier', [App\Http\Controllers\DossierDemandeController::class, 'editPel'])->name('edit');
+                    Route::post('/dossier/store_mcentres', [App\Http\Controllers\DemandeController::class, 'storeMcentres'])->name('store_mcentres');
+                    Route::post('/dossier/store_centres', [App\Http\Controllers\DemandeController::class, 'storeCentres'])->name('store_centres');
+                    Route::get('/dossier/qualifications/get/{id}', [App\Http\Controllers\DemandeController::class, 'getQualification'])->name('get_qualification');
+
+                    foreach (array_keys(App\Services\DossierDemandeService::RUBRIQUES) as $rubrique) {
+                        Route::post('/demandes/{demande}/dossier/store_' . $rubrique, [App\Http\Controllers\DossierDemandeController::class, 'store'])
+                            ->defaults('rubrique', $rubrique)->name('store_' . $rubrique);
+                        Route::match([$rubrique === 'qualifications' ? 'post' : 'put'], '/dossier/update_' . $rubrique . '/{element}', [App\Http\Controllers\DossierDemandeController::class, 'update'])
+                            ->defaults('rubrique', $rubrique)->name('update_' . $rubrique);
+                        Route::delete('/dossier/destroy_' . $rubrique . '/{element}', [App\Http\Controllers\DossierDemandeController::class, 'destroy'])
+                            ->defaults('rubrique', $rubrique)->name('destroy_' . $rubrique);
+                    }
+                });
 
 
                 Route::get('/licences', [App\Http\Controllers\AdminController::class, 'licences'])->name('licences');

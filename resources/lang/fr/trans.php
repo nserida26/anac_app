@@ -2055,6 +2055,7 @@ return [
     'confirm_delete_yes' => 'Oui, supprimer !',
     'deleted_success' => 'Supprimé avec succès',
     'saved_success' => 'Enregistré avec succès',
+    'licence_added' => 'Licence ajoutée avec succès.',
     'added_success' => 'Ajouté avec succès',
     'updated_success' => 'Mis à jour avec succès',
     'delete_error' => 'Erreur lors de la suppression',
@@ -2450,4 +2451,9 @@ return [
     'saisi_par_examinateur' => 'Saisi par l\'examinateur',
     // Demande de licence : types de licence limités à ceux du titulaire
     'type_licence_non_detenue' => 'Cette demande concerne une licence que vous détenez : choisissez l\'un de vos types de licence (:types).',
+    // Dossier d'une demande modifié par le PEL
+    'modifier_dossier' => 'Modifier le dossier',
+    'retour_fiche' => 'Retour à la fiche',
+    'visite_validee_evaluateur' => 'Visite validée par l\'évaluateur médical : modification impossible.',
+    'paiement_deja_regle' => 'Ce paiement est déjà réglé.',
 ];

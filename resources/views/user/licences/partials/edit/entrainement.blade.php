@@ -109,7 +109,7 @@
                                 </td>
                                 <td>
                                     <div class="anac-actions justify-content-end">
-                                        @if (!$entrainement_demandeur->valider)
+                                        @if (auth()->user()->can('modifierElement', [$demande, $entrainement_demandeur]))
                                             <button type="button"
                                                 class="btn btn-sm anac-action anac-action--yellow edit-entrainement"
                                                 data-id="{{ $entrainement_demandeur->id }}"

@@ -1,7 +1,20 @@
-<x-app-user-layout :title="__('trans.edit_application')" page-icon="fas fa-id-card">
+{{-- Formulaire du dossier d'une demande de licence : demandeur, ou PEL à son étape ($modePel,
+     DossierDemandeController::editPel). Les éléments passent par les routes user.* ou admin.dossier.*. --}}
+@php
+    $modePel = $modePel ?? false;
+    $routeDossier = function (string $nom, ...$parametres) use ($modePel, $demande) {
+        if (!$modePel) {
+            return route('user.' . $nom, ...$parametres);
+        }
+        // Côté PEL, l'ajout porte la demande dans l'adresse (hors catalogues de centres).
+        $parDemande = str_starts_with($nom, 'store_') && !in_array($nom, ['store_centres', 'store_mcentres'], true);
+
+        return $parDemande ? route('admin.dossier.' . $nom, $demande->id) : route('admin.dossier.' . $nom, ...$parametres);
+    };
+@endphp
+<x-app-user-layout :title="__('trans.edit_application')" page-icon="fas fa-id-card" :space="$modePel ? 'admin' : 'user'">
 
 @push('css')
-    <link href="{{ asset('assets/admin/plugins/sweetalert2/sweetalert2.min.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('assets/admin/plugins/select2/css/select2.min.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/admin/plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css') }}">
 
@@ -89,10 +102,10 @@
                 <div class="card-body">
                     @php
                         // Mêmes actions que la colonne « Actions » de la liste, sans y retourner.
-                        $actionsModifiables = !optional($demande->etatDemande)->demandeur_cree_demande;
-                        $actionsNonPaye = !optional($demande->etatDemande)->demandeur_payer
+                        $actionsModifiables = !$modePel && !optional($demande->etatDemande)->demandeur_cree_demande;
+                        $actionsNonPaye = !$modePel && !optional($demande->etatDemande)->demandeur_payer
                             && !optional($demande->etatDemande)->compagnie_payer;
-                        $actionsProblemes = $demande->has_issues
+                        $actionsProblemes = !$modePel && $demande->has_issues
                             && optional($demande->etatDemande)->demandeur_cree_demande
                             && !optional($demande->etatDemande)->pel_valider;
                     @endphp
@@ -105,6 +118,13 @@
                             aria-label="@lang('trans.action_details_title')">
                             <i class="fas fa-info-circle" aria-hidden="true"></i>
                         </button>
+
+                        @if ($modePel)
+                            <a href="{{ route('demandes.show', $demande->id) }}" class="btn btn-sm anac-action anac-action--grey"
+                                title="@lang('trans.retour_fiche')" aria-label="@lang('trans.retour_fiche')">
+                                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                            </a>
+                        @endif
 
                         @if ($actionsModifiables)
                             {{-- Changement du type de demande / de licence, sans quitter la fiche. --}}
@@ -153,7 +173,7 @@
                             </button>
                         @endif
 
-                        @if ($demande->authentificationDisponible())
+                        @if (!$modePel && $demande->authentificationDisponible())
                             <a href="{{ route('user.imprimer', $demande->id) }}"
                                 class="btn btn-sm anac-action anac-action--yellow"
                                 target="_blank" rel="noopener"
@@ -163,7 +183,7 @@
                             </a>
                         @endif
 
-                        @if (in_array(optional($demande->typeDemande)->id, [7]) && !empty($demande->validation))
+                        @if (!$modePel && in_array(optional($demande->typeDemande)->id, [7]) && !empty($demande->validation))
                             <a href="{{ route('user.validation', $demande->validation) }}"
                                 class="btn btn-sm anac-action anac-action--yellow"
                                 target="_blank" rel="noopener"
@@ -264,7 +284,9 @@
                 @include('user.licences.partials.edit.documents')
 
                 {{-- Envoi du dossier : bouton désactivé avec message tant que les conditions minimales manquent. --}}
-                @include('user.licences.partials.edit.submit')
+                @unless ($modePel)
+                    @include('user.licences.partials.edit.submit')
+                @endunless
 
 
 
@@ -321,7 +343,7 @@
 
 
 @push('script')
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('assets/admin/plugins/sweetalert2-10/sweetalert2.all.min.js') }}"></script>
     <!-- Select2 -->
     <script src="{{ asset('assets/admin/plugins/select2/js/select2.full.min.js') }}"></script>
 @endpush
@@ -497,7 +519,7 @@
 
                         Swal.fire({
                             title: 'Erreur',
-                            text: xhr.responseJSON?.message || 'Une erreur est survenue',
+                            text: (xhr.responseJSON || {}).message || 'Une erreur est survenue',
                             icon: 'error'
                         });
                     }
@@ -537,7 +559,7 @@
                     error: function(xhr) {
                         $(options.deleteError)
                             .removeClass('d-none')
-                            .text(xhr.responseJSON?.message || 'Erreur lors de la suppression.');
+                            .text((xhr.responseJSON || {}).message || 'Erreur lors de la suppression.');
                         $btn.prop('disabled', false).html(htmlInitial);
                     }
                 });
@@ -582,7 +604,7 @@
                 e.preventDefault();
 
                 $.ajax({
-                    url: '{{ route('user.store_centres') }}',
+                    url: '{{ $routeDossier('store_centres') }}',
                     type: 'POST',
                     data: $(this).serialize(),
                     beforeSend: function() {
@@ -609,8 +631,8 @@
 
                     },
                     error: function(xhr) {
-                        let errors = xhr.responseJSON?.errors || {};
-                        let errorMsg = xhr.responseJSON?.message ||
+                        let errors = (xhr.responseJSON || {}).errors || {};
+                        let errorMsg = (xhr.responseJSON || {}).message ||
                             'Une erreur est survenue';
 
                         if (Object.keys(errors).length > 0) {
@@ -637,7 +659,7 @@
             });
             $('#saveMedicalCenterBtn').click(function() {
                 $.ajax({
-                    url: '{{ route('user.store_mcentres') }}',
+                    url: '{{ $routeDossier('store_mcentres') }}',
                     type: 'POST',
                     data: $('#centerMedicalForm').serialize(),
                     success: function(response) {
@@ -673,13 +695,20 @@
         });
         $(document).ready(function() {
             // Soumission du formulaire avec AJAX
+            /** Messages de validation du serveur, sinon le message générique fourni. */
+            function messageErreur(xhr, messageParDefaut) {
+                const erreurs = (xhr.responseJSON || {}).errors;
+
+                return erreurs ? [].concat.apply([], Object.values(erreurs)).join(' ') : messageParDefaut;
+            }
+
             $("#licenceForm").submit(function(e) {
 
                 e.preventDefault();
                 let formData = new FormData(this);
 
                 $.ajax({
-                    url: "{{ route('user.store_licences') }}",
+                    url: "{{ $routeDossier('store_licences') }}",
                     type: "POST",
                     data: formData,
                     processData: false,
@@ -691,7 +720,7 @@
                         Swal.fire({
                             title: 'Succès',
                             icon: 'success',
-                            text: 'Licence créée avec succès !',
+                            text: response.success,
                             confirmButtonText: 'OK'
                         }).then(() => {
                             location.reload();
@@ -702,7 +731,7 @@
                         Swal.fire({
                             title: 'Erreur',
                             icon: 'error',
-                            text: 'Une erreur est survenue lors de la création.',
+                            text: messageErreur(xhr, 'Une erreur est survenue lors de la création.'),
                         });
                     }
                 });
@@ -720,7 +749,7 @@
                 let formData = new FormData($("#updateLicenceForm-" + licenceId)[0]);
 
                 $.ajax({
-                    url: "{{ route('user.update_licences', ':id') }}".replace(':id', licenceId),
+                    url: "{{ $routeDossier('update_licences', ':id') }}".replace(':id', licenceId),
                     type: "POST",
                     data: formData,
                     processData: false,
@@ -737,11 +766,11 @@
                         });
 
                     },
-                    error: function() {
+                    error: function(xhr) {
                         Swal.fire({
                             title: 'Erreur',
                             icon: 'error',
-                            text: 'Une erreur est survenue lors de la mise à jour.',
+                            text: messageErreur(xhr, 'Une erreur est survenue lors de la mise à jour.'),
                         });
                     }
                 });
@@ -763,7 +792,7 @@
                 }).then((result) => {
                     if (result.isConfirmed) {
                         $.ajax({
-                            url: "{{ route('user.destroy_licences', ':id') }}".replace(
+                            url: "{{ $routeDossier('destroy_licences', ':id') }}".replace(
                                 ':id', licenceId),
                             type: "DELETE",
                             data: {
@@ -905,8 +934,8 @@
                 const formData = new FormData(this);
                 const isEdit = $('#formation_edit_id').val() !== '';
                 const url = isEdit ?
-                    "{{ route('user.update_formations', '') }}/" + $('#formation_edit_id').val() :
-                    "{{ route('user.store_formations') }}";
+                    "{{ $routeDossier('update_formations', '') }}/" + $('#formation_edit_id').val() :
+                    "{{ $routeDossier('store_formations') }}";
 
                 if (isEdit) {
                     formData.append('_method', 'PUT');
@@ -949,7 +978,7 @@
 
                         Swal.fire({
                             title: 'Erreur',
-                            text: xhr.responseJSON?.message || 'Une erreur est survenue',
+                            text: (xhr.responseJSON || {}).message || 'Une erreur est survenue',
                             icon: 'error'
                         });
                     }
@@ -978,7 +1007,7 @@
                 $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
 
                 $.ajax({
-                    url: "{{ route('user.destroy_formations', ':id') }}".replace(':id', id),
+                    url: "{{ $routeDossier('destroy_formations', ':id') }}".replace(':id', id),
                     type: 'DELETE',
                     data: {
                         _token: '{{ csrf_token() }}'
@@ -989,7 +1018,7 @@
                     error: function(xhr) {
                         $('#formationDeleteError')
                             .removeClass('d-none')
-                            .text(xhr.responseJSON?.message || 'Erreur lors de la suppression.');
+                            .text((xhr.responseJSON || {}).message || 'Erreur lors de la suppression.');
                         $btn.prop('disabled', false).html(htmlInitial);
                     }
                 });
@@ -1127,7 +1156,7 @@
             $(document).on('click', '.edit-qualification', function() {
                 const qualificationId = $(this).data('id');
 
-                $.get("{{ route('user.get_qualification', '') }}/" + qualificationId, function(data) {
+                $.get("{{ $routeDossier('get_qualification', '') }}/" + qualificationId, function(data) {
                     $qualificationForm[0].reset();
                     $('#qualification_edit_id').val(data.id);
 
@@ -1191,8 +1220,8 @@
                 const formData = new FormData(this);
                 const isEdit = $('#qualification_edit_id').val() !== '';
                 const url = isEdit ?
-                    "{{ route('user.update_qualifications', '') }}/" + $('#qualification_edit_id').val() :
-                    "{{ route('user.store_qualifications') }}";
+                    "{{ $routeDossier('update_qualifications', '') }}/" + $('#qualification_edit_id').val() :
+                    "{{ $routeDossier('store_qualifications') }}";
 
                 $('#submitBtn').prop('disabled', true);
 
@@ -1229,7 +1258,7 @@
 
                         Swal.fire({
                             title: 'Erreur',
-                            text: xhr.responseJSON?.message || 'Une erreur est survenue',
+                            text: (xhr.responseJSON || {}).message || 'Une erreur est survenue',
                             icon: 'error'
                         });
                     }
@@ -1258,7 +1287,7 @@
                 $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
 
                 $.ajax({
-                    url: "{{ route('user.destroy_qualifications', ':id') }}".replace(':id', id),
+                    url: "{{ $routeDossier('destroy_qualifications', ':id') }}".replace(':id', id),
                     type: 'DELETE',
                     data: {
                         _token: '{{ csrf_token() }}'
@@ -1270,7 +1299,7 @@
                     error: function(xhr) {
                         $('#qualificationDeleteError')
                             .removeClass('d-none')
-                            .text(xhr.responseJSON?.message || 'Erreur lors de la suppression.');
+                            .text((xhr.responseJSON || {}).message || 'Erreur lors de la suppression.');
                         $btn.prop('disabled', false).html(htmlInitial);
                     }
                 });
@@ -1380,8 +1409,8 @@
                 const formData = new FormData(this);
                 const isEdit = $('#aptitude_edit_id').val() !== '';
                 const url = isEdit ?
-                    "{{ route('user.update_aptitudes', '') }}/" + $('#aptitude_edit_id').val() :
-                    "{{ route('user.store_aptitudes') }}";
+                    "{{ $routeDossier('update_aptitudes', '') }}/" + $('#aptitude_edit_id').val() :
+                    "{{ $routeDossier('store_aptitudes') }}";
 
                 if (isEdit) {
                     formData.append('_method', 'PUT');
@@ -1420,7 +1449,7 @@
 
                         Swal.fire({
                             title: 'Erreur',
-                            text: xhr.responseJSON?.message || 'Une erreur est survenue',
+                            text: (xhr.responseJSON || {}).message || 'Une erreur est survenue',
                             icon: 'error'
                         });
                     }
@@ -1448,7 +1477,7 @@
                 $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
 
                 $.ajax({
-                    url: "{{ route('user.destroy_aptitudes', ':id') }}".replace(':id', id),
+                    url: "{{ $routeDossier('destroy_aptitudes', ':id') }}".replace(':id', id),
                     type: 'DELETE',
                     data: {
                         _token: '{{ csrf_token() }}'
@@ -1459,7 +1488,7 @@
                     error: function(xhr) {
                         $('#aptitudeDeleteError')
                             .removeClass('d-none')
-                            .text(xhr.responseJSON?.message || 'Erreur lors de la suppression.');
+                            .text((xhr.responseJSON || {}).message || 'Erreur lors de la suppression.');
                         $btn.prop('disabled', false).html(htmlInitial);
                     }
                 });
@@ -1504,9 +1533,9 @@
                         label: @json(__('trans.location'))
                     },
                 ],
-                storeUrl: "{{ route('user.store_competences') }}",
-                updateUrl: (id) => "{{ route('user.update_competences', '') }}/" + id,
-                destroyUrl: (id) => "{{ route('user.destroy_competences', '') }}/" + id,
+                storeUrl: "{{ $routeDossier('store_competences') }}",
+                updateUrl: (id) => "{{ $routeDossier('update_competences', '') }}/" + id,
+                destroyUrl: (id) => "{{ $routeDossier('destroy_competences', '') }}/" + id,
                 fill: function($declencheur) {
                     $('#competence_type').val($declencheur.data('type')).trigger('change');
                     $('#competence_niveau').val(String($declencheur.data('niveau'))).trigger('change');
@@ -1566,9 +1595,9 @@
                         label: @json(__('trans.location'))
                     },
                 ],
-                storeUrl: "{{ route('user.store_entrainements') }}",
-                updateUrl: (id) => "{{ route('user.update_entrainements', '') }}/" + id,
-                destroyUrl: (id) => "{{ route('user.destroy_entrainements', '') }}/" + id,
+                storeUrl: "{{ $routeDossier('store_entrainements') }}",
+                updateUrl: (id) => "{{ $routeDossier('update_entrainements', '') }}/" + id,
+                destroyUrl: (id) => "{{ $routeDossier('destroy_entrainements', '') }}/" + id,
                 fill: function($declencheur) {
                     $('#entrainement_type').val($declencheur.data('type')).trigger('change');
                     $('#entrainement_date').val($declencheur.data('date'));
@@ -1693,8 +1722,8 @@
                 const formData = new FormData(this);
                 const isEdit = $('#experience_edit_id').val() !== '';
                 const url = isEdit ?
-                    "{{ route('user.update_experiences', '') }}/" + $('#experience_edit_id').val() :
-                    "{{ route('user.store_experiences') }}";
+                    "{{ $routeDossier('update_experiences', '') }}/" + $('#experience_edit_id').val() :
+                    "{{ $routeDossier('store_experiences') }}";
 
                 if (isEdit) {
                     formData.append('_method', 'PUT');
@@ -1733,7 +1762,7 @@
 
                         Swal.fire({
                             title: 'Erreur',
-                            text: xhr.responseJSON?.message || 'Une erreur est survenue',
+                            text: (xhr.responseJSON || {}).message || 'Une erreur est survenue',
                             icon: 'error'
                         });
                     }
@@ -1762,7 +1791,7 @@
                 $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
 
                 $.ajax({
-                    url: "{{ route('user.destroy_experiences', ':id') }}".replace(':id', id),
+                    url: "{{ $routeDossier('destroy_experiences', ':id') }}".replace(':id', id),
                     type: 'DELETE',
                     data: {
                         _token: '{{ csrf_token() }}'
@@ -1773,7 +1802,7 @@
                     error: function(xhr) {
                         $('#experienceDeleteError')
                             .removeClass('d-none')
-                            .text(xhr.responseJSON?.message || 'Erreur lors de la suppression.');
+                            .text((xhr.responseJSON || {}).message || 'Erreur lors de la suppression.');
                         $btn.prop('disabled', false).html(htmlInitial);
                     }
                 });
@@ -1817,9 +1846,9 @@
                         label: @json(__('trans.end_date'))
                     },
                 ],
-                storeUrl: "{{ route('user.store_employeurs') }}",
-                updateUrl: (id) => "{{ route('user.update_employeurs', '') }}/" + id,
-                destroyUrl: (id) => "{{ route('user.destroy_employeurs', '') }}/" + id,
+                storeUrl: "{{ $routeDossier('store_employeurs') }}",
+                updateUrl: (id) => "{{ $routeDossier('update_employeurs', '') }}/" + id,
+                destroyUrl: (id) => "{{ $routeDossier('destroy_employeurs', '') }}/" + id,
                 fill: function($declencheur) {
                     $('#employeur_employeur').val($declencheur.data('employeur'));
                     $('#employeur_fonction').val($declencheur.data('fonction'));
@@ -1865,9 +1894,9 @@
                         label: @json(__('trans.description'))
                     },
                 ],
-                storeUrl: "{{ route('user.store_maintenances') }}",
-                updateUrl: (id) => "{{ route('user.update_maintenances', '') }}/" + id,
-                destroyUrl: (id) => "{{ route('user.destroy_maintenances', '') }}/" + id,
+                storeUrl: "{{ $routeDossier('store_maintenances') }}",
+                updateUrl: (id) => "{{ $routeDossier('update_maintenances', '') }}/" + id,
+                destroyUrl: (id) => "{{ $routeDossier('destroy_maintenances', '') }}/" + id,
                 fill: function($declencheur) {
                     $('#maintenance_date_debut').val($declencheur.data('debut'));
                     $('#maintenance_date_fin').val($declencheur.data('fin'));
@@ -1913,9 +1942,9 @@
                         label: @json(__('trans.reason'))
                     },
                 ],
-                storeUrl: "{{ route('user.store_interruptions') }}",
-                updateUrl: (id) => "{{ route('user.update_interruptions', '') }}/" + id,
-                destroyUrl: (id) => "{{ route('user.destroy_interruptions', '') }}/" + id,
+                storeUrl: "{{ $routeDossier('store_interruptions') }}",
+                updateUrl: (id) => "{{ $routeDossier('update_interruptions', '') }}/" + id,
+                destroyUrl: (id) => "{{ $routeDossier('destroy_interruptions', '') }}/" + id,
                 fill: function($declencheur) {
                     $('#interruption_date_debut').val($declencheur.data('debut'));
                     $('#interruption_date_fin').val($declencheur.data('fin'));

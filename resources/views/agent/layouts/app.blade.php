@@ -163,6 +163,7 @@
             };
         });
     </script>
+    @include('layouts.includes.browser-check')
     @include('layouts.includes.session-guard')
 </body>
 

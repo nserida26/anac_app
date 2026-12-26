@@ -7,6 +7,9 @@ return [
     'contents' => 'Contents',
     'video'    => 'Watch the demo video',
 
+    'browser_outdated' => 'Your browser is outdated: some features may not work. Please use a recent version of Chrome, Firefox or Edge.',
+    'close'            => 'Close',
+
     'sections' => [
         'inscription' => [
             'icon'  => 'fas fa-user-plus',

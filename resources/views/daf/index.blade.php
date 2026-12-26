@@ -582,37 +582,33 @@
             };
             
             // Initialisation des DataTables
-            $('#ordersTable').DataTable({
-                ...dataTableConfig,
+            $('#ordersTable').DataTable($.extend({}, dataTableConfig, {
                 columnDefs: [{
                     targets: [0, 6],
                     orderable: false
                 }]
-            });
+            }));
             
-            $('#invoicesTable').DataTable({
-                ...dataTableConfig,
+            $('#invoicesTable').DataTable($.extend({}, dataTableConfig, {
                 columnDefs: [{
                     targets: 6,
                     orderable: false
                 }]
-            });
+            }));
             
-            $('#paymentsTable').DataTable({
-                ...dataTableConfig,
+            $('#paymentsTable').DataTable($.extend({}, dataTableConfig, {
                 columnDefs: [{
                     targets: 5,
                     orderable: false
                 }]
-            });
+            }));
             
-            $('#authorizationsTable').DataTable({
-                ...dataTableConfig,
+            $('#authorizationsTable').DataTable($.extend({}, dataTableConfig, {
                 columnDefs: [{
                     targets: [9, 10, 11],
                     orderable: false
                 }]
-            });
+            }));
             
             // Gestion de la sélection multiple pour les ordres de paiement
             const $selectAll = $('#selectAllOrders');

@@ -7,6 +7,9 @@ return [
     'contents' => 'Sommaire',
     'video'    => 'Voir la vidéo de démonstration',
 
+    'browser_outdated' => 'Votre navigateur est obsolète : certaines fonctions de l\'application peuvent ne pas marcher. Utilisez une version récente de Chrome, Firefox ou Edge.',
+    'close'            => 'Fermer',
+
     'sections' => [
         'inscription' => [
             'icon'  => 'fas fa-user-plus',

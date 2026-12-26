@@ -611,7 +611,7 @@ function displaySelectedDemandeur(demandeur) {
     html += '<i class="fas fa-flag"></i> <strong>Nationalité:</strong> ' + (demandeur.nationalite || 'N/A');
     html += '</div>';
     html += '<div class="demandeur-info-item">';
-    html += '<i class="fas fa-envelope"></i> <strong>Email:</strong> ' + (demandeur.user?.email || 'N/A');
+    html += '<i class="fas fa-envelope"></i> <strong>Email:</strong> ' + ((demandeur.user || {}).email || 'N/A');
     html += '</div>';
     html += '<div class="demandeur-info-item">';
     html += '<i class="fas fa-home"></i> <strong>Adresse:</strong> ' + (demandeur.adresse || 'N/A');

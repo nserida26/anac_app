@@ -867,7 +867,7 @@
                             });
                             toastr.error(@json(__('trans.fix_form_errors')));
                         } else {
-                            toastr.error(xhr.responseJSON?.message ||
+                            toastr.error((xhr.responseJSON || {}).message ||
                                 @json(__('trans.error_occurred')));
                         }
                     },

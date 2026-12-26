@@ -727,7 +727,7 @@
                         let errorMessage = '@lang('trans.error_occurred')';
 
                         if (xhr.status === 422) {
-                            errorMessage = Object.values(xhr.responseJSON.errors).flat().join('<br>');
+                            errorMessage = [].concat.apply([], Object.values(xhr.responseJSON.errors)).join('<br>');
                         } else if (xhr.responseJSON && xhr.responseJSON.message) {
                             errorMessage = xhr.responseJSON.message;
                         }

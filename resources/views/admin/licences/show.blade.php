@@ -659,7 +659,7 @@
                         }
                     },
                     error: function(xhr) {
-                        var errorMessage = xhr.responseJSON?.message || '@lang("trans.error_occurred")';
+                        var errorMessage = (xhr.responseJSON || {}).message || '@lang("trans.error_occurred")';
                         toastr.error(errorMessage);
                         submitBtn.html(originalText).prop('disabled', false);
                     }

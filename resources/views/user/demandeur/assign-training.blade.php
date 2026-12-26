@@ -400,7 +400,7 @@ $(document).ready(function() {
                     <div><i class="fas fa-calendar"></i> Naissance: ${demandeur.date_naissance || 'N/A'}</div>
                     <div><i class="fas fa-map-marker-alt"></i> Lieu: ${demandeur.lieu_naissance || 'N/A'}</div>
                     <div><i class="fas fa-flag"></i> Nationalité: ${demandeur.nationalite || 'N/A'}</div>
-                    <div><i class="fas fa-envelope"></i> Email: ${demandeur.user?.email || 'N/A'}</div>
+                    <div><i class="fas fa-envelope"></i> Email: ${(demandeur.user || {}).email || 'N/A'}</div>
                 </div>
                 <div class="col-md-4">
                     <div class="licence-list p-3 bg-white bg-opacity-10 rounded">

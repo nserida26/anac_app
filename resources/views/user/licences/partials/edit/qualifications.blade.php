@@ -135,7 +135,7 @@
                                                                 <i class="fas fa-info-circle" aria-hidden="true"></i>
                                                             </button>
 
-                                                            @if (!$qualification_demandeur->valider)
+                                                            @if (auth()->user()->can('modifierElement', [$demande, $qualification_demandeur]))
                                                                 <button type="button"
                                                                     class="btn btn-sm anac-action anac-action--yellow edit-qualification"
                                                                     data-id="{{ $qualification_demandeur->id }}"
