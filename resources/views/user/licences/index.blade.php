@@ -42,8 +42,8 @@
                                         <th>@lang('trans.applicant')</th>
                                         <th>@lang('trans.type_application')</th>
                                         <th>@lang('trans.type_license')</th>
-                                        <th>@lang('trans.status')</th>
-                                        <th>@lang('trans.actions')</th>
+                                        <th data-visite="statut">@lang('trans.status')</th>
+                                        <th data-visite="actions">@lang('trans.actions')</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -227,5 +227,9 @@
 
     {{-- Pré-remplissage de la modale de type : script partagé avec la fiche. --}}
     @include('user.licences.partials.type-modal-scripts')
+
+@push('script')
+    @include('layouts.includes.visite-guidee')
+@endpush
 
 </x-app-user-layout>

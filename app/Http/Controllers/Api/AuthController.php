@@ -30,6 +30,9 @@ class AuthController extends Controller
         if (!$user->hasRole('agent')) {
             return response()->json(['message' => 'Unauthorized. User does not have the correct role.'], 403);
         }
+        if (!$user->hasVerifiedEmail()) {
+            return response()->json(['message' => __('auth.email_non_confirme')], 403);
+        }
         return response()->json(['token' => $user->createToken('API Token')->plainTextToken], 200);
     }
 

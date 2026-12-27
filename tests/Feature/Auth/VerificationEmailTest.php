@@ -39,7 +39,7 @@ class VerificationEmailTest extends TestCase
         return array_merge([
             'country_code' => '222', 'whatsapp' => '36000000',
             'email' => 'inscrit.' . uniqid() . '@example.invalid',
-            'password' => 'secret-123', 'password_confirmation' => 'secret-123',
+            'password' => 'Secret-123', 'password_confirmation' => 'Secret-123',
             'user_type' => 'autorisation',
         ], $champs);
     }

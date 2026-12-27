@@ -10,6 +10,23 @@ return [
     'browser_outdated' => 'Votre navigateur est obsolète : certaines fonctions de l\'application peuvent ne pas marcher. Utilisez une version récente de Chrome, Firefox ou Edge.',
     'close'            => 'Fermer',
 
+    // Visite guidée de l'espace demandeur
+    'visite' => [
+        'replay'   => 'Revoir la visite',
+        'progress' => 'Étape :n sur :total',
+        'previous' => 'Précédent',
+        'next'     => 'Suivant',
+        'skip'     => 'Passer',
+        'finish'   => 'Terminer',
+        'steps'    => [
+            'profil'  => ['title' => 'Complétez votre profil', 'text' => 'C\'est la première étape : vous pourrez ensuite créer une demande.'],
+            'ajouter' => ['title' => 'Créez une demande', 'text' => 'Cliquez ici pour commencer. Vous pourrez la compléter avant de l\'envoyer.'],
+            'statut'  => ['title' => 'Suivez vos demandes', 'text' => 'Toutes vos demandes sont dans cette liste. La colonne « Statut » indique leur avancement.'],
+            'actions' => ['title' => 'Agissez sur une demande', 'text' => 'Ces boutons permettent de consulter, compléter, envoyer ou imprimer une demande. Ils changent selon son avancement.'],
+            'menu'    => ['title' => 'Votre compte', 'text' => 'Retrouvez ici votre profil, votre mot de passe, le guide d\'utilisation et la déconnexion.'],
+        ],
+    ],
+
     'sections' => [
         'inscription' => [
             'icon'  => 'fas fa-user-plus',
@@ -17,7 +34,7 @@ return [
             'steps' => [
                 'Depuis l\'accueil, ouvrez « Inscription ».',
                 'Choisissez l\'indicatif de votre pays et saisissez votre numéro WhatsApp.',
-                'Saisissez une adresse e-mail que vous consultez, puis un mot de passe d\'au moins 8 caractères, deux fois.',
+                'Saisissez une adresse e-mail que vous consultez, puis un mot de passe d\'au moins 8 caractères (majuscule, minuscule, chiffre et symbole), deux fois.',
                 'Choisissez le type de compte « Demandeur d\'autorisation », puis validez.',
             ],
         ],

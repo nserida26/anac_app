@@ -10,6 +10,23 @@ return [
     'browser_outdated' => 'Your browser is outdated: some features may not work. Please use a recent version of Chrome, Firefox or Edge.',
     'close'            => 'Close',
 
+    // Guided tour of the applicant area
+    'visite' => [
+        'replay'   => 'Replay the tour',
+        'progress' => 'Step :n of :total',
+        'previous' => 'Previous',
+        'next'     => 'Next',
+        'skip'     => 'Skip',
+        'finish'   => 'Finish',
+        'steps'    => [
+            'profil'  => ['title' => 'Complete your profile', 'text' => 'This is the first step: you will then be able to create a request.'],
+            'ajouter' => ['title' => 'Create a request', 'text' => 'Click here to begin. You can complete it before submitting it.'],
+            'statut'  => ['title' => 'Track your requests', 'text' => 'All your requests are in this list. The "Status" column shows their progress.'],
+            'actions' => ['title' => 'Act on a request', 'text' => 'These buttons let you view, complete, submit or print a request. They change with its progress.'],
+            'menu'    => ['title' => 'Your account', 'text' => 'Find your profile, password, user guide and logout here.'],
+        ],
+    ],
+
     'sections' => [
         'inscription' => [
             'icon'  => 'fas fa-user-plus',
@@ -17,7 +34,7 @@ return [
             'steps' => [
                 'From the home page, open the registration page.',
                 'Choose your country code and enter your WhatsApp number.',
-                'Enter an email address you can access, then a password of at least 8 characters, twice.',
+                'Enter an email address you can access, then a password of at least 8 characters (uppercase, lowercase, number and symbol), twice.',
                 'Choose the authorization account type for flight authorization requests, then submit the form.',
             ],
         ],

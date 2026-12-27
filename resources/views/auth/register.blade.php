@@ -53,7 +53,7 @@
                  label="{{ __('Password') }}"
                  placeholder="{{ __('Enter your password') }}"
                  :error="$errors->first('password')"
-                 :hint="__('auth.hints.password')"
+                 :hint="__('auth.hints.strong_password')"
                  :required="true" />
 
         <x-input name="password_confirmation"

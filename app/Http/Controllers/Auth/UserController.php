@@ -25,11 +25,7 @@ class UserController extends Controller
             'new_password' => [
                 'required',
                 'confirmed',
-                Password::min(8)
-                    ->mixedCase()
-                    ->numbers()
-                    ->symbols()
-                    ->uncompromised(),
+                Password::defaults()->uncompromised(),
             ],
         ]);
 

@@ -205,7 +205,7 @@ class UserController extends Controller
     /** Mot de passe choisi par l'administrateur, à la création comme à la réinitialisation. */
     private function reglesMotDePasse(): array
     {
-        return ['required', 'string', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()];
+        return ['required', 'string', 'confirmed', Password::defaults()];
     }
 
     /**

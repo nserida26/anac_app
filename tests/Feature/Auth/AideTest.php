@@ -46,9 +46,9 @@ class AideTest extends TestCase
     {
         return [
             'connexion' => ['login', ['login_email', 'login_password']],
-            'inscription' => ['register', ['register_email', 'password', 'password_confirmation', 'user_type']],
+            'inscription' => ['register', ['register_email', 'strong_password', 'password_confirmation', 'user_type']],
             'oubli' => ['password.request', ['forgot_email']],
-            'réinitialisation' => ['password.reset', ['reset_email', 'password']],
+            'réinitialisation' => ['password.reset', ['reset_email', 'strong_password']],
         ];
     }
 

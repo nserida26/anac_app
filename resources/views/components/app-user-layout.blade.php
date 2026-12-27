@@ -589,6 +589,12 @@
                             <i class="fas fa-question-circle"></i>
                             {{ __('aide.link') }}
                         </a>
+                        @if (request()->routeIs('user.autorisations.index', 'user.licences.index'))
+                            <button type="button" class="dropdown-item" data-visite-revoir>
+                                <i class="fas fa-route"></i>
+                                {{ __('aide.visite.replay') }}
+                            </button>
+                        @endif
 
                         <div class="dropdown-divider"></div>
                     @endif

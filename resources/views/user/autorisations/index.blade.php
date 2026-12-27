@@ -38,8 +38,8 @@
                                             <th>@lang('trans.operator')</th>
                                             <th>@lang('trans.type_application')</th>
                                             <th>@lang('trans.type_flight')</th>
-                                            <th>@lang('trans.status')</th>
-                                            <th>@lang('trans.actions')</th>
+                                            <th data-visite="statut">@lang('trans.status')</th>
+                                            <th data-visite="actions">@lang('trans.actions')</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -997,6 +997,10 @@ $('#saveCompanyBtnApplication').on('click', function() {
     });
 });
 </script>
+@endpush
+
+@push('script')
+    @include('layouts.includes.visite-guidee')
 @endpush
 
 </x-app-user-layout>

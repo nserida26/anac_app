@@ -9,15 +9,23 @@ return [
 
     'session_expired' => 'Votre session a expiré après une période d\'inactivité. Veuillez vous reconnecter.',
     'compte_desactive' => 'Votre compte est désactivé. Contactez l\'ANAC pour plus d\'informations.',
+    'email_non_confirme' => 'Confirmez votre adresse e-mail avant de vous connecter : ouvrez une session sur le site pour recevoir un nouveau lien.',
     'verification_link_invalid' => 'Ce lien de confirmation est invalide ou a expiré. Connectez-vous pour en recevoir un nouveau.',
     'verification_send_failed' => 'L\'e-mail de confirmation n\'a pas pu être envoyé. Veuillez réessayer dans quelques minutes.',
+
+    // Avertissement affiché avant l'expiration de la session
+    'expiration' => [
+        'title'   => 'Êtes-vous toujours là ?',
+        'message' => 'Sans action de votre part, votre session se fermera dans :',
+        'help'    => 'Les informations non enregistrées seront perdues.',
+        'stay'    => 'Rester connecté',
+    ],
 
     // Textes d'aide affichés sous les champs
     'hints' => [
         'login_email'           => 'L\'adresse utilisée lors de la création de votre compte.',
         'login_password'        => 'Attention aux majuscules et aux minuscules.',
         'register_email'        => 'Saisissez une adresse que vous consultez : un lien de confirmation y sera envoyé.',
-        'password'              => '8 caractères minimum.',
         'strong_password'       => '8 caractères minimum, avec une majuscule, une minuscule, un chiffre et un symbole.',
         'password_confirmation' => 'Saisissez à nouveau le même mot de passe.',
         'user_type'             => 'Autorisation : demandes d\'autorisation de vol. Licence : licences du personnel aéronautique.',

@@ -19,15 +19,23 @@ return [
 
     'session_expired' => 'Your session has expired due to inactivity. Please sign in again.',
     'compte_desactive' => 'Your account is disabled. Please contact ANAC for more information.',
+    'email_non_confirme' => 'Confirm your email address before signing in: sign in on the website to receive a new link.',
     'verification_link_invalid' => 'This confirmation link is invalid or has expired. Sign in to receive a new one.',
     'verification_send_failed' => 'The confirmation email could not be sent. Please try again in a few minutes.',
+
+    // Warning displayed before the session expires
+    'expiration' => [
+        'title'   => 'Are you still there?',
+        'message' => 'Unless you respond, your session will close in:',
+        'help'    => 'Unsaved information will be lost.',
+        'stay'    => 'Stay signed in',
+    ],
 
     // Help texts displayed below the fields
     'hints' => [
         'login_email'           => 'The address you used when creating your account.',
         'login_password'        => 'Passwords are case-sensitive.',
         'register_email'        => 'Enter an address you can access: a confirmation link will be sent to it.',
-        'password'              => 'At least 8 characters.',
         'strong_password'       => 'At least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol.',
         'password_confirmation' => 'Enter the same password again.',
         'user_type'             => 'Authorization: flight authorization requests. License: aviation personnel licenses.',

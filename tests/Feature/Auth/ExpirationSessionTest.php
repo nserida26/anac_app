@@ -36,6 +36,14 @@ class ExpirationSessionTest extends TestCase
         $this->signalerActivite()->assertNoContent();
     }
 
+    public function test_l_avertissement_est_present_dans_les_espaces(): void
+    {
+        $this->actingAs($this->compte())->get(route('user.autorisations.index'))
+            ->assertSee('id="sessionWarning"', false)
+            ->assertSee(__('auth.expiration.stay'));
+        $this->assertSame(array_keys(trans('auth.expiration', [], 'fr')), array_keys(trans('auth.expiration', [], 'en')));
+    }
+
     public function test_la_session_expire_avec_un_message(): void
     {
         $this->actingAs($this->compte());

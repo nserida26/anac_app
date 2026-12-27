@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 class RegisterController extends Controller
 {
@@ -50,7 +51,7 @@ class RegisterController extends Controller
             ],
             'country_code' => ['required', 'digits_between:1,4'],
             'email'       => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'password'    => ['required', 'string', 'min:8', 'confirmed'],
+            'password'    => ['required', 'string', 'confirmed', Password::defaults()],
             'user_type'   => ['required', 'in:autorisation,licence'],
         ], __('auth.register'));
     }

@@ -26,6 +26,11 @@ class Authenticate
             }
         }
 
+        // L'application des agents attend une réponse JSON, pas la page de connexion.
+        if ($request->is('api/*')) {
+            return response()->json(['message' => 'Unauthenticated.'], 401);
+        }
+
         // Redirect to the login route if not authenticated.
         return redirect()->route('login');
     }

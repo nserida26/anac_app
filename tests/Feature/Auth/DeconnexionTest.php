@@ -17,7 +17,11 @@ class DeconnexionTest extends TestCase
         $response = $this->actingAs($this->compte())->get(route('user.autorisations.index'));
 
         $response->assertOk()->assertSee('session-guard.js');
-        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        foreach (['no-store', 'no-cache', 'must-revalidate', 'max-age=0', 'private'] as $directive) {
+            $this->assertStringContainsString($directive, $response->headers->get('Cache-Control'));
+        }
+        $this->assertSame('no-cache', $response->headers->get('Pragma'));
+        $this->assertSame('0', $response->headers->get('Expires'));
     }
 
     public function test_les_pages_publiques_restent_en_cache_pour_un_invite(): void

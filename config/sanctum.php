@@ -42,9 +42,12 @@ return [
     | considered expired. If this value is null, personal access tokens do
     | not expire. This won't tweak the lifetime of first-party sessions.
     |
+    | 12 heures par défaut ; une valeur vide ou nulle y revient, afin qu'un
+    | jeton n'ait jamais une durée illimitée.
+    |
     */
 
-    'expiration' => null,
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 720) ?: 720,
 
     /*
     |--------------------------------------------------------------------------

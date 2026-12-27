@@ -21,7 +21,6 @@ use App\Http\Controllers\Admin\TypeAvionController;
 use App\Http\Controllers\Admin\TypeDemandeController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Compagnie\AvionController;
 use App\Http\Controllers\Compagnie\VolApprobationController;
@@ -73,13 +72,10 @@ Route::group(
             ->middleware('guest')
             ->name('password.email');
 
-        Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])
-            ->middleware('guest')
-            ->name('password.reset');
-
-        Route::post('/reset-password', [NewPasswordController::class, 'store'])
-            ->middleware('guest')
-            ->name('password.update');
+        // Ancienne adresse du lien de réinitialisation : renvoie vers celle d'Auth::routes()
+        Route::get('/reset-password/{token}', function (Request $request, string $token) {
+            return redirect()->route('password.reset', ['token' => $token] + $request->only('email'));
+        });
         Route::get('/', function () {
             return view('welcome');
         })->name('welcome');

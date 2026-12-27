@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
@@ -205,8 +206,8 @@ class ProfileController extends Controller
     {
         $request->validate([
             'current_password' => ['required', 'string'],
-            'new_password' => ['required', 'string', 'min:8', 'max:12'],
-            'password_confirmation' => ['required', 'string', 'min:8', 'max:12', 'same:new_password'],
+            'new_password' => ['required', 'string', Password::defaults()],
+            'password_confirmation' => ['required', 'string', 'same:new_password'],
         ]);
 
         $user = User::findOrFail(Auth::user()->id);
@@ -245,8 +246,8 @@ class ProfileController extends Controller
 
         $request->validate(array_merge($this->identityRules($user), [
             'current_password' => ['nullable', 'required_with:new_password'],
-            'new_password' => ['nullable', 'string', 'min:8', 'max:12', 'required_with:current_password'],
-            'password_confirmation' => ['nullable', 'string', 'min:8', 'max:12', 'required_with:new_password', 'same:new_password'],
+            'new_password' => ['nullable', 'string', 'required_with:current_password', Password::defaults()],
+            'password_confirmation' => ['nullable', 'string', 'required_with:new_password', 'same:new_password'],
         ]));
 
         $this->fillIdentity($user, $request);
