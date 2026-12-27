@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Http\Controllers\Controller;
 use App\Models\TypeDocumentAutorisation;
 use App\Models\TypeDemandeAutorisation;
 use App\Models\TypeVol;
+use App\Services\DonneesLieesService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Class TypeDocumentAutorisationController
@@ -17,6 +20,8 @@ use Illuminate\Http\Request;
  */
 class TypeDocumentAutorisationController extends Controller
 {
+    use SupprimeSiInutilise;
+
     /**
      * Display a listing of the resource.
      *
@@ -119,58 +124,81 @@ class TypeDocumentAutorisationController extends Controller
      *
      * @param  \Illuminate\Http\Request $request
      * @param  TypeDocumentAutorisation $typeDocumentAutorisation
+     * @param  \App\Services\DonneesLieesService  $donneesLiees
      * @return \Illuminate\Http\Response
      */
-    public function update(Request $request, TypeDocumentAutorisation $typeDocumentAutorisation)
+    public function update(Request $request, TypeDocumentAutorisation $typeDocumentAutorisation, DonneesLieesService $donneesLiees)
     {
         $validated = $request->validate(TypeDocumentAutorisation::$rules);
 
-        $originalComboStillSelected = in_array($typeDocumentAutorisation->type_vol_id, $validated['type_vol_id'])
+        $combinaisonGardee = in_array($typeDocumentAutorisation->type_vol_id, $validated['type_vol_id'])
             && in_array($typeDocumentAutorisation->type_demande_autorisation_id, $validated['type_demande_autorisation_id']);
 
-        $this->syncCombinations($validated);
-
-        // La ligne éditée a été remplacée par les nouvelles combinaisons ci-dessus
-        // (sa combinaison d'origine n'est plus sélectionnée) : elle devient redondante.
-        if (!$originalComboStillSelected) {
-            $typeDocumentAutorisation->delete();
+        // Retirer la combinaison supprime la ligne : les documents déposés perdraient leur type.
+        if (! $combinaisonGardee && $donneesLiees->existent($typeDocumentAutorisation)) {
+            return redirect()->route('type-document-autorisations.index')
+                ->with('error', __('trans.type_document_combinaison_used'));
         }
+        if ($combinaisonGardee && $this->nomDejaPris($typeDocumentAutorisation, $validated['nom_fr'])) {
+            return redirect()->route('type-document-autorisations.index')
+                ->with('error', __('trans.type_document_existe'));
+        }
+
+        DB::transaction(function () use ($typeDocumentAutorisation, $validated, $combinaisonGardee) {
+            $this->syncCombinations($validated, $typeDocumentAutorisation->nom_fr);
+
+            if (! $combinaisonGardee) {
+                $typeDocumentAutorisation->delete();
+            }
+        });
 
         return redirect()->route('type-document-autorisations.index')
             ->with('success', 'Type(s) de document mis à jour avec succès.');
+    }
+
+    /** Un autre type porte déjà ce nom pour le même type de vol et le même type de demande. */
+    private function nomDejaPris(TypeDocumentAutorisation $type, string $nom): bool
+    {
+        return TypeDocumentAutorisation::whereKeyNot($type->id)
+            ->where('type_vol_id', $type->type_vol_id)
+            ->where('type_demande_autorisation_id', $type->type_demande_autorisation_id)
+            ->where('nom_fr', $nom)
+            ->exists();
     }
 
     /**
      * Enregistre une ligne par combinaison (type_vol_id × type_demande_autorisation_id)
      * sélectionnée, avec le même libellé — permet de choisir plusieurs types de vol
      * et/ou plusieurs types de demande en une seule saisie (create ou edit).
+     *
+     * @param  array  $validated
+     * @param  string|null  $ancienNom  Nom avant modification : la ligne qui le porte est renommée, non doublée
+     * @return void
      */
-    private function syncCombinations(array $validated): void
+    private function syncCombinations(array $validated, ?string $ancienNom = null): void
     {
+        $libelles = ['nom_fr' => $validated['nom_fr'], 'nom_en' => $validated['nom_en']];
+
         foreach ($validated['type_vol_id'] as $typeVolId) {
             foreach ($validated['type_demande_autorisation_id'] as $typeDemandeId) {
-                TypeDocumentAutorisation::updateOrCreate(
-                    [
-                        'type_vol_id' => $typeVolId,
-                        'type_demande_autorisation_id' => $typeDemandeId,
-                        'nom_fr' => $validated['nom_fr'],
-                    ],
-                    ['nom_en' => $validated['nom_en']]
-                );
+                $combinaison = ['type_vol_id' => $typeVolId, 'type_demande_autorisation_id' => $typeDemandeId];
+
+                $type = TypeDocumentAutorisation::where($combinaison)->where('nom_fr', $validated['nom_fr'])->first()
+                    ?? TypeDocumentAutorisation::where($combinaison)->where('nom_fr', $ancienNom)->first()
+                    ?? new TypeDocumentAutorisation($combinaison);
+                $type->fill($libelles)->save();
             }
         }
     }
 
     /**
-     * @param int $id
+     * Supprime un type de document d'autorisation, sauf si des documents en dépendent.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        TypeDocumentAutorisation::findOrFail($id)->delete();
-
-        return redirect()->route('type-document-autorisations.index')
-            ->with('success', 'Type de document supprimé avec succès.');
+        return $this->supprimerSiInutilise(TypeDocumentAutorisation::findOrFail($id), 'type-document-autorisations.index', 'trans.type_document_used');
     }
 }

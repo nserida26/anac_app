@@ -2498,4 +2498,8 @@ return [
     'type_avion_used' => 'Ce type d\'avion est utilisé (qualifications, avions, simulateurs ou tarifs) : il ne peut pas être supprimé.',
     'simulateur_used' => 'Ce simulateur est rattaché à un centre ou figure dans des formations : il ne peut pas être supprimé.',
     'type_document_used' => 'Des documents ont déjà été déposés pour ce type : il ne peut pas être supprimé.',
+    'evaluateur_used' => 'Cet évaluateur a évalué des examens médicaux ou des demandes lui sont ou lui ont été imputées : il ne peut pas être supprimé. Pour bloquer son accès, désactivez son compte.',
+    'type_document_combinaison_used' => 'Des documents ont déjà été déposés pour ce type : gardez son type de vol et son type de demande d\'origine. Vous pouvez en ajouter d\'autres.',
+    'type_document_existe' => 'Un document porte déjà ce nom pour ce type de vol et ce type de demande.',
+    'evaluateur_compte_fige' => 'Cet évaluateur a déjà des examens ou des demandes : son compte ne peut pas être changé. Vous pouvez modifier son nom.',
 ];

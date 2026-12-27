@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\AvecPagination;
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Http\Controllers\Controller;
+use App\Models\Demande;
 use App\Models\Evaluateur;
+use App\Models\ImputationDemande;
 use App\Models\User;
+use App\Services\DonneesLieesService;
 use Illuminate\Http\Request;
 
 /**
@@ -14,7 +18,7 @@ use Illuminate\Http\Request;
  */
 class EvaluateurController extends Controller
 {
-    use AvecPagination;
+    use AvecPagination, SupprimeSiInutilise;
 
     /**
      * Liste des évaluateurs, avec recherche et pagination côté serveur.
@@ -109,11 +113,18 @@ class EvaluateurController extends Controller
      *
      * @param  \Illuminate\Http\Request $request
      * @param  Evaluateur $evaluateur
+     * @param  \App\Services\DonneesLieesService  $donneesLiees
      * @return \Illuminate\Http\Response
      */
-    public function update(Request $request, Evaluateur $evaluateur)
+    public function update(Request $request, Evaluateur $evaluateur, DonneesLieesService $donneesLiees)
     {
         request()->validate(Evaluateur::$rules);
+
+        // Changer de compte attribuerait ses examens et ses demandes à quelqu'un d'autre.
+        if ((int) $request->input('user_id') !== (int) $evaluateur->user_id
+            && ($this->aDesDemandes($evaluateur) || $donneesLiees->existent($evaluateur))) {
+            return redirect()->route('evaluateurs.index')->with('error', __('trans.evaluateur_compte_fige'));
+        }
 
         $evaluateur->update($request->all());
 
@@ -122,16 +133,28 @@ class EvaluateurController extends Controller
     }
 
     /**
-     * @param int $id
+     * Supprime un évaluateur, sauf s'il a évalué des examens ou si des demandes lui sont ou lui ont été imputées.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        Evaluateur::find($id)->delete();
+        $evaluateur = Evaluateur::findOrFail($id);
 
-        return redirect()->route('evaluateurs.index')
-            ->with('success', 'Evaluateur deleted successfully');
+        if ($this->aDesDemandes($evaluateur)) {
+            return redirect()->route('evaluateurs.index')->with('error', __('trans.evaluateur_used'));
+        }
+
+        return $this->supprimerSiInutilise($evaluateur, 'evaluateurs.index', 'trans.evaluateur_used');
+    }
+
+    /** Demandes imputées, actuelles ou passées : elles désignent l'évaluateur par son compte, et non par sa fiche. */
+    private function aDesDemandes(Evaluateur $evaluateur): bool
+    {
+        return $evaluateur->user_id
+            && (Demande::where('evaluateur_id', $evaluateur->user_id)->exists()
+                || ImputationDemande::where('destinataire_id', $evaluateur->user_id)->exists());
     }
 
     /**

@@ -47,6 +47,9 @@ class DonneesLieesService
             'demandes' => ['type_demande_id'],
             'type_documents' => ['type_demande_id'],
         ],
+        'evaluateurs' => [
+            'examens_medicaux' => ['evaluateur_id'],
+        ],
         'examinateurs' => [
             'examens_medicaux' => ['examinateur_id'],
         ],
@@ -86,6 +89,9 @@ class DonneesLieesService
             'qualification_demandeurs' => ['type_avion_id'],
             'simulateurs' => ['type_avion_id'],
             'tarifs' => ['type_avion_id'],
+        ],
+        'type_document_autorisations' => [
+            'document_autorisations' => ['type_document_id'],
         ],
         'type_documents' => [
             'documents' => ['type_document_id'],

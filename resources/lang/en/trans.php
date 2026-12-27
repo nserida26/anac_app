@@ -2171,4 +2171,8 @@ return [
     'type_avion_used' => 'This aircraft type is in use (ratings, aircraft, simulators or fees): it cannot be deleted.',
     'simulateur_used' => 'This simulator is attached to a centre or appears in training records: it cannot be deleted.',
     'type_document_used' => 'Documents have already been submitted for this type: it cannot be deleted.',
+    'evaluateur_used' => 'This evaluator has assessed medical examinations or has or had applications assigned: they cannot be deleted. To block access, disable the account.',
+    'type_document_combinaison_used' => 'Documents have already been submitted for this type: keep its original flight type and application type. You can add others.',
+    'type_document_existe' => 'A document already has this name for this flight type and application type.',
+    'evaluateur_compte_fige' => 'This evaluator already has examinations or applications: the account cannot be changed. You can edit the name.',
 ];
