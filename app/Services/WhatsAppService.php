@@ -3,19 +3,27 @@
 namespace App\Services;
 
 use GuzzleHttp\Client;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class WhatsAppService
 {
+    /** Une même panne n'est journalisée qu'une fois par période. */
+    private const MINUTES_ENTRE_JOURNAUX = 15;
+
     protected $client;
     protected $instanceId;
     protected $token;
+    protected $actif;
 
     /**
      * Les identifiants sont fournis par WhatsAppManager selon le canal (licences, autorisations).
+     *
+     * @param  bool  $actif  Faux : aucun message n'est envoyé (WHATSAPP_ENABLED=false)
      */
-    public function __construct(string $instanceId, string $token, string $baseUrl = 'https://api.ultramsg.com')
+    public function __construct(string $instanceId, string $token, string $baseUrl = 'https://api.ultramsg.com', bool $actif = true)
     {
+        $this->actif = $actif;
         $this->client = new Client([
             'base_uri' => rtrim($baseUrl, '/') . '/',
             'timeout'  => 10.0,
@@ -27,79 +35,45 @@ class WhatsAppService
 
     public function sendMessage(string $to, string $message): array
     {
-        try {
-            $response = $this->client->get("{$this->instanceId}/messages/chat", [
-                'query' => [
-                    'token' => $this->token,
-                    'to' => $to,
-                    'body' => $message
-                ]
-            ]);
-
-            $data = json_decode($response->getBody(), true);
-
-            return [
-                'success' => $data['sent'] ?? false,
-                'message_id' => $data['id'] ?? null,
-                'response' => $data
-            ];
-        } catch (\Exception $e) {
-            Log::error('WhatsApp API Error: ' . $e->getMessage());
-            return [
-                'success' => false,
-                'error' => $e->getMessage()
-            ];
-        }
+        return $this->envoyer('messages/chat', ['to' => $to, 'body' => $message]);
     }
 
-    // In WhatsAppService.php
     public function sendWithAttachment(
         string $to,
         string $message,
         string $documentUrl,
         string $filename
     ): array {
-        try {
-            $response = $this->client->post("{$this->instanceId}/messages/document", [
-                'form_params' => [
-                    'token' => $this->token,
-                    'to' => $to,
-                    'filename' => $filename,
-                    'document' => $documentUrl,
-                    'caption' => $message
-                ]
-            ]);
-
-            return $this->handleResponse($response);
-        } catch (\Exception $e) {
-            return $this->handleError($e);
-        }
+        return $this->envoyer('messages/document', [
+            'to' => $to,
+            'filename' => $filename,
+            'document' => $documentUrl,
+            'caption' => $message,
+        ]);
     }
-
-    // app/Services/WhatsAppService.php
 
     public function sendRichMessage(string $to, string $message): array
     {
+        return $this->envoyer('messages/chat', ['to' => $to, 'body' => $this->formatMessage($message)]);
+    }
+
+    /**
+     * Appelle UltraMsg en POST : le jeton reste dans le corps, jamais dans l'URL.
+     *
+     * @param  string  $chemin
+     * @param  array  $parametres
+     * @return array  Clé « success » toujours présente ; ne lève pas d'exception en cas de panne
+     */
+    private function envoyer(string $chemin, array $parametres): array
+    {
+        if (! $this->actif) {
+            return $this->reponseDesactivee();
+        }
+
         try {
-            // Format message with Markdown-like syntax
-            $formattedMessage = $this->formatMessage($message);
-
-            $payload = [
-                'token' => $this->token,
-                'to' => $to,
-                'body' => $formattedMessage
-            ];
-
-
-
-            $response = $this->client->post("{$this->instanceId}/messages/chat", [
-                'form_params' => $payload,
-                'headers' => [
-                    'Content-Type' => 'application/x-www-form-urlencoded'
-                ]
-            ]);
-
-            return $this->handleResponse($response);
+            return $this->handleResponse($this->client->post("{$this->instanceId}/{$chemin}", [
+                'form_params' => ['token' => $this->token] + $parametres,
+            ]));
         } catch (\Exception $e) {
             return $this->handleError($e);
         }
@@ -129,31 +103,35 @@ class WhatsAppService
         ];
     }
 
+    /**
+     * Traduit une panne d'UltraMsg en réponse d'échec, sans interrompre l'appelant.
+     *
+     * @param  \Exception  $e
+     * @return array
+     */
     private function handleError(\Exception $e): array
     {
-        Log::error('WhatsApp Error: ' . $e->getMessage());
+        // Le message reprend la réponse d'UltraMsg : ne jamais y laisser le jeton.
+        $erreur = str_replace($this->token, '***', $e->getMessage());
+
+        $cle = 'whatsapp.panne.' . md5($this->instanceId . get_class($e) . $e->getCode());
+        if (Cache::add($cle, true, now()->addMinutes(self::MINUTES_ENTRE_JOURNAUX))) {
+            Log::error('WhatsApp Error: ' . $erreur);
+        }
 
         return [
             'success' => false,
-            'error' => $e->getMessage(),
+            'error' => $erreur,
             'solution' => 'Check formatting or API status'
         ];
     }
 
-
-    public function checkInstanceStatus(): array
+    /** Réponse d'un envoi ignoré parce que le service est coupé. */
+    private function reponseDesactivee(): array
     {
-        try {
-            $response = $this->client->get("{$this->instanceId}/instance/status", [
-                'query' => ['token' => $this->token]
-            ]);
-
-            return json_decode($response->getBody(), true);
-        } catch (\Exception $e) {
-            return [
-                'status' => 'error',
-                'error' => $e->getMessage()
-            ];
-        }
+        return [
+            'success' => false,
+            'error' => 'WhatsApp désactivé (WHATSAPP_ENABLED=false)',
+        ];
     }
 }

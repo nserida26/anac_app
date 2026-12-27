@@ -26,7 +26,7 @@ class ImputationDemandeService
     /** Évaluateurs médicaux imputables : les comptes ayant le rôle (avec ou sans fiche). */
     public function evaluateurs(): Collection
     {
-        return User::role(self::ROLE_EVALUATEUR)->with('evaluateur')->get()
+        return User::role(self::ROLE_EVALUATEUR)->actifs()->with('evaluateur')->get()
             ->sortBy(fn (User $u) => $this->nom($u))->values();
     }
 
@@ -138,7 +138,7 @@ class ImputationDemandeService
 
         $destinataire = null;
         if ($type === ImputationDemande::VERS_EVALUATEUR) {
-            $destinataire = User::role(self::ROLE_EVALUATEUR)->find($destinataireId);
+            $destinataire = User::role(self::ROLE_EVALUATEUR)->actifs()->find($destinataireId);
             if (!$destinataire) {
                 return __('trans.imputation_evaluateur_requis');
             }

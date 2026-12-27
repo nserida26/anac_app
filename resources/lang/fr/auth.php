@@ -8,6 +8,7 @@ return [
     'logout_success' => 'Déconnexion réussie.',
 
     'session_expired' => 'Votre session a expiré après une période d\'inactivité. Veuillez vous reconnecter.',
+    'compte_desactive' => 'Votre compte est désactivé. Contactez l\'ANAC pour plus d\'informations.',
     'verification_link_invalid' => 'Ce lien de confirmation est invalide ou a expiré. Connectez-vous pour en recevoir un nouveau.',
     'verification_send_failed' => 'L\'e-mail de confirmation n\'a pas pu être envoyé. Veuillez réessayer dans quelques minutes.',
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Http\Controllers\Controller;
 use App\Models\TypeAvion;
 use Illuminate\Http\Request;
@@ -13,6 +14,8 @@ use Illuminate\Http\Request;
  */
 class TypeAvionController extends Controller
 {
+    use SupprimeSiInutilise;
+
     /**
      * Display a listing of the resource.
      *
@@ -87,15 +90,13 @@ class TypeAvionController extends Controller
     }
 
     /**
-     * @param int $id
+     * Supprime un type d'avion, sauf si des données en dépendent.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        $typeAvion = TypeAvion::find($id)->delete();
-
-        return redirect()->route('type-avions.index')
-            ->with('success', 'TypeAvion deleted successfully');
+        return $this->supprimerSiInutilise(TypeAvion::findOrFail($id), 'type-avions.index', 'trans.type_avion_used');
     }
 }

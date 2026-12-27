@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\AvecPagination;
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Http\Controllers\Controller;
 use App\Models\CentreFormation;
 use App\Models\User;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rule;
  */
 class CentreFormationController extends Controller
 {
-    use AvecPagination;
+    use AvecPagination, SupprimeSiInutilise;
 
     /**
      * Liste des centres et instructeurs, avec recherche, filtre par type et
@@ -132,16 +133,14 @@ class CentreFormationController extends Controller
     }
 
     /**
-     * @param int $id
+     * Supprime un centre de formation, sauf si des données en dépendent.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        $centreFormation = CentreFormation::find($id)->delete();
-
-        return redirect()->route('centre-formations.index')
-            ->with('success', 'CentreFormation deleted successfully');
+        return $this->supprimerSiInutilise(CentreFormation::findOrFail($id), 'centre-formations.index', 'trans.centre_formation_used');
     }
 
     /**

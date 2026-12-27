@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class TypeDemande extends Model
 {
+    /** La table n'a pas de colonnes created_at / updated_at. */
+    public $timestamps = false;
 
     static $rules = [
         'nom_en' => 'required',

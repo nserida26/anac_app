@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Models\Compagny;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -13,6 +14,8 @@ use App\Models\User;
  */
 class CompagnyController extends Controller
 {
+    use SupprimeSiInutilise;
+
     /**
      * Display a listing of the resource.
      *
@@ -95,15 +98,13 @@ class CompagnyController extends Controller
     }
 
     /**
-     * @param int $id
+     * Supprime une compagnie, sauf si des données en dépendent.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        $compagny = Compagny::find($id)->delete();
-
-        return redirect()->route('compagnies.index')
-            ->with('success', 'Compagny deleted successfully');
+        return $this->supprimerSiInutilise(Compagny::findOrFail($id), 'compagnies.index', 'trans.compagnie_used');
     }
 }

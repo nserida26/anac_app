@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\AvecPagination;
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Http\Controllers\Controller;
 use App\Models\CentreFormation;
 use App\Models\Simulateur;
@@ -11,7 +12,7 @@ use Illuminate\Http\Request;
 
 class SimulateurController extends Controller
 {
-    use AvecPagination;
+    use AvecPagination, SupprimeSiInutilise;
 
     /** Compagnies proposées par le formulaire et le filtre. */
     private const COMPAGNIES = ['Global', 'MAI', 'CLASS AVIATION'];
@@ -125,10 +126,14 @@ class SimulateurController extends Controller
         return redirect()->route('simulateurs.index')->with('success', 'Simulateur mis à jour avec succès.');
     }
 
+    /**
+     * Supprime un simulateur, sauf si des données en dépendent.
+     *
+     * @param  \App\Models\Simulateur  $simulateur
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function destroy(Simulateur $simulateur)
     {
-        $simulateur->delete();
-
-        return redirect()->route('simulateurs.index')->with('success', 'Simulateur supprimé avec succès.');
+        return $this->supprimerSiInutilise($simulateur, 'simulateurs.index', 'trans.simulateur_used');
     }
 }

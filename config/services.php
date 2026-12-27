@@ -30,6 +30,10 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
     'ultramsg' => [
+        // À passer à false si l'abonnement est suspendu : aucun appel n'est alors émis.
+        // Une variable absente ou vide laisse le service actif.
+        'enabled' => ! in_array(env('WHATSAPP_ENABLED'), [false, 0, '0'], true),
+
         'base_url' => env('ULTRAMSG_BASE_URL', 'https://api.ultramsg.com'),
 
         // Canal utilisé quand aucun processus n'est précisé

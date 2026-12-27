@@ -26,6 +26,7 @@
         <!-- Routes localisées (mcamara) : préfixe /fr comme en production, sinon les GET sont redirigés -->
         <server name="ROUTING_LOCALE" value="fr"/>
         <server name="MAIL_MAILER" value="array"/>
+        <server name="WHATSAPP_ENABLED" value="false"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>
         <server name="TELESCOPE_ENABLED" value="false"/>

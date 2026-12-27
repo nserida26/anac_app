@@ -18,6 +18,7 @@ return [
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
 
     'session_expired' => 'Your session has expired due to inactivity. Please sign in again.',
+    'compte_desactive' => 'Your account is disabled. Please contact ANAC for more information.',
     'verification_link_invalid' => 'This confirmation link is invalid or has expired. Sign in to receive a new one.',
     'verification_send_failed' => 'The confirmation email could not be sent. Please try again in a few minutes.',
 

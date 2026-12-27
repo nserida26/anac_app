@@ -551,8 +551,6 @@ Route::get('/rapports/compagnie/{id}', [App\Http\Controllers\DgDsvController::cl
                     Route::delete('/destroy/{id}', [App\Http\Controllers\AdminController::class, 'destroyDemandePiece'])->name('pieces.destroy');
                     
                 });
-                Route::post('/approve-all/{id}', [AdminController::class, 'approveAllStates'])
-                    ->name('approve.all.states');
                 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
                 Route::get('/dashboard/data', [DashboardController::class, 'getData'])->name('dashboard.data');
 
@@ -664,13 +662,24 @@ Route::post('/demandes/{id}/update-type-licence', [App\Http\Controllers\AdminCon
                 // les routes create/edit ne sont plus exposées.
                 // Création, édition et consultation se font en modale depuis les
                 // listes : les routes create/edit/show ne sont plus exposées.
-                Route::resource('roles', RoleController::class)->except(['create', 'edit', 'show']);
-                Route::resource('users', UserController::class)->except(['create', 'edit', 'show']);
-                // Réinitialisation du mot de passe d'un compte par l'ANAC : action
-                // sensible réservée au rôle admin, sans mot de passe actuel.
-                Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])
-                    ->name('users.reset-password')
-                    ->middleware('role:admin');
+                Route::resource('roles', RoleController::class)->only(['index']);
+                Route::resource('users', UserController::class)->only(['index']);
+
+                // Gestion des comptes et des rôles : réservée au rôle admin. Le DG et le DSV
+                // consultent les listes ; sinon ils pourraient s'attribuer n'importe quel rôle.
+                Route::middleware('role:admin')->group(function () {
+                    Route::resource('roles', RoleController::class)->only(['store', 'update', 'destroy']);
+                    Route::resource('users', UserController::class)->only(['store', 'update', 'destroy']);
+                    Route::post('users/{user}/assign-roles', [UserController::class, 'assignRoles'])
+                        ->name('users.assign-roles');
+                    // Sans mot de passe actuel, contrairement à la mise à jour par le titulaire.
+                    Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])
+                        ->name('users.reset-password');
+                    Route::post('users/{user}/resend-verification', [UserController::class, 'resendVerification'])
+                        ->name('users.resend-verification');
+                    Route::patch('users/{user}/desactiver', [UserController::class, 'desactiver'])->name('users.desactiver');
+                    Route::patch('users/{user}/reactiver', [UserController::class, 'reactiver'])->name('users.reactiver');
+                });
                 Route::resource('qualifications', QualificationController::class)->except(['create', 'edit', 'show']);
                 Route::resource('autorites', AutoriteController::class);
                 Route::resource('settings', SettingController::class);
@@ -688,7 +697,6 @@ Route::post('/demandes/{id}/update-type-licence', [App\Http\Controllers\AdminCon
 Route::get('aeroports/api/list', [AeroportController::class, 'apiIndex'])->name('aeroports.api');
 Route::post('aeroports/import', [AeroportController::class, 'import'])->name('aeroports.import');
 Route::get('aeroports/export', [AeroportController::class, 'export'])->name('aeroports.export');
-                Route::post('users/{user}/assign-roles', [UserController::class, 'assignRoles'])->name('users.assign-roles');
             });
         Route::middleware(['auth:web', 'verified', 'role:agent'])
             ->prefix('agent')

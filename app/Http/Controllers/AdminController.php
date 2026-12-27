@@ -43,7 +43,6 @@ use App\Models\Itineraire;
 use App\Models\ItineraireVol;
 use App\Models\Licence;
 use App\Models\MedicalExamination;
-use App\Models\Paiement;
 use App\Models\QualificationDemandeur;
 use App\Models\ReceivingParty;
 use App\Models\Signature;
@@ -666,7 +665,7 @@ class AdminController extends Controller
     public function show($id)
     {
         //
-        $demande = Demande::find($id);
+        $demande = Demande::findOrFail($id);
         $demandeur = $demande->demandeur;
         $examens = $demande->demandeur->examens;
         $formations = $demande->demandeur->formations;
@@ -757,38 +756,6 @@ class AdminController extends Controller
     }
 
     /** Désigne un détenteur de licence (déjà instructeur) comme examinateur. */
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function approveAllStates($id)
-    {
-
-        try {
-            $demande = Demande::find($id);
-            $demande->etatDemande->approveAllStates();
-
-            $paiement = Paiement::create([
-                'demande_id' => $demande->id,
-                'montant' => 0,
-                'statut' => 'Payé',
-                'date_paiement' => now(),
-
-            ]);
-            return response()->json([
-                'success' => true,
-                'message' => 'All states approved successfully'
-            ]);
-        } catch (\Exception $e) {
-
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 500);
-        }
-    }
     public function updateLicence(Request $request, Licence $licence)
     {
 
@@ -841,13 +808,13 @@ class AdminController extends Controller
 
     public function imprimerAuth(LicenceExpirationService $expirationService, CertificatMedicalService $certificatMedical, $id)
     {
-        $demande  = Demande::find($id);
+        $demande = Demande::findOrFail($id);
 
         $demandeur = $demande->demandeur;
         $licence = $demande->licence;
 
-
-        if ($licence->licence_valide) {
+        // Une demande peut ne pas encore avoir de licence.
+        if ($demande->authentificationDisponible()) {
             # code...
             $medical_certificat = $certificatMedical->pourImpression($demande);
 
@@ -936,18 +903,19 @@ class AdminController extends Controller
 
             return view('admin.licences.auth-v2', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'qualification_rpas', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat'));
         } else {
-            return redirect()->back()->with('error', 'Licence n\' est pas encore valide.');
+            // Pas de back() : sans page précédente, l'impression se redirigerait vers elle-même.
+            return redirect()->route('licences')->with('error', __('trans.licence_pas_encore_valide'));
         }
     }
     public function imprimer(LicenceExpirationService $expirationService, $id)
     {
-        $demande  = Demande::find($id);
+        $demande = Demande::findOrFail($id);
 
         $demandeur = $demande->demandeur;
         $licence = $demande->licence;
 
-
-        if ($licence->licence_valide) {
+        // Une demande peut ne pas encore avoir de licence.
+        if ($demande->authentificationDisponible()) {
             # code...
             $medical_certificat = $demande->medicalExaminations()->orderByDesc('id')->where(
                 'valider',
@@ -1039,13 +1007,14 @@ class AdminController extends Controller
 
             return view('admin.licences.preview', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'qualification_rpas', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat', 'dateExpiration'));
         } else {
-            return redirect()->back()->with('error', 'Licence n\' est pas encore valide.');
+            // Pas de back() : sans page précédente, l'impression se redirigerait vers elle-même.
+            return redirect()->route('licences')->with('error', __('trans.licence_pas_encore_valide'));
         }
     }
 
     public function imprimerCarte($id)
     {
-        $demande  = Demande::find($id);
+        $demande = Demande::findOrFail($id);
 
         $demandeur = $demande->demandeur;
         $carte_stagiare = $demande->carteStagiare;
@@ -1172,7 +1141,7 @@ class AdminController extends Controller
     public function annoterDemande($id)
     {
 
-        $demande = Demande::find($id);
+        $demande = Demande::findOrFail($id);
         $etat_demande = $demande->etatDemande->update(
             [
                 'pel_annoter' => true
@@ -1198,7 +1167,7 @@ class AdminController extends Controller
     function signer($id)
     {
 
-        $demande = Demande::find($id);
+        $demande = Demande::findOrFail($id);
         $etat_demande = $demande->etatDemande->update(
             [
                 'pel_dsv_signer' => Auth::user()->hasRole('admin')
@@ -1221,7 +1190,7 @@ class AdminController extends Controller
     }
     public function valider($id)
     {
-        $demande = Demande::find($id);
+        $demande = Demande::findOrFail($id);
         $etat_demande = $demande->etatDemande->update(
             [
                 'pel_valider' => true

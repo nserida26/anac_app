@@ -22,6 +22,9 @@
 @endpush
 
 @section('content')
+    {{-- Le DG et le DSV consultent la liste ; seul l'administrateur la modifie (routes/web.php). --}}
+    @php $peutGerer = auth()->user()->hasRole('admin'); @endphp
+
     <div class="row">
         <div class="col-12">
             <div class="card">
@@ -61,10 +64,12 @@
                         </form>
 
                         {{-- Même couleur que le bouton de recherche (btn-primary ANAC). --}}
+                        @if ($peutGerer)
                         <button type="button" class="btn btn-sm btn-primary mb-2" data-toggle="modal"
                             data-target="#createUserModal">
-                            <i class="fas fa-plus" aria-hidden="true"></i> Create User
+                            <i class="fas fa-plus" aria-hidden="true"></i> @lang('trans.user_create')
                         </button>
+                        @endif
                     </div>
 
                     <div class="table-responsive">
@@ -73,13 +78,23 @@
                                 <tr>
                                     <th scope="col">Email</th>
                                     <th scope="col">@lang('trans.roles')</th>
-                                    <th scope="col" class="text-right">@lang('trans.actions')</th>
+                                    @if ($peutGerer)
+                                        <th scope="col" class="text-right">@lang('trans.actions')</th>
+                                    @endif
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse ($users as $user)
                                     <tr>
-                                        <td>{{ $user->email }}</td>
+                                        <td>
+                                            {{ $user->email }}
+                                            @unless ($user->hasVerifiedEmail())
+                                                <span class="badge badge-warning">@lang('trans.user_email_unverified')</span>
+                                            @endunless
+                                            @if ($user->estDesactive())
+                                                <span class="badge badge-danger">@lang('trans.user_status_disabled')</span>
+                                            @endif
+                                        </td>
                                         <td>
                                             @forelse ($user->roles as $role)
                                                 <span class="badge badge--neutral">{{ \App\Support\Roles::libelle($role->name) }}</span>
@@ -87,40 +102,68 @@
                                                 <span class="text-muted">&mdash;</span>
                                             @endforelse
                                         </td>
+                                        @if ($peutGerer)
                                         <td>
-                                            <div class="anac-actions justify-content-end">
-                                                @if (auth()->user()->hasRole('admin'))
-                                                    <button type="button"
-                                                        class="btn anac-action anac-action--yellow js-reset-password"
-                                                        data-action="{{ route('users.reset-password', $user) }}"
-                                                        data-email="{{ $user->email }}"
-                                                        data-toggle="tooltip" title="Reset password"
-                                                        aria-label="Reset password">
-                                                        <i class="fas fa-key" aria-hidden="true"></i>
-                                                    </button>
+                                            <div class="anac-actions flex-nowrap justify-content-end">
+                                                @if (! $user->hasVerifiedEmail() && ! $user->estDesactive())
+                                                    <form method="POST" class="d-inline"
+                                                        action="{{ route('users.resend-verification', $user) }}">
+                                                        @csrf
+                                                        <button type="submit" class="btn anac-action anac-action--blue"
+                                                            data-toggle="tooltip" title="@lang('trans.user_resend_verification')"
+                                                            aria-label="@lang('trans.user_resend_verification')">
+                                                            <i class="fas fa-envelope" aria-hidden="true"></i>
+                                                        </button>
+                                                    </form>
                                                 @endif
+                                                <button type="button"
+                                                    class="btn anac-action anac-action--yellow js-reset-password"
+                                                    data-action="{{ route('users.reset-password', $user) }}"
+                                                    data-email="{{ $user->email }}"
+                                                    data-toggle="tooltip" title="@lang('trans.reset_password')"
+                                                    aria-label="@lang('trans.reset_password')">
+                                                    <i class="fas fa-key" aria-hidden="true"></i>
+                                                </button>
 
                                                 <button type="button" class="btn anac-action anac-action--blue js-edit-user"
                                                     data-action="{{ route('users.update', $user) }}"
                                                     data-email="{{ $user->email }}"
                                                     data-roles="{{ $user->roles->pluck('name')->implode(',') }}"
-                                                    data-toggle="tooltip" title="Edit" aria-label="Edit">
+                                                    data-toggle="tooltip" title="@lang('trans.user_edit')" aria-label="@lang('trans.user_edit')">
                                                     <i class="fas fa-pen" aria-hidden="true"></i>
                                                 </button>
 
-                                                <button type="button"
-                                                    class="btn anac-action anac-action--red js-delete-user"
-                                                    data-action="{{ route('users.destroy', $user) }}"
-                                                    data-email="{{ $user->email }}"
-                                                    data-toggle="tooltip" title="Delete" aria-label="Delete">
-                                                    <i class="fas fa-trash" aria-hidden="true"></i>
-                                                </button>
+                                                {{-- Son propre compte ne se désactive ni ne se supprime. --}}
+                                                @unless ($user->is(auth()->user()))
+                                                    <form method="POST" class="d-inline js-toggle-user"
+                                                        action="{{ route($user->estDesactive() ? 'users.reactiver' : 'users.desactiver', $user) }}"
+                                                        data-confirm="{{ $user->estDesactive() ? '' : __('trans.user_disable_confirmation', ['email' => $user->email]) }}">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit"
+                                                            class="btn anac-action {{ $user->estDesactive() ? 'anac-action--blue' : 'anac-action--yellow' }}"
+                                                            data-toggle="tooltip"
+                                                            title="{{ $user->estDesactive() ? __('trans.user_enable') : __('trans.user_disable') }}"
+                                                            aria-label="{{ $user->estDesactive() ? __('trans.user_enable') : __('trans.user_disable') }}">
+                                                            <i class="fas {{ $user->estDesactive() ? 'fa-user-check' : 'fa-user-slash' }}" aria-hidden="true"></i>
+                                                        </button>
+                                                    </form>
+
+                                                    <button type="button"
+                                                        class="btn anac-action anac-action--red js-delete-user"
+                                                        data-action="{{ route('users.destroy', $user) }}"
+                                                        data-email="{{ $user->email }}"
+                                                        data-toggle="tooltip" title="@lang('trans.user_delete')" aria-label="@lang('trans.user_delete')">
+                                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                                    </button>
+                                                @endunless
                                             </div>
                                         </td>
+                                        @endif
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="3">
+                                        <td colspan="{{ $peutGerer ? 3 : 2 }}">
                                             <div class="anac-empty">
                                                 <i class="far fa-folder-open" aria-hidden="true"></i>
                                                 <p class="mb-0">@lang('trans.no_results')</p>
@@ -202,6 +245,7 @@
         </div>
     </div>
 
+    @if ($peutGerer)
     {{-- Confirmation de suppression d'un compte (une seule modale pour la liste). --}}
     <div class="modal fade" id="deleteUserModal" tabindex="-1" role="dialog"
         aria-labelledby="deleteUserModalLabel" aria-hidden="true">
@@ -244,7 +288,7 @@
             <div class="modal-content anac-modal">
                 <div class="modal-header">
                     <h5 class="modal-title" id="editUserModalLabel">
-                        <i class="fas fa-user-edit" aria-hidden="true"></i> Edit User
+                        <i class="fas fa-user-edit" aria-hidden="true"></i> @lang('trans.user_edit')
                     </h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="@lang('trans.close')">
                         <span aria-hidden="true">&times;</span>
@@ -263,14 +307,14 @@
                         </div>
 
                         <div class="form-group mb-0">
-                            <label for="editUserRoles">Roles</label>
+                            <label for="editUserRoles">@lang('trans.roles')</label>
                             <select name="roles[]" id="editUserRoles" class="form-control" multiple>
                                 @foreach ($roles as $role)
                                     <option value="{{ $role->name }}">{{ \App\Support\Roles::libelle($role->name) }}</option>
                                 @endforeach
                             </select>
                             <small class="form-text text-muted">
-                                Les rôles déterminent les espaces et les actions accessibles à ce compte.
+                                @lang('trans.user_roles_hint')
                             </small>
                         </div>
                     </div>
@@ -344,7 +388,7 @@
             <div class="modal-content anac-modal">
                 <div class="modal-header">
                     <h5 class="modal-title" id="createUserModalLabel">
-                        <i class="fas fa-user-plus" aria-hidden="true"></i> Create User
+                        <i class="fas fa-user-plus" aria-hidden="true"></i> @lang('trans.user_create')
                     </h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="@lang('trans.close')">
                         <span aria-hidden="true">&times;</span>
@@ -379,15 +423,17 @@
                             </div>
                         </div>
 
+                        <small class="form-text text-muted mt-0 mb-3">@lang('trans.password_requirements')</small>
+
                         <div class="form-group mb-0">
-                            <label for="createUserRoles">Roles</label>
+                            <label for="createUserRoles">@lang('trans.roles')</label>
                             <select name="roles[]" id="createUserRoles" class="form-control" multiple>
                                 @foreach ($roles as $role)
                                     <option value="{{ $role->name }}">{{ \App\Support\Roles::libelle($role->name) }}</option>
                                 @endforeach
                             </select>
                             <small class="form-text text-muted">
-                                Les rôles déterminent les espaces et les actions accessibles à ce compte.
+                                @lang('trans.user_roles_hint')
                             </small>
                         </div>
                     </div>
@@ -397,13 +443,14 @@
                             <i class="fas fa-times" aria-hidden="true"></i> @lang('trans.cancel')
                         </button>
                         <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-user-plus" aria-hidden="true"></i> Create User
+                            <i class="fas fa-user-plus" aria-hidden="true"></i> @lang('trans.user_create')
                         </button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
+    @endif
 @endsection
 
 @push('script')
@@ -427,13 +474,20 @@
                 $('#deleteUserModal').modal('show');
             });
 
+            // Désactivation : confirmation simple, l'action est réversible.
+            $('.js-toggle-user').on('submit', function() {
+                var question = $(this).data('confirm');
+
+                return !question || window.confirm(question);
+            });
+
             // Édition : même principe, la modale est préremplie depuis la ligne cliquée.
             var $editRoles = $('#editUserRoles');
 
             if ($editRoles.length) {
                 $editRoles.select2({
                     dropdownParent: $('#editUserModal'),
-                    placeholder: "@lang('trans.all')",
+                    placeholder: "@lang('trans.user_choose_roles')",
                     width: '100%',
                     allowClear: true
                 });
@@ -472,7 +526,7 @@
             if ($createRoles.length) {
                 $createRoles.select2({
                     dropdownParent: $('#createUserModal'),
-                    placeholder: "@lang('trans.all')",
+                    placeholder: "@lang('trans.user_choose_roles')",
                     width: '100%',
                     allowClear: true
                 });

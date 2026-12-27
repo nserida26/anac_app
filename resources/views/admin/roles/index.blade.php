@@ -22,6 +22,9 @@
 @endpush
 
 @section('content')
+    {{-- Le DG et le DSV consultent la liste ; seul l'administrateur la modifie (routes/web.php). --}}
+    @php $peutGerer = auth()->user()->hasRole('admin'); @endphp
+
     <div class="row">
         <div class="col-12">
             <div class="card">
@@ -52,10 +55,12 @@
                             @endif
                         </form>
 
+                        @if ($peutGerer)
                         <button type="button" class="btn btn-sm btn-primary mb-2" data-toggle="modal"
                             data-target="#createRecordModal">
                             <i class="fas fa-plus" aria-hidden="true"></i> Create Role
                         </button>
+                        @endif
                     </div>
 
                     <div class="table-responsive">
@@ -64,7 +69,9 @@
                                 <tr>
                                     <th scope="col">Role</th>
                                     <th scope="col">Permissions</th>
-                                    <th scope="col" class="text-right">@lang('trans.actions')</th>
+                                    @if ($peutGerer)
+                                        <th scope="col" class="text-right">@lang('trans.actions')</th>
+                                    @endif
                                 </tr>
                             </thead>
                             <tbody>
@@ -82,28 +89,33 @@
                                                 <span class="badge badge--neutral">+{{ $role->permissions->count() - 3 }}</span>
                                             @endif
                                         </td>
+                                        @if ($peutGerer)
                                         <td>
                                             <div class="anac-actions justify-content-end">
-                                                <button type="button"
-                                                    class="btn anac-action anac-action--blue js-edit-record"
-                                                    data-action="{{ route('roles.update', $role) }}"
-                                                    data-name="{{ $role->name }}" data-toggle="tooltip"
-                                                    title="Edit" aria-label="Edit">
-                                                    <i class="fas fa-pen" aria-hidden="true"></i>
-                                                </button>
+                                                {{-- Les rôles utilisés par l'application ne changent pas (RoleController). --}}
+                                                @unless (\App\Support\Roles::estSysteme($role->name))
+                                                    <button type="button"
+                                                        class="btn anac-action anac-action--blue js-edit-record"
+                                                        data-action="{{ route('roles.update', $role) }}"
+                                                        data-name="{{ $role->name }}" data-toggle="tooltip"
+                                                        title="Edit" aria-label="Edit">
+                                                        <i class="fas fa-pen" aria-hidden="true"></i>
+                                                    </button>
 
-                                                <button type="button" class="btn anac-action anac-action--red js-delete-record"
-                                                    data-action="{{ route('roles.destroy', $role) }}"
-                                                    data-name="{{ $role->name }}" data-toggle="tooltip" title="Delete"
-                                                    aria-label="Delete">
-                                                    <i class="fas fa-trash" aria-hidden="true"></i>
-                                                </button>
+                                                    <button type="button" class="btn anac-action anac-action--red js-delete-record"
+                                                        data-action="{{ route('roles.destroy', $role) }}"
+                                                        data-name="{{ $role->name }}" data-toggle="tooltip" title="Delete"
+                                                        aria-label="Delete">
+                                                        <i class="fas fa-trash" aria-hidden="true"></i>
+                                                    </button>
+                                                @endunless
                                             </div>
                                         </td>
+                                        @endif
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="3">
+                                        <td colspan="{{ $peutGerer ? 3 : 2 }}">
                                             <div class="anac-empty">
                                                 <i class="far fa-folder-open" aria-hidden="true"></i>
                                                 <p class="mb-0">@lang('trans.no_results')</p>
@@ -125,6 +137,7 @@
         </div>
     </div>
 
+    @if ($peutGerer)
     {{-- Création d'un rôle. --}}
     <div class="modal fade" id="createRecordModal" tabindex="-1" role="dialog"
         aria-labelledby="createRecordModalLabel" aria-hidden="true">
@@ -204,6 +217,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     {{-- Modale des filtres : permissions portées par le rôle. --}}
     <div class="modal fade" id="roleFiltersModal" tabindex="-1" role="dialog"
@@ -252,6 +266,7 @@
         </div>
     </div>
 
+    @if ($peutGerer)
     {{-- Confirmation de suppression (une seule modale pour la liste). --}}
     <div class="modal fade" id="deleteRecordModal" tabindex="-1" role="dialog"
         aria-labelledby="deleteRecordModalLabel" aria-hidden="true">
@@ -286,6 +301,7 @@
             </div>
         </div>
     </div>
+    @endif
 @endsection
 
 @push('script')

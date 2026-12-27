@@ -37,10 +37,35 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'desactive_le'      => 'datetime',
         'user_type'         => 'string',
         'notify_whatsapp'   => 'boolean',
         'notify_email'      => 'boolean',
     ];
+
+    /** @var bool Le dernier enregistrement a remplacé l'adresse par une autre. */
+    private $adresseRemplacee = false;
+
+    protected static function booted()
+    {
+        // Relevé avant l'enregistrement : l'ancienne adresse n'est plus connue ensuite.
+        static::updating(function (self $user) {
+            $user->adresseRemplacee = $user->isDirty('email')
+                && strcasecmp((string) $user->getOriginal('email'), (string) $user->email) !== 0;
+        });
+    }
+
+    /** Compte bloqué par l'administrateur : connexion refusée, dossiers conservés. */
+    public function estDesactive(): bool
+    {
+        return $this->desactive_le !== null;
+    }
+
+    /** Comptes pouvant se connecter. */
+    public function scopeActifs($query)
+    {
+        return $query->whereNull('desactive_le');
+    }
 
     // ── Relationships ──
 
@@ -127,14 +152,20 @@ class User extends Authenticatable implements MustVerifyEmail
 
     // ── Notifications ──
 
+    /** Rien n'est envoyé à un compte désactivé ; la page affiche le même message, pour ne pas révéler son état. */
     public function sendPasswordResetNotification($token): void
     {
+        if ($this->estDesactive()) {
+            return;
+        }
+
         $this->notify(new ResetPasswordNotification($token));
     }
 
+    /** Appelée par Laravel après une inscription. */
     public function sendEmailVerificationNotification(): void
     {
-        $this->envoyerLienVerification();
+        $this->envoyerLienVerification(true);
     }
 
     /**
@@ -143,12 +174,19 @@ class User extends Authenticatable implements MustVerifyEmail
      * Une panne d'envoi est journalisée sans interrompre l'appelant : le compte
      * existe déjà et le lien peut être redemandé depuis la page de vérification.
      *
+     * Un compte désactivé n'en reçoit pas : le lien se renvoie après sa réactivation.
+     *
+     * @param  bool  $inscription  Vrai si le titulaire vient de s'inscrire lui-même
      * @return bool Faux si l'e-mail n'a pas pu être envoyé
      */
-    public function envoyerLienVerification(): bool
+    public function envoyerLienVerification(bool $inscription = false): bool
     {
+        if ($this->estDesactive()) {
+            return true;
+        }
+
         try {
-            $this->notify(new VerifyEmailNotification);
+            $this->notify(new VerifyEmailNotification($inscription));
 
             return true;
         } catch (\Throwable $e) {
@@ -160,17 +198,19 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Exige la confirmation de la nouvelle adresse si le dernier enregistrement
-     * du compte a modifié l'e-mail. À appeler juste après la sauvegarde.
+     * du compte a modifié l'e-mail, hors simple changement de majuscules.
+     * À appeler juste après la sauvegarde.
      *
-     * @return void
+     * @return bool Faux si un lien était nécessaire mais n'a pas pu être envoyé
      */
-    public function exigerNouvelleVerification(): void
+    public function exigerNouvelleVerification(): bool
     {
-        if (! $this->wasChanged('email')) {
-            return;
+        if (! $this->adresseRemplacee) {
+            return true;
         }
 
         $this->forceFill(['email_verified_at' => null])->save();
-        $this->envoyerLienVerification();
+
+        return $this->envoyerLienVerification();
     }
 }

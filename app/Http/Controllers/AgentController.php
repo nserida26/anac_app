@@ -33,13 +33,13 @@ class AgentController extends Controller
      */
     public function imprimer(LicenceExpirationService $expirationService, $id)
     {
-        $demande  = Demande::find($id);
+        $demande = Demande::findOrFail($id);
 
         $demandeur = $demande->demandeur;
         $licence = $demande->licence;
 
-
-        if ($licence->licence_valide) {
+        // Une demande peut ne pas encore avoir de licence.
+        if ($demande->authentificationDisponible()) {
             # code...
             $medical_certificat = $demande->medicalExaminations()->orderByDesc('id')->where(
                 'valider',
@@ -126,7 +126,8 @@ class AgentController extends Controller
 
             return view('agent.print', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat'));
         } else {
-            return redirect()->back()->with('error', 'Licence n\' est pas encore valide.');
+            // Pas de back() : sans page précédente, l'impression se redirigerait vers elle-même.
+            return redirect()->route('agent')->with('error', __('trans.licence_pas_encore_valide'));
         }
     }
 

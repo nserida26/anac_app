@@ -221,41 +221,4 @@ class EtatDemande extends Model
         self::updateGlobalStatus($this->demande_id);
         return $this;
     }
-
-    public function approveAllStates()
-    {
-        $this->update([
-            'dg_annoter' => true,
-            'dsv_dg_annoter' => true,
-            'dg_rejeter' => false,
-            'dsv_dg_rejeter' => false,
-            'dsv_annoter' => true,
-            'dsv_rejeter' => false,
-            'pel_annoter' => true,
-            'evaluateur_annoter' => true,
-            'evaluateur_valider' => true,
-            'sm_valider' => true,
-            'sl_valider' => true,
-            'pel_valider' => true,
-            'dsv_valider' => true,
-            'dg_valider' => true,
-            'dsv_dg_valider' => true,
-            'dsv_recette' => true,
-            'daf_demande_pay' => true,
-            'compagnie_payer' => true,
-            'daf_confirme_pay' => true,
-            'demandeur_payer' => true,
-            'agent_enroler' => true,
-            'pel_valider_enrol' => true,
-            'dg_signer' => true,
-            'dsv_dg_signer' => true,
-            'dsv_signer' => true,
-            'pel_dsv_signer' => true,
-            'pel_licence_valider' => false,
-            'agent_imprimer' => false,
-        ]);
-
-        self::updateGlobalStatus($this->demande_id);
-        return $this;
-    }
 }

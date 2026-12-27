@@ -8,8 +8,6 @@ use App\Services\DtaAutorisationNotificationService;
 use App\Services\WhatsAppManager;
 use App\Services\WhatsAppService;
 use Illuminate\Support\ServiceProvider;
-use App\Services\WhatsApp\WhatsAppInterface;
-use App\Services\WhatsApp\Providers\UltramsgService;
 
 class WhatsAppServiceProvider extends ServiceProvider
 {
@@ -36,7 +34,5 @@ class WhatsAppServiceProvider extends ServiceProvider
             ->give(function ($app) {
                 return $app->make(WhatsAppManager::class)->channel(WhatsAppManager::CHANNEL_AUTORISATIONS);
             });
-
-        $this->app->bind(WhatsAppInterface::class, UltramsgService::class);
     }
 }

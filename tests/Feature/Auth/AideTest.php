@@ -56,4 +56,11 @@ class AideTest extends TestCase
     {
         $this->get(route('welcome'))->assertOk()->assertSee(route('aide'));
     }
+
+    public function test_l_aide_du_numero_whatsapp_est_en_francais(): void
+    {
+        $this->get(route('register'))->assertOk()
+            ->assertSee('Numéro de téléphone, avec ou sans indicatif international')
+            ->assertDontSee('Phone number with optional international prefix');
+    }
 }

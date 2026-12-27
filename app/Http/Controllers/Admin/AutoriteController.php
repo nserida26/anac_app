@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\AvecPagination;
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Http\Controllers\Controller;
 use App\Models\Autorite;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ use Illuminate\Http\Request;
  */
 class AutoriteController extends Controller
 {
-    use AvecPagination;
+    use AvecPagination, SupprimeSiInutilise;
 
     /**
      * Liste des autorités, avec recherche et pagination côté serveur.
@@ -110,15 +111,13 @@ class AutoriteController extends Controller
     }
 
     /**
-     * @param int $id
+     * Supprime une autorité, sauf si des données en dépendent.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        $autorite = Autorite::find($id)->delete();
-
-        return redirect()->route('autorites.index')
-            ->with('success', 'Autorite deleted successfully');
+        return $this->supprimerSiInutilise(Autorite::findOrFail($id), 'autorites.index', 'trans.autorite_used');
     }
 }

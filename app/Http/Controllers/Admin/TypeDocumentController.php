@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\AvecPagination;
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Http\Controllers\Controller;
 use App\Models\TypeDemande;
 use App\Models\TypeDocument;
@@ -15,7 +16,7 @@ use Illuminate\Http\Request;
  */
 class TypeDocumentController extends Controller
 {
-    use AvecPagination;
+    use AvecPagination, SupprimeSiInutilise;
 
     /**
      * Liste des types de document, avec recherche, filtres et pagination serveur.
@@ -143,15 +144,13 @@ class TypeDocumentController extends Controller
     }
 
     /**
-     * @param int $id
+     * Supprime un type de document, sauf si des données en dépendent.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        $typeDocument = TypeDocument::find($id)->delete();
-
-        return redirect()->route('type-documents.index')
-            ->with('success', 'TypeDocument deleted successfully');
+        return $this->supprimerSiInutilise(TypeDocument::findOrFail($id), 'type-documents.index', 'trans.type_document_used');
     }
 }

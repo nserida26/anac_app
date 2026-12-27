@@ -47,6 +47,11 @@ class WhatsAppManager
 
     protected function resolve(string $name): WhatsAppService
     {
+        // Service coupé : aucun identifiant n'est nécessaire, rien ne sera envoyé.
+        if (! config('services.ultramsg.enabled', true)) {
+            return new WhatsAppService('', '', 'https://api.ultramsg.com', false);
+        }
+
         $config = config("services.ultramsg.channels.{$name}");
 
         // Hors production, un canal non configuré ne doit pas bloquer l'application :

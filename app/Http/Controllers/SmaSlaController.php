@@ -242,7 +242,7 @@ class SmaSlaController extends Controller
         $destinataires = $examen->evaluateur && $examen->evaluateur->user
             ? collect([$examen->evaluateur->user])
             : User::role('evaluateur')->get();
-        $destinataires = $destinataires->filter(fn ($user) => !empty($user->whatsapp));
+        $destinataires = $destinataires->filter(fn ($user) => !$user->estDesactive() && !empty($user->whatsapp));
 
         foreach ($destinataires as $destinataire) {
             $this->notificationService->sendMedicalValidationRequest(

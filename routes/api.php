@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Api\AgentController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\WhatsAppController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 //use App\Http\Controllers\Auth\CodeCheckController;
@@ -25,9 +24,6 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::post('/whatsapp/send', [WhatsAppController::class, 'send']);
-Route::get('/whatsapp/status', [WhatsAppController::class, 'status']);
-Route::post('/whatsapp/send-template', [WhatsAppController::class, 'sendRichMessage']);
 // Routes pour l'authentification
 Route::post('/login', [AuthController::class, 'login']);
 

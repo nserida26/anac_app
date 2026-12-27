@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Models\Qualification;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -12,6 +13,8 @@ use App\Http\Controllers\Controller;
  */
 class QualificationController extends Controller
 {
+    use SupprimeSiInutilise;
+
     /**
      * Display a listing of the resource.
      *
@@ -85,15 +88,13 @@ class QualificationController extends Controller
     }
 
     /**
-     * @param int $id
+     * Supprime une qualification, sauf si des données en dépendent.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        $qualification = Qualification::find($id)->delete();
-
-        return redirect()->route('qualifications.index')
-            ->with('success', 'Qualification deleted successfully');
+        return $this->supprimerSiInutilise(Qualification::findOrFail($id), 'qualifications.index', 'trans.qualification_used');
     }
 }

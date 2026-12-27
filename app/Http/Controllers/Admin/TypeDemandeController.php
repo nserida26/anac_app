@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\AvecPagination;
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Http\Controllers\Controller;
 use App\Models\TypeDemande;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\Http\Request;
  */
 class TypeDemandeController extends Controller
 {
-    use AvecPagination;
+    use AvecPagination, SupprimeSiInutilise;
 
     /**
      * Liste des types de demande, avec recherche libre et pagination côté serveur.
@@ -121,15 +122,13 @@ class TypeDemandeController extends Controller
     }
 
     /**
-     * @param int $id
+     * Supprime un type de demande, sauf si des données en dépendent.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        $typeDemande = TypeDemande::find($id)->delete();
-
-        return redirect()->route('type-demandes.index')
-            ->with('success', 'TypeDemande deleted successfully');
+        return $this->supprimerSiInutilise(TypeDemande::findOrFail($id), 'type-demandes.index', 'trans.type_demande_used');
     }
 }

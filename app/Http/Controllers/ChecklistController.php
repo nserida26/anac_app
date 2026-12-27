@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\AvecPagination;
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Models\Checklist;
 use App\Models\TypeDemande;
 use App\Models\TypeLicence;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class ChecklistController extends Controller
 {
-    use AvecPagination;
+    use AvecPagination, SupprimeSiInutilise;
 
     /**
      * Liste des checklists, avec recherche, filtres et pagination côté serveur.
@@ -223,20 +224,14 @@ class ChecklistController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Supprime un élément de liste de contrôle, sauf si des données en dépendent.
+     *
+     * @param  \App\Models\Checklist  $checklist
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function destroy(Checklist $checklist)
     {
-        // Check if there are related demandeChecklists
-        if ($checklist->demandeChecklists()->count() > 0) {
-            return redirect()->route('checklists.index')
-                ->with('error', 'Cannot delete checklist because it has associated demandes.');
-        }
-        
-        $checklist->delete();
-        
-        return redirect()->route('checklists.index')
-            ->with('success', 'Checklist deleted successfully.');
+        return $this->supprimerSiInutilise($checklist, 'checklists.index', 'trans.checklist_used');
     }
     
     /**

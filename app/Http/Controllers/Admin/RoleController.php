@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\Roles;
 
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
@@ -53,6 +54,10 @@ class RoleController extends Controller
 
     public function update(Request $request, Role $role)
     {
+        if (Roles::estSysteme($role->name)) {
+            return redirect()->route('roles.index')->with('error', __('trans.role_systeme'));
+        }
+
         $request->validate([
             'name' => 'required|unique:roles,name,' . $role->id,
         ]);
@@ -64,6 +69,10 @@ class RoleController extends Controller
 
     public function destroy(Role $role)
     {
+        if (Roles::estSysteme($role->name)) {
+            return redirect()->route('roles.index')->with('error', __('trans.role_systeme'));
+        }
+
         $role->delete();
 
         return redirect()->route('roles.index');

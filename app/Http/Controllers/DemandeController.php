@@ -460,7 +460,8 @@ class DemandeController extends Controller
 
             return view('user.licences.authentification.print-v2', compact('qualification_ulm', 'qualification_atcs', 'qualification_amts', 'qualification_rpas', 'competence_demandeur', 'qualification_examinateur', 'qualification_instructeur', 'qualification_classe', 'qualification_ifr', 'qualification_types', 'demande', 'demandeur', 'licence', 'medical_certificat'));
         } else {
-            return redirect()->back()->with('error', 'Licence n\' est pas encore valide.');
+            // Pas de back() : sans page précédente, l'impression se redirigerait vers elle-même.
+            return redirect()->route('user.licences.index')->with('error', __('trans.licence_pas_encore_valide'));
         }
     }
 

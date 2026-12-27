@@ -20,6 +20,17 @@ class Roles
         return Lang::has('roles.' . $nom) ? __('roles.' . $nom) : $nom;
     }
 
+    /**
+     * Rôle dont dépend l'application (tous ceux qui ont un libellé) : ni renommable, ni supprimable.
+     *
+     * @param  string  $nom
+     * @return bool
+     */
+    public static function estSysteme(string $nom): bool
+    {
+        return Lang::has('roles.' . $nom);
+    }
+
     /** Libellés d'une liste de rôles, séparés par une virgule. */
     public static function libelles(iterable $noms): string
     {

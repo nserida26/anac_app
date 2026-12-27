@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Concerns\AvecPagination;
+use App\Http\Controllers\Concerns\SupprimeSiInutilise;
 use App\Http\Controllers\Controller;
 use App\Models\CentreMedical;
 use App\Models\Examinateur;
@@ -16,7 +17,7 @@ use Illuminate\Http\Request;
  */
 class ExaminateurController extends Controller
 {
-    use AvecPagination;
+    use AvecPagination, SupprimeSiInutilise;
 
     /**
      * Liste des examinateurs individuels, avec recherche, filtre par centre médical
@@ -143,16 +144,14 @@ class ExaminateurController extends Controller
     }
 
     /**
-     * @param int $id
+     * Supprime un examinateur, sauf si des données en dépendent.
+     *
+     * @param  int  $id
      * @return \Illuminate\Http\RedirectResponse
-     * @throws \Exception
      */
     public function destroy($id)
     {
-        Examinateur::individuels()->findOrFail($id)->delete();
-
-        return redirect()->route('examinateurs.index')
-            ->with('success', 'Examinateur deleted successfully');
+        return $this->supprimerSiInutilise(Examinateur::individuels()->findOrFail($id), 'examinateurs.index', 'trans.examinateur_used');
     }
 
     /**

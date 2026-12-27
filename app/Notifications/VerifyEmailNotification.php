@@ -13,6 +13,18 @@ class VerifyEmailNotification extends Notification
 {
     use Queueable;
 
+    /** @var bool */
+    protected $inscription;
+
+    /**
+     * @param  bool  $inscription  Vrai si le titulaire vient de créer lui-même son compte ;
+     *                             sinon le texte ne suppose pas qu'il s'est inscrit.
+     */
+    public function __construct(bool $inscription = false)
+    {
+        $this->inscription = $inscription;
+    }
+
     /**
      * Get the notification's delivery channels.
      */
@@ -31,10 +43,10 @@ class VerifyEmailNotification extends Notification
         return (new MailMessage)
             ->subject(__('register.verify_email_subject'))
             ->greeting(__('register.verify_email_greeting', ['name' => $notifiable->name ?? $notifiable->email]))
-            ->line(__('register.verify_email_intro'))
+            ->line(__($this->inscription ? 'register.verify_email_intro' : 'register.verify_email_intro_compte'))
             ->action(__('register.verify_email_button'), $verificationUrl)
             ->line(__('register.verify_email_expire'))
-            ->line(__('register.verify_email_ignore'))
+            ->line(__($this->inscription ? 'register.verify_email_ignore' : 'register.verify_email_ignore_compte'))
             ->salutation(__('register.verify_email_salutation'));
     }
 

@@ -119,6 +119,7 @@ class CompagnieController extends Controller
         if (!$demandeur) {
             abort(403, 'This user does not belong to your compagnie');
         }
+        abort_if($user->estDesactive(), 403, __('auth.compte_desactive'));
 
         // 4. Store original user and login
         session([
@@ -606,7 +607,8 @@ class CompagnieController extends Controller
             abort(403, 'Invalid or expired login token');
         }
 
-        $targetUser = User::find($loginData['target_user_id']);
+        $targetUser = User::findOrFail($loginData['target_user_id']);
+        abort_if($targetUser->estDesactive(), 403, __('auth.compte_desactive'));
 
         // Store original user
         session([

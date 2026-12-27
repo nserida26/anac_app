@@ -37,6 +37,7 @@ class Kernel extends HttpKernel
             \Illuminate\Session\Middleware\AuthenticateSession::class,
             \App\Http\Middleware\PreventBackHistory::class,
             \App\Http\Middleware\ExpireInactiveSession::class,
+            \App\Http\Middleware\RefuserCompteDesactive::class,
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,

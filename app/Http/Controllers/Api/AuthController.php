@@ -24,6 +24,9 @@ class AuthController extends Controller
         }
 
         $user = Auth::user();
+        if ($user->estDesactive()) {
+            return response()->json(['message' => __('auth.compte_desactive')], 403);
+        }
         if (!$user->hasRole('agent')) {
             return response()->json(['message' => 'Unauthorized. User does not have the correct role.'], 403);
         }
